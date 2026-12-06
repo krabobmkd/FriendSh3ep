@@ -1169,7 +1169,8 @@ void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
 void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *networkLedBtn,
                                         Object *scrollUpBtn,
-                                        Object *playModeBtn)
+                                        Object *playModeBtn,
+                                        Object *backBtn)
 {
     struct Image *img;
 
@@ -1200,6 +1201,18 @@ void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
             ? st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
             : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE];
         SetGdAttrs(playModeBtn,
+            GA_Image, (ULONG)img,
+            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
+            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
+    }
+
+    /* TEMPORARY: no back image in btdeck.iff yet -- borrow the play-mode
+     * cell (normal/selected states) until the skin format gets one. */
+    if (backBtn) {
+        img = st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
+            ? st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
+            : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE];
+        SetGdAttrs(backBtn,
             GA_Image, (ULONG)img,
             BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
             BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);

@@ -30,6 +30,7 @@
 #include "../compilers.h"
 #include "fs3enavbar.h"
 #include "../bdbprintf.h"
+#include "../fs3ewinborder.h"
 
 #ifndef G
 #define G(o) ((struct Gadget *)(o))
@@ -251,6 +252,17 @@ ULONG ASM SAVEDS NavBarLayout_Dispatch(
             return NavBarLayout_OnDomain(cl, o, (struct gpDomain *)msg);
         case GM_LAYOUT:
             return NavBarLayout_OnLayout(cl, o, (struct gpLayout *)msg);
+        case GM_HITTEST: {
+            /* Window border strip: not ours (nor our buttons'), so the
+             * press reaches the window and resizes it -- see
+             * fs3ewinborder.h. */
+            struct Window *win = ((struct gpHitTest *)msg)->gpht_GInfo
+                               ? ((struct gpHitTest *)msg)->gpht_GInfo->gi_Window : NULL;
+            if (win && FS3EWinBorder_Edges(win->MouseX, win->MouseY,
+                                           win->Width, win->Height))
+                return 0;
+            return DoSuperMethodA(cl, o, (APTR)msg);
+        }
         default:
             return DoSuperMethodA(cl, o, (APTR)msg);
     }

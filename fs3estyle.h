@@ -482,8 +482,10 @@ void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
                                     Object *closeBtn, Object *iconifyBtn,
                                     Object *altposBtn, Object *depthBtn);
 
-/* Push GA_Image plus BUTTON_Transparent onto the 3 title bar row-2 deck
- * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE), in that order.
+/* Push GA_Image plus BUTTON_Transparent onto the title bar row-2 deck
+ * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE/BACK), in that order.
+ * backBtn has no btdeck.iff cell of its own yet: it shares playModeBtn's
+ * image object for now (same size, a bitmap.image drawn by two buttons).
  * Unlike FS3EStyle_SyncTitleBarButtons there is no built-in-glyph fallback
  * tier -- when btDeckImages[N] is unset (no theme, or a theme that doesn't
  * ship btdeck.iff), this always falls straight to a plain BVS_BUTTON bevel
@@ -493,7 +495,8 @@ void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
 void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *networkLedBtn,
                                         Object *scrollUpBtn,
-                                        Object *playModeBtn);
+                                        Object *playModeBtn,
+                                        Object *backBtn);
 
 /* Push UBTP9_Patch9 onto accountBtn/newtootBtn (the two UniButtonP9
  * gadgets skinned from st->patch9[FS3ESTYLE_PATCH9_BT1]/[_BT2] instead of

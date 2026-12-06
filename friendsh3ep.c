@@ -12,9 +12,10 @@
  *   mainlayout (layout.gadget, VERT, borderless)
  *     Part A: titleBarLayout  (TitleBarLayoutClass)  — 2 × dpiH rows
  *     Part B: navBarLayout    (NavBarLayoutClass)    — 1 or 2 × dpiH rows
- *     Part C: searchBarLayout (SearchBarLayoutClass) — fills rest
- *               searchWordEditor (one-line UniTextEditor, VIEWMODE_Search only)
- *               tootTimeline     (TootTimelineClass)
+ *     Part C: searchBarRow    (HORIZ layout, VIEWMODE_Search only, else
+ *               not a child at all): searchWordEditor (one-line
+ *               UniTextEditor) + searchWordTypeChooser
+ *     Part D: tootTimeline    (TootTimelineClass)      — fills rest
  *
  * dpiHeight (default 14 px) acts as the "DPI factor": every row in the
  * mobile-style UI is exactly one dpiHeight pixel tall.
@@ -103,6 +104,7 @@
 #include "compilers.h"
 #include "bdbprintf.h"
 #include "fs3egadgetid.h"
+#include "fs3ewinborder.h"
 
 #include "friendsh3ep.h"
 #include "fs3eboopsimainwindow.h"
@@ -131,7 +133,6 @@
 #include "UniButtonBGBM/unibuttonbgbm.h"
 #include "TitleBarLayout/fs3etitlebar.h"
 #include "NavBarLayout/fs3enavbar.h"
-#include "SearchBarLayout/fs3esearchbar.h"
 #include "TootTimeline/fs3etoottimeline.h"
 
 #include "network_fs3e/fs3enet.h"
@@ -165,20 +166,24 @@ WORD windowDragLastScreenY = 0;
 int windowShouldRethink=FALSE;
 
 
-/* Window resize state — written by TootTimeline GM_HITTEST,
- * read by WMHI_MOUSEMOVE.  Width is snapped to multiples of 16.
+/* Window resize state (borders, corners, bottom-right grip -- see
+ * fs3ewinborder.h). Main task only: started by the IDCMP hook on a
+ * button-down on a border (gadgets refuse those presses in GM_HITTEST),
+ * applied by WMHI_MOUSEMOVE, ended by the button-up. Width is snapped to
+ * multiples of 16.
  *
- * lastTargetW/H track the size we most recently *requested* via SizeWindow.
- * SizeWindow is asynchronous (posts to Intuition), so CurrentMainWindow->Width
- * lags behind; using our own last-requested value avoids the oscillation that
- * would otherwise occur at every 16-pixel snap boundary. */
-BOOL windowResizeActive    = FALSE;
-WORD windowResizeStartSX   = 0;   /* screen X at drag start */
-WORD windowResizeStartSY   = 0;   /* screen Y at drag start */
-WORD windowResizeStartW    = 0;   /* window width  at drag start */
-WORD windowResizeStartH    = 0;   /* window height at drag start */
-WORD windowResizeLastTargetW = 0; /* last width  we sent to SizeWindow */
-WORD windowResizeLastTargetH = 0; /* last height we sent to SizeWindow */
+ * Last*: the box we most recently *requested* via ChangeWindowBox. It is
+ * asynchronous (posts to Intuition), so CurrentMainWindow->LeftEdge/Width
+ * lag behind; comparing against our own last request avoids re-sending
+ * and the oscillation at every 16-pixel snap boundary. */
+BOOL  windowResizeActive  = FALSE;
+ULONG windowResizeEdges   = 0;   /* FS3EWB_xxx mask */
+WORD  windowResizeStartSX = 0;   /* screen mouse at button-down */
+WORD  windowResizeStartSY = 0;
+WORD  windowResizeStartL  = 0, windowResizeStartT = 0;   /* box at button-down */
+WORD  windowResizeStartW  = 0, windowResizeStartH = 0;
+WORD  windowResizeLastL   = 0, windowResizeLastT  = 0;   /* last requested box */
+WORD  windowResizeLastW   = 0, windowResizeLastH  = 0;
 
 
 
@@ -695,6 +700,25 @@ static ULONG IDCMPDispatch(
             windowDragActive   = FALSE;
             windowResizeActive = FALSE;
         }
+        else if (IMsg->Code == IECODE_LBUTTON && IMsg->IDCMPWindow)
+        {
+            /* A press no gadget took: on a window border, start resizing
+             * from that edge/corner (fs3ewinborder.h). */
+            struct Window *w = IMsg->IDCMPWindow;
+            ULONG edges = FS3EWinBorder_Edges(IMsg->MouseX, IMsg->MouseY,
+                                              w->Width, w->Height);
+            if (edges) {
+                windowDragActive    = FALSE;
+                windowResizeEdges   = edges;
+                windowResizeStartSX = (WORD)(w->LeftEdge + IMsg->MouseX);
+                windowResizeStartSY = (WORD)(w->TopEdge  + IMsg->MouseY);
+                windowResizeStartL  = windowResizeLastL = w->LeftEdge;
+                windowResizeStartT  = windowResizeLastT = w->TopEdge;
+                windowResizeStartW  = windowResizeLastW = w->Width;
+                windowResizeStartH  = windowResizeLastH = w->Height;
+                windowResizeActive  = TRUE;
+            }
+        }
     }/* else
     if(IMsg->Class == IDCMP_RAWKEY)
     {
@@ -1059,21 +1083,38 @@ void fs3e_setViewMode(ULONG viewMode)
     if (viewMode == VIEWMODE_Search && oldViewMode != VIEWMODE_Search)
         app->searchOriginViewMode = oldViewMode;
 
-    /* Show the search word editor only in VIEWMODE_Search, and only touch
-     * it (SetGdAttrs + RethinkLayout) when actually entering/leaving that
-     * channel -- switching between two non-Search channels must not fire
-     * a relayout of this subtree at all. RethinkLayout is called at the
-     * searchBarLayout level on purpose: it recomputes only that gadget's
-     * own GM_LAYOUT (search editor + tootTimeline), not the whole window
-     * (titleBarLayout/navBarLayout are untouched). */
-    if (app->searchBarLayout &&
-        (oldViewMode == VIEWMODE_Search) != (viewMode == VIEWMODE_Search))
+    /* Search bar only in VIEWMODE_Search, see app->searchBarRow: show =
+     * remove tootTimeline, append the row, re-append tootTimeline (OS3.2
+     * layout.gadget can only append); hide = remove the row. SetGdAttrs
+     * renders through the window when it's open, plain SetAttrs when
+     * iconified. Only touched when the wanted state differs, so switching
+     * between two non-Search channels relayouts nothing. WM_RETHINK on the
+     * whole window afterwards, as in fs3etootview.c's extras swap. */
     {
-        BOOL wantVisible = (viewMode == VIEWMODE_Search);
-        SetGdAttrs(app->searchBarLayout, SBLAYOUT_Visible, (ULONG)wantVisible, TAG_END);
-        if (CurrentMainWindow)
-            RethinkLayout((struct Gadget *)app->searchBarLayout,
-                          CurrentMainWindow, NULL, TRUE);
+        BOOL want = (viewMode == VIEWMODE_Search);
+
+        if (app->mainlayout && app->searchBarRow && app->tootTimeline &&
+            want != app->searchBarShown)
+        {
+            if (want) {
+                SetGdAttrs(app->mainlayout, LAYOUT_RemoveChild, (ULONG)app->tootTimeline, TAG_DONE);
+                SetGdAttrs(app->mainlayout,
+                           LAYOUT_AddChild,      (ULONG)app->searchBarRow,
+                           CHILD_WeightedHeight, 0,
+                           CHILD_NoDispose,      TRUE,
+                           TAG_DONE);
+                SetGdAttrs(app->mainlayout,
+                           LAYOUT_AddChild,      (ULONG)app->tootTimeline,
+                           CHILD_WeightedHeight, 100,
+                           CHILD_NoDispose,      TRUE,
+                           TAG_DONE);
+            } else {
+                SetGdAttrs(app->mainlayout, LAYOUT_RemoveChild, (ULONG)app->searchBarRow, TAG_DONE);
+            }
+            app->searchBarShown = want;
+            if (CurrentMainWindow)
+                DoMethod(app->window_obj, WM_RETHINK, NULL);
+        }
     }
 
     /* tell TootTimeline we're to display that channel */
@@ -1176,6 +1217,16 @@ static BOOL FS3E_CheckSingleInstance(void)
     return TRUE;
 }
 
+void __attribute__((noinline))
+    FS3EApp_SetSearchBarAttrs(Object *g, ULONG tag, ...)
+{
+    if (!g) return;
+    if (app->searchBarShown && CurrentMainWindow)
+        SetGadgetAttrsA((struct Gadget *)g, CurrentMainWindow, NULL, (struct TagItem *)&tag);
+    else
+        SetAttrsA(g, (struct TagItem *)&tag);
+}
+
 void StartSearchFromLine()
 {
     const char *text = NULL;
@@ -1238,6 +1289,13 @@ static BOOL FS3E_PointInGadget(Object *g, WORD mx, WORD my)
  * point (window background, scrollbars, the search bar row, ...). */
 static ULONG FS3EApp_HoverPointerType(struct App *app, WORD mx, WORD my)
 {
+    /* Window borders/corners first: OS3.2 resize pointers. */
+    if (CurrentMainWindow) {
+        ULONG edges = FS3EWinBorder_Edges(mx, my, CurrentMainWindow->Width,
+                                          CurrentMainWindow->Height);
+        if (edges) return FS3EWinBorder_Pointer(edges);
+    }
+
     if (app->tootTimeline) {
         struct Gadget *ttlGad = (struct Gadget *)app->tootTimeline;
         WORD gadX = mx - ttlGad->LeftEdge;
@@ -1261,6 +1319,7 @@ static ULONG FS3EApp_HoverPointerType(struct App *app, WORD mx, WORD my)
         FS3E_PointInGadget(app->titlebar_networkLedBtn, mx, my) ||
         FS3E_PointInGadget(app->titlebar_scrollUpBtn,   mx, my) ||
         FS3E_PointInGadget(app->titlebar_playModeBtn,   mx, my) ||
+        FS3E_PointInGadget(app->titlebar_backBtn,       mx, my) ||
         FS3E_PointInGadget(app->titlebar_accountBtn,    mx, my) ||
         FS3E_PointInGadget(app->titlebar_newtootBtn,    mx, my))
         return POINTERTYPE_LINK;
@@ -1412,7 +1471,6 @@ int main(int argc, char **argv)
     if (!UniButtonBGBM_Init())  cleanexit("Can't init UniButtonBGBM class");
     if (!TitleBarLayout_Init()) cleanexit("Can't init TitleBarLayout class");
     if (!NavBarLayout_Init())   cleanexit("Can't init NavBarLayout class");
-    if (!SearchBarLayout_Init()) cleanexit("Can't init SearchBarLayout class");
     if (!TootTimeline_Init())   cleanexit("Can't init TootTimeline class");
 
     FS3EApp_InitProgress(FS3E_INIT_BOOPSI_CLASSES);
@@ -1598,8 +1656,14 @@ int main(int argc, char **argv)
         BUTTON_PushButton,  TRUE,   /* toggle: stays depressed/selected until clicked again */
         TAG_DONE);
 
+    /* History back -- momentary like scrollUpBtn (fires on release). */
+    app->titlebar_backBtn = (Object *)NewObject(BUTTON_GetClass(), NULL,
+        GA_ID,         GID_TITLEBAR_BACK,
+        GA_RelVerify,  TRUE,
+        TAG_DONE);
+
     if (!app->titlebar_networkLedBtn || !app->titlebar_scrollUpBtn ||
-        !app->titlebar_playModeBtn)
+        !app->titlebar_playModeBtn || !app->titlebar_backBtn)
         cleanexit("Can't create title bar deck gadgets");
 
     /* titlebar_postsLabel and titlebar_newPostsLabel disabled */
@@ -1641,6 +1705,7 @@ int main(int argc, char **argv)
         LAYOUT_AddChild, (ULONG)app->titlebar_networkLedBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_scrollUpBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_playModeBtn,
+        LAYOUT_AddChild, (ULONG)app->titlebar_backBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_accountBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_newtootBtn,
         /* titlebar_postsLabel and titlebar_newPostsLabel disabled */
@@ -1720,12 +1785,13 @@ int main(int argc, char **argv)
  flushbdbprint();
 
     /* ================================================================== */
-    /* Part C: search word editor, wrapped with tootTimeline in           */
-    /* SearchBarLayoutClass (see fs3esearchbar.h). One-line UniTextEditor, */
-    /* same one-line setup as EmojiGear/egsearchbox.c's searchEditor.     */
-    /* Hidden by default -- fs3e_setViewMode toggles SBLAYOUT_Visible and  */
-    /* RethinkLayout()s just this subtree when VIEWMODE_Search is entered/ */
-    /* left, instead of relaying out the whole window.                    */
+    /* Part C: search bar row (VIEWMODE_Search only). One-line            */
+    /* UniTextEditor, same one-line setup as EmojiGear/egsearchbox.c's    */
+    /* searchEditor, plus the Word/People/Server chooser. searchBarRow is */
+    /* a plain HORIZ layout.gadget; it starts DETACHED -- fs3e_setViewMode */
+    /* inserts it into mainlayout above tootTimeline when VIEWMODE_Search */
+    /* is entered and removes it when left. See app->searchBarRow in      */
+    /* friendsh3ep.h.                                                     */
     /* ================================================================== */
     app->searchWordEditor = (Object *)NewObject(UNITEXTEDITOR_GetClass(), NULL,
         GA_ID,                  (ULONG)GID_SEARCH_WORD_EDITOR,
@@ -1745,8 +1811,8 @@ int main(int argc, char **argv)
         TAG_END);
     if (!app->searchWordEditor) cleanexit("Can't create search word editor");
 
-    /* "Word"/"People" mode picker, far right of the search row (see
-     * StartSearchFromLine below and fs3esearchbar.h). Same
+    /* "Word"/"People"/"Server" mode picker, right of the editor (see
+     * StartSearchFromLine). Same
      * AllocChooserNode/NewObject(CHOOSER_GetClass()) pattern as
      * fs3etootview.c's visibilityChooser. */
     NewList(&app->searchWordTypeList);
@@ -1772,32 +1838,38 @@ int main(int argc, char **argv)
         TAG_END);
     if (!app->searchWordTypeChooser) cleanexit("Can't create search type chooser");
 
-    /* Back button, far right of the search row (see FS3EApp_SearchGoBack
-     * in fs3erequests.c and fs3esearchbar.h) -- same makeBtn() helper as
-     * every nav/titlebar button, U+1F519 BACK arrow emoji matching that
-     * house style. */
-     // \xF0\x9F\x94\x99
-    app->searchBackButton = makeBtnGadgetUpOnly(GID_SEARCH_BACK_BUTTON, " \xE2\x97\x80 ", dpiH, 0, 0, FALSE);
-    if (!app->searchBackButton) cleanexit("Can't create search back button");
-
-    app->searchBarLayout = (Object *)NewObject(SearchBarLayoutClass, NULL,
-        LAYOUT_BevelStyle, BVS_NONE,
-        LAYOUT_SpaceOuter, FALSE,
-        LAYOUT_SpaceInner, FALSE,
-        LAYOUT_BackFill,   NULL,
-        SBLAYOUT_Visible,  FALSE,
-        /* children in required order (see fs3esearchbar.h) */
-        LAYOUT_AddChild,   (ULONG)app->searchWordEditor,
-        LAYOUT_AddChild,   (ULONG)app->tootTimeline,
-        LAYOUT_AddChild,   (ULONG)app->searchWordTypeChooser,
-        LAYOUT_AddChild,   (ULONG)app->searchBackButton,
+    app->searchBarRow = (Object *)NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+        LAYOUT_BevelStyle,  BVS_NONE,
+        LAYOUT_SpaceOuter,  FALSE,
+        LAYOUT_SpaceInner,  FALSE,
+        LAYOUT_BackFill,    NULL,
+        /* Fallback if the chooser still won't stretch (see below):
+         * at least keep it centered against the taller editor. */
+        LAYOUT_VertAlignment, LAYOUT_ALIGN_CENTER,
+        LAYOUT_AddChild,    (ULONG)app->searchWordEditor,
+            CHILD_WeightedWidth, 100,
+        LAYOUT_AddChild,    (ULONG)app->searchWordTypeChooser,
+            CHILD_WeightedWidth, 0,
+            /* chooser.gadget's own minimum is too thin for its label --
+             * same floor as fs3etootview.c's visibilityChooser. */
+            CHILD_MinWidth,      100,
+            /* The row's height is the editor's (buttonDC font + margins +
+             * field bevel), taller than the chooser's screen-font height.
+             * chooser.gadget caps its own GDOMAIN_MAXIMUM height, so the
+             * default CHILD_MaxHeight (~0 = ask the gadget) leaves it
+             * short; an explicit max lets the row stretch it to the
+             * editor's height. */
+            CHILD_MaxHeight,     32767,
         TAG_END);
-    if (!app->searchBarLayout) cleanexit("Can't create search bar layout");
+    if (!app->searchBarRow) cleanexit("Can't create search bar row");
+
+    app->searchBarShown = FALSE;
 
     FS3EApp_InitProgress(FS3E_INIT_TIMELINE_SEARCHBAR);
 
     /* ================================================================== */
-    /* Root layout (A + B + C, vertical, borderless, no gaps)             */
+    /* Root layout (A + B + C + D, vertical, borderless, no gaps)         */
     /* ================================================================== */
 
     app->mainlayout = (Object *)NewObject(LAYOUT_GetClass(), NULL,
@@ -1813,8 +1885,12 @@ int main(int argc, char **argv)
         LAYOUT_AddChild,    (ULONG)app->navBarLayout,
             CHILD_WeightedHeight, 0,
 
-        LAYOUT_AddChild,    (ULONG)app->searchBarLayout,
+        /* searchBarRow goes here while VIEWMODE_Search (fs3e_setViewMode).
+         * CHILD_NoDispose: removed/re-added on every show, so exitclose
+         * disposes it itself. */
+        LAYOUT_AddChild,    (ULONG)app->tootTimeline,
             CHILD_WeightedHeight, 100,
+            CHILD_NoDispose,      TRUE,
 
         TAG_END);
     if (!app->mainlayout) cleanexit("Can't create main layout");
@@ -2184,49 +2260,59 @@ int main(int argc, char **argv)
                                MoveWindow(CurrentMainWindow, dx, dy);
                         }
                         else if (windowResizeActive && CurrentMainWindow) {
-                            struct Screen *scr = CurrentMainWindow->WScreen;
-                            LONG targetW, targetH, dx, dy;
+                            /* Resize from the edge(s) in windowResizeEdges:
+                             * a right/bottom edge moves with the mouse; a
+                             * left/top edge too, the opposite edge staying
+                             * put (so the box moves as well). */
+                            struct Window *w   = CurrentMainWindow;
+                            struct Screen *scr = w->WScreen;
+                            ULONG e    = windowResizeEdges;
+                            LONG  dx   = (LONG)scr->MouseX - windowResizeStartSX;
+                            LONG  dy   = (LONG)scr->MouseY - windowResizeStartSY;
+                            LONG  rightX = (LONG)windowResizeStartL + windowResizeStartW;   /* exclusive */
+                            LONG  botY   = (LONG)windowResizeStartT + windowResizeStartH;
+                            LONG  W = windowResizeStartW, H = windowResizeStartH;
+                            LONG  L = windowResizeStartL, T = windowResizeStartT;
+                            LONG  minW, minH, maxW, maxH;
 
-                            targetW = (LONG)windowResizeStartW
-                                      + (LONG)scr->MouseX - (LONG)windowResizeStartSX;
-                            targetH = (LONG)windowResizeStartH
-                                      + (LONG)scr->MouseY - (LONG)windowResizeStartSY;
+                            if (e & FS3EWB_RIGHT)  W += dx;
+                            if (e & FS3EWB_LEFT)   W -= dx;
+                            if (e & FS3EWB_BOTTOM) H += dy;
+                            if (e & FS3EWB_TOP)    H -= dy;
 
                             /* Snap width to multiple of 16 (floor) */
-                            targetW = (targetW / 16) * 16;
+                            W = (W / 16) * 16;
 
                             /* Clamp to what the window can really take.
                              * Below the layout's minimum (window.class put
                              * it in Min*), the layout can't shrink and the
-                             * timeline -- with this resize corner -- would
-                             * overflow out of the window: unreachable, the
-                             * window could never be resized again. Beyond
-                             * the screen, SizeWindow is refused or clamped,
-                             * desyncing windowResizeLastTarget*. */
-                            {
-                                struct Window *w = CurrentMainWindow;
-                                LONG minW = (w->MinWidth  > 320) ? w->MinWidth  : 320;
-                                LONG minH = (w->MinHeight > 240) ? w->MinHeight : 240;
-                                LONG maxW = (LONG)scr->Width  - w->LeftEdge;
-                                LONG maxH = (LONG)scr->Height - w->TopEdge;
-                                if (w->MaxWidth  && (UWORD)w->MaxWidth  != 0xFFFF && w->MaxWidth  < maxW) maxW = w->MaxWidth;
-                                if (w->MaxHeight && (UWORD)w->MaxHeight != 0xFFFF && w->MaxHeight < maxH) maxH = w->MaxHeight;
-                                if (targetW > maxW) targetW = maxW;
-                                if (targetH > maxH) targetH = maxH;
-                                if (targetW < minW) targetW = ((minW + 15) / 16) * 16;
-                                if (targetH < minH) targetH = minH;
-                            }
+                             * timeline -- with the grip -- would overflow
+                             * out of the window. Beyond the screen,
+                             * ChangeWindowBox is refused or clamped. The
+                             * room left depends on which edge moves: a
+                             * left/top edge can go to the screen's 0. */
+                            minW = (w->MinWidth  > 320) ? w->MinWidth  : 320;
+                            minH = (w->MinHeight > 240) ? w->MinHeight : 240;
+                            maxW = (e & FS3EWB_LEFT) ? rightX : (LONG)scr->Width  - windowResizeStartL;
+                            maxH = (e & FS3EWB_TOP)  ? botY   : (LONG)scr->Height - windowResizeStartT;
+                            if (w->MaxWidth  && (UWORD)w->MaxWidth  != 0xFFFF && w->MaxWidth  < maxW) maxW = w->MaxWidth;
+                            if (w->MaxHeight && (UWORD)w->MaxHeight != 0xFFFF && w->MaxHeight < maxH) maxH = w->MaxHeight;
+                            if (W > maxW) W = maxW;
+                            if (H > maxH) H = maxH;
+                            if (W < minW) W = ((minW + 15) / 16) * 16;
+                            if (H < minH) H = minH;
 
-                            /* Compute delta against our last *requested* size, not
-                             * CurrentMainWindow->Width/Height.  SizeWindow() is
-                             * async — the struct lags, causing oscillation at snap
-                             * boundaries. */
-                            dx = targetW - (LONG)windowResizeLastTargetW;
-                            dy = targetH - (LONG)windowResizeLastTargetH;
-                            if (dx || dy) {
-                                windowResizeLastTargetW = (WORD)targetW;
-                                windowResizeLastTargetH = (WORD)targetH;
-                                SizeWindow(CurrentMainWindow, dx, dy);
+                            if (e & FS3EWB_LEFT) L = rightX - W;
+                            if (e & FS3EWB_TOP)  T = botY   - H;
+
+                            if (L != windowResizeLastL || T != windowResizeLastT ||
+                                W != windowResizeLastW || H != windowResizeLastH)
+                            {
+                                windowResizeLastL = (WORD)L;
+                                windowResizeLastT = (WORD)T;
+                                windowResizeLastW = (WORD)W;
+                                windowResizeLastH = (WORD)H;
+                                ChangeWindowBox(w, L, T, W, H);
                             }
                         }
                         else if (CurrentMainWindow) {
@@ -2411,6 +2497,16 @@ int main(int argc, char **argv)
                                 Action_TimelineTop(app);
                             break;
 
+                        case GID_TITLEBAR_BACK:
+                            /* Momentary, fire on release like SCROLLUP.
+                             * Back through the search history, then to
+                             * the view Search was entered from -- see
+                             * FS3EApp_SearchGoBack. */
+                            ptag = FindTagItem(GA_Selected, msg);
+                            if (ptag && ptag->ti_Data == 0)
+                                FS3EApp_SearchGoBack();
+                            break;
+
                         case GID_TITLEBAR_PLAYMODE:
                             /* BUTTON_PushButton -- GA_Selected here is the
                              * NEW persisted state after the click, same
@@ -2509,14 +2605,6 @@ int main(int argc, char **argv)
                             if (ptag && ptag->ti_Data == 0)  /* when push button up */
                             {
                                 FS3ELoginView_Open(&app->loginView);
-                            }
-                            break;
-
-                        case GID_SEARCH_BACK_BUTTON:
-                            ptag = FindTagItem(GA_Selected, msg);
-                            if (ptag && ptag->ti_Data == 0)  /* when push button down (selected true) */
-                            {
-                                FS3EApp_SearchGoBack();
                             }
                             break;
 
@@ -2999,10 +3087,10 @@ int main(int argc, char **argv)
                                              * needed. */
                                             fs3e_setViewMode(VIEWMODE_Search);
                                             if (app->searchWordEditor && hotSpotString)
-                                                SetGdAttrs(app->searchWordEditor,
+                                                FS3EApp_SetSearchBarAttrs(app->searchWordEditor,
                                                     UTED_Text, (ULONG)hotSpotString, TAG_END);
                                             if (app->searchWordTypeChooser)
-                                                SetGdAttrs(app->searchWordTypeChooser,
+                                                FS3EApp_SetSearchBarAttrs(app->searchWordTypeChooser,
                                                     CHOOSER_Active, (ULONG)FS3ESEARCHTYPE_WORD, TAG_END);
                                             StartSearchFromLine();
                                             break;
@@ -3644,7 +3732,7 @@ int main(int argc, char **argv)
             } // end if has boopsimessage
 
             if((refreshFlags & reflags_searchworduted) && app->searchWordEditor && CurrentMainWindow
-             && app->viewMode == VIEWMODE_Search)
+             && app->searchBarShown)
             {
                 RefreshGList((struct Gadget *)app->searchWordEditor,
                              CurrentMainWindow, NULL, 1);
@@ -3680,7 +3768,7 @@ int main(int argc, char **argv)
                 /* the gadget is visible later, view change,
                  * it needs a bit of messages before activating the line search */
                 if(app->searchWordEditor_activateNextRound == 0)
-                if(app->searchWordEditor && CurrentMainWindow)
+                if(app->searchWordEditor && CurrentMainWindow && app->searchBarShown)
                 {
                     ActivateGadget(app->searchWordEditor,CurrentMainWindow,NULL);
                 }
@@ -3736,8 +3824,7 @@ int main(int argc, char **argv)
 
 void exitclose(void)
 {
-
- printf("exitclose\n");
+// printf("exitclose\n");
     /* Belt-and-braces against every early cleanexit()/exit() call in main()
      * that fires before GenericOpenWindow (fs3eboopsimainwindow.c) reaches
      * its own FS3EApp_InitProgressDone() call, right before WM_OPEN --
@@ -3773,11 +3860,22 @@ void exitclose(void)
              * → all UniButtonP9 children. */
             DisposeObject(app->window_obj);
         }
+        /* Both added with CHILD_NoDispose (attached or not), so mainlayout
+         * never disposes them: free them ourselves, after the window and
+         * before TootTimeline_Exit(). The row takes searchWordEditor +
+         * searchWordTypeChooser with it. */
+        if (app->searchBarRow) {
+            DisposeObject(app->searchBarRow);
+            app->searchBarRow = NULL;
+        }
+        if (app->tootTimeline) {
+            DisposeObject(app->tootTimeline);
+            app->tootTimeline = NULL;
+        }
 
         FS3ETimer_Exit();
         /* Free private classes AFTER all objects using them are disposed. */
         TootTimeline_Exit();
-        SearchBarLayout_Exit();
         NavBarLayout_Exit();
         TitleBarLayout_Exit();
         UniButtonP9_Exit();

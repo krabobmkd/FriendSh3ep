@@ -583,7 +583,7 @@ static void searchApplyPendingScroll(void)
     app->searchPendingScrollY = -1;
 }
 
-/* Back button (GID_SEARCH_BACK_BUTTON) / Delete key -- pops the most
+/* Delete key (the search row's back button is gone for now) -- pops the most
  * recently pushed search configuration and re-enters it by calling
  * straight back into whichever of the 6 entry points below made it, so
  * all the usual clearing/fetching/view-mode logic runs unchanged. Once the
@@ -629,9 +629,9 @@ void FS3EApp_SearchGoBack(void)
         case FS3ESEARCH_ACCOUNT:
         case FS3ESEARCH_INSTANCE:
             if (app->searchWordEditor)
-                SetGdAttrs(app->searchWordEditor, UTED_Text, (ULONG)popped.queryText, TAG_END);
+                FS3EApp_SetSearchBarAttrs(app->searchWordEditor, UTED_Text, (ULONG)popped.queryText, TAG_END);
             if (app->searchWordTypeChooser)
-                SetGdAttrs(app->searchWordTypeChooser, CHOOSER_Active, popped.queryChooser, TAG_END);
+                FS3EApp_SetSearchBarAttrs(app->searchWordTypeChooser, CHOOSER_Active, popped.queryChooser, TAG_END);
             if (popped.mode == FS3ESEARCH_ACCOUNT)
                 FS3EApp_SearchAccount(popped.queryText);
             else if (popped.mode == FS3ESEARCH_INSTANCE)
@@ -753,7 +753,7 @@ void FS3EApp_OpenProfile(const char *acctOrHandle)
             else if (strncmp(domain, "http://", 7) == 0) domain += 7;
             snprintf(handle, sizeof(handle), "%s@%s", acct, domain);
         }
-        SetGdAttrs(app->searchWordEditor, UTED_Text, (ULONG)handle, TAG_END);
+        FS3EApp_SetSearchBarAttrs(app->searchWordEditor, UTED_Text, (ULONG)handle, TAG_END);
     }
 
     if (!app->searchProfileAcct) return;

@@ -38,6 +38,7 @@
 #include "fs3etoottimeline_private.h"
 #include "../avatarimages.h"
 #include "../bdbprintf.h"
+#include "../fs3ewinborder.h"
 
 /* Max total movement (either axis) between button-down and button-up for
  * the gesture to still count as a click rather than a scroll. */
@@ -326,43 +327,26 @@ void ttl_toot_activate(TTLData *inst, Class *cl, Object *o,
 /* ------------------------------------------------------------------ */
 /* GM_HITTEST                                                           */
 /*                                                                      */
-/* Bottom-right TTL_RESIZE_HANDLE × TTL_RESIZE_HANDLE corner → prime  */
-/* the resize globals and return 0 so the gadget is NOT activated and  */
-/* WMHI_MOUSEMOVE events flow to the main loop unobstructed.           */
-/* Any other position → GMR_GADGETHIT for normal scroll activation.    */
+/* Window border strip, corners and the bottom-right grip               */
+/* (fs3ewinborder.h) -> return 0: the gadget is NOT activated, the      */
+/* press reaches the window as IDCMP_MOUSEBUTTONS and friendsh3ep.c's   */
+/* IDCMP hook starts the resize on the main task. Nothing is primed     */
+/* here: GM_HITTEST may run on input.device's task.                     */
+/* Any other position -> GMR_GADGETHIT for normal scroll activation.    */
 /* ------------------------------------------------------------------ */
 
 ULONG TTL_OnHitTest(Class *cl, Object *o, struct gpHitTest *msg)
 {
-    struct GadgetInfo *gi  = msg->gpht_GInfo;
-    WORD               relX = msg->gpht_Mouse.X;
-    WORD               relY = msg->gpht_Mouse.Y;
-    WORD               gadW = G(o)->Width;
-    WORD               gadH = G(o)->Height;
+    struct GadgetInfo *gi = msg->gpht_GInfo;
 
     (void)cl;
 
-    if (relX >= gadW - TTL_RESIZE_HANDLE &&
-        relY >= gadH - TTL_RESIZE_HANDLE &&
-        gi && gi->gi_Window && gi->gi_Screen)
-    {
-        /* GM_HITTEST can run on a different task than the main loop that
-         * reads these globals on WMHI_MOUSEMOVE (see the listSem comment
-         * in fs3etoottimeline_private.h for the general cross-task
-         * hazard) -- windowResizeActive is set LAST, after every companion
-         * field, so the main loop never observes Active==TRUE alongside a
-         * stale/partial group of the other fields below. A single CPU
-         * with no store reordering guarantees writes complete in this
-         * program order, so that ordering alone (no semaphore needed for
-         * a plain "publish this flag last" pattern) is enough here. */
-        windowResizeStartSX     = gi->gi_Screen->MouseX;
-        windowResizeStartSY     = gi->gi_Screen->MouseY;
-        windowResizeStartW      = gi->gi_Window->Width;
-        windowResizeStartH      = gi->gi_Window->Height;
-        windowResizeLastTargetW = gi->gi_Window->Width;
-        windowResizeLastTargetH = gi->gi_Window->Height;
-        windowResizeActive      = TRUE;
-        return 0;   /* don't activate — let IDCMP see the mouse events */
+    if (gi && gi->gi_Window) {
+        struct Window *win = gi->gi_Window;
+        WORD x = (WORD)(G(o)->LeftEdge + msg->gpht_Mouse.X);
+        WORD y = (WORD)(G(o)->TopEdge  + msg->gpht_Mouse.Y);
+        if (FS3EWinBorder_Edges(x, y, win->Width, win->Height))
+            return 0;
     }
 
     return GMR_GADGETHIT;

@@ -70,14 +70,9 @@
 /* Size in pixels of the bottom-right corner resize grip */
 #define TTL_RESIZE_HANDLE  12
 
-/* Globals owned by friendsh3ep.c — set in GM_HITTEST, read in WMHI_MOUSEMOVE */
-extern BOOL windowResizeActive;
-extern WORD windowResizeStartSX;
-extern WORD windowResizeStartSY;
-extern WORD windowResizeStartW;
-extern WORD windowResizeStartH;
-extern WORD windowResizeLastTargetW;  /* last width  sent to SizeWindow */
-extern WORD windowResizeLastTargetH;  /* last height sent to SizeWindow */
+/* The grip is only drawn here; the resize itself (from it and from every
+ * window border) is started by friendsh3ep.c's IDCMP hook -- GM_HITTEST
+ * just refuses those presses, see fs3ewinborder.h. */
 
 /* ------------------------------------------------------------------ */
 /* Post layout constants                                                 */

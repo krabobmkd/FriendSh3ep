@@ -214,26 +214,36 @@ struct App {
     Object *titlebar_networkLedBtn;    /* GID_TITLEBAR_NETWORKLED */
     Object *titlebar_scrollUpBtn;      /* GID_TITLEBAR_SCROLLUP   */
     Object *titlebar_playModeBtn;      /* GID_TITLEBAR_PLAYMODE   */
+    /* History "back" (GID_TITLEBAR_BACK): momentary, same plain
+     * button.gadget family as the 3 above, right after playModeBtn (just
+     * left of accounts). Borrows the play-mode images for now, see
+     * FS3EStyle_SyncTitleBarDeckButtons. */
+    Object *titlebar_backBtn;          /* GID_TITLEBAR_BACK       */
 
     /* Part B: navigation bar (NavBarLayoutClass).
      * nav_btns[0..7] correspond to GID_NAV_HOME..GID_NAV_ACCOUNTS. */
     Object *navBarLayout;
     Object *nav_btns[8];
 
-    /* Part C: search editor + toot timeline (SearchBarLayoutClass).
-     * searchBarLayout wraps searchWordEditor (one-line UniTextEditor,
-     * shown only in VIEWMODE_Search -- see fs3e_setViewMode),
-     * searchWordTypeChooser ("Word"/"People" popup) and searchBackButton
-     * (far right of the same row, see FS3EApp_SearchGoBack) above
-     * tootTimeline (TootTimelineClass); searchBarLayout is what actually
-     * gets added to mainlayout, not tootTimeline directly. */
-    Object *searchBarLayout;
+    /* Part C: search bar, shown only in VIEWMODE_Search (fs3e_setViewMode).
+     * searchBarRow (plain HORIZ layout: searchWordEditor +
+     * searchWordTypeChooser) is a child of mainlayout only while shown,
+     * between navBarLayout and tootTimeline. layout.gadget (OS3.2) can
+     * only append (no LAYOUT_InsertChild), so showing it removes
+     * tootTimeline, appends the row, then re-appends tootTimeline. Both
+     * are added with CHILD_NoDispose (survive LAYOUT_RemoveChild;
+     * exitclose disposes them itself). No empty "slot" gadget: an empty
+     * layout.gadget still reports a 1-2 px minimum height, visible as a
+     * stray band. searchBarShown tracks the state. Use
+     * FS3EApp_SetSearchBarAttrs() to set attributes on the row's gadgets:
+     * never SetGadgetAttrs() them while detached. */
+    Object *searchBarRow;
+    BOOL    searchBarShown;
     Object *searchWordEditor;
     int     searchWordEditor_activateNextRound;
     Object *searchWordTypeChooser;
     struct List   searchWordTypeList;
     struct Node  *searchWordTypeNodes[3]; /* 0="Word", 1="People", 2="Server" -- see FS3ESearchTypeChoice */
-    Object *searchBackButton;
     Object *tootTimeline;
 
     /* Shared draw context for all UniButtonP9 buttons */
@@ -681,6 +691,13 @@ enum {
 void notifyMessage(const char *message, int level);
 
 void fs3e_setViewMode(ULONG viewMode);
+
+/* Set attributes on a search bar gadget (searchWordEditor,
+ * searchWordTypeChooser): SetGadgetAttrs() while the bar is attached to
+ * the open window, plain SetAttrs() while it is detached (outside
+ * VIEWMODE_Search) -- a detached gadget must never render into the window,
+ * it would draw at its stale position over the timeline. */
+void __attribute__((noinline)) FS3EApp_SetSearchBarAttrs(Object *g, ULONG tag, ...);
 
 /* Swaps GA_Text on nav_btns[VIEWMODE_Notifs] between its normal label and
  * one with a warning glyph appended, based on app->notifHasUnseen. Safe to

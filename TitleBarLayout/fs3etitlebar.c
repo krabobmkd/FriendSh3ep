@@ -22,10 +22,10 @@
  *   user-icon at far-left, sized (iconSz × iconSz) with TBLAYOUT_Style's
  *   avatarGap as padding on the left, top and bottom (falls back to
  *   TBLAYOUT_ICON_MARGIN with no style); a right-hand cluster packed
- *   right-to-left: new-toot (rightmost), accounts, play-mode, scroll-up,
- *   network-led -- each bottom-aligned with avatarGap padding from the
- *   bottom, avatarGap between each pair. The 3 deck buttons (play-mode/
- *   scroll-up/network-led) are sized from TBLAYOUT_Style's
+ *   right-to-left: new-toot (rightmost), accounts, back, play-mode,
+ *   scroll-up, network-led -- each bottom-aligned with avatarGap padding from the
+ *   bottom, avatarGap between each pair. The 4 deck buttons (back/
+ *   play-mode/scroll-up/network-led) are sized from TBLAYOUT_Style's
  *   tbDeckButtonWidth/Height (derived from the theme's btdeck.iff, see
  *   fs3estyle.c), same "theme image cell size, else dpiH x dpiH square"
  *   fallback rule row 1's buttons already use.
@@ -102,6 +102,7 @@ extern WORD windowDragLastScreenY;
 #endif
 
 #include "../friendsh3ep.h"
+#include "../fs3ewinborder.h"
 
 /* Title bar button cell size: from the theme image when loaded
  * (FS3EStyle_LoadThemeImages sets tbButtonWidth/Height > 0), else from
@@ -403,24 +404,25 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
     inst->avatarY    = y2   + avGap - TBLAYOUT_ICON_RAISE;
     inst->avatarSize = iconSz;
 
-    /* Row 2 right cluster: new-toot (rightmost), accounts, play-mode,
-     * scroll-up, network-led -- packed right-to-left, avatarGap between
+    /* Row 2 right cluster: new-toot (rightmost), accounts, back,
+     * play-mode, scroll-up, network-led -- packed right-to-left, avatarGap between
      * each pair, all bottom-aligned with (avatarGap - TBLAYOUT_ROW2_
      * BOTTOM_TRIM) padding from the bottom -- i.e. raised by
      * TBLAYOUT_ROW2_RAISE together with the user icon. accounts/new-toot are UniButtonP9 (auto-sized from their own
-     * GM_DOMAIN, same as before); the 3 deck buttons are plain
+     * GM_DOMAIN, same as before); the 4 deck buttons are plain
      * button.gadget sized directly from TBLAYOUT_Style's
      * tbDeckButtonWidth/Height (see tbl_deck_button_size), same "fixed
      * theme-image cell size" approach row 1's buttons already use --
      * there's no text/image-driven domain to query for a plain bevel
      * button with no image loaded. */
-    if (inst->childCount > 8)
+    if (inst->childCount > 9)
     {
         struct Gadget *gledbt    = (struct Gadget *) inst->children[4];
         struct Gadget *gscrollbt = (struct Gadget *) inst->children[5];
         struct Gadget *gplaybt   = (struct Gadget *) inst->children[6];
-        struct Gadget *gaccbt    = (struct Gadget *) inst->children[7];
-        struct Gadget *gnewtbt   = (struct Gadget *) inst->children[8];
+        struct Gadget *gbackbt   = (struct Gadget *) inst->children[7];
+        struct Gadget *gaccbt    = (struct Gadget *) inst->children[8];
+        struct Gadget *gnewtbt   = (struct Gadget *) inst->children[9];
         struct gpDomain dmAccountBt, dmntbt;
         WORD deckBtnW, deckBtnH;
         WORD bottomY = G(o)->TopEdge + G(o)->Height
@@ -430,10 +432,10 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         tbl_deck_button_size(inst->dpiHeight, inst->style, &deckBtnW, &deckBtnH);
 
         prepDomain(&dmAccountBt,msg->gpl_GInfo);
-        DoMethodA(inst->children[7], (Msg)&dmAccountBt);
+        DoMethodA(inst->children[8], (Msg)&dmAccountBt);
 
         prepDomain(&dmntbt,msg->gpl_GInfo);
-        DoMethodA(inst->children[8], (Msg)&dmntbt);
+        DoMethodA(inst->children[9], (Msg)&dmntbt);
 
         gnewtbt->Width = dmntbt.gpd_Domain.Width;
         gnewtbt->Height = dmntbt.gpd_Domain.Height;
@@ -447,6 +449,12 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         gaccbt->TopEdge = bottomY - gaccbt->Height;
         gaccbt->LeftEdge = rightEdge - gaccbt->Width - inst->style->avatarGap;
         rightEdge = gaccbt->LeftEdge;
+
+        gbackbt->Width  = deckBtnW;
+        gbackbt->Height = deckBtnH;
+        gbackbt->TopEdge  = bottomY - deckBtnH;
+        gbackbt->LeftEdge = rightEdge - deckBtnW - inst->style->avatarGap;
+        rightEdge = gbackbt->LeftEdge;
 
         gplaybt->Width  = deckBtnW;
         gplaybt->Height = deckBtnH;
@@ -484,6 +492,12 @@ static ULONG TitleBarLayout_OnHitTest(Class *cl, Object *o, struct gpHitTest *ms
     WORD  mx = win->MouseX;
     WORD  my = win->MouseY;
     UWORD i;
+
+    /* Window border strip first: neither a child click nor a drag -- the
+     * press reaches the window and resizes it (fs3ewinborder.h). */
+    if (FS3EWinBorder_Edges(mx, my, win->Width, win->Height))
+        return 0;
+
     for (i = 0; i < inst->childCount; i++) {
         struct Gadget *gad = G(inst->children[i]);
         if (mx >= gad->LeftEdge && mx < gad->LeftEdge + (WORD)gad->Width &&

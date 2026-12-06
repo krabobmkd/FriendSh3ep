@@ -58,10 +58,10 @@
 #define GID_NAV_BOOKMARKS        46
 #define GID_NAV_NEWS             47
 
-/* Search word editor (Part C container, SearchBarLayout) */
+/* Search bar (Part C: searchBarRow, child of mainlayout in VIEWMODE_Search only) */
 #define GID_SEARCH_WORD_EDITOR       90
-#define GID_SEARCH_WORD_TYPE_CHOOSER 91  /* "Word" / "People" mode picker, far right of the search row */
-#define GID_SEARCH_BACK_BUTTON       92  /* pops FS3EApp_SearchGoBack's history stack, far right of the row */
+#define GID_SEARCH_WORD_TYPE_CHOOSER 91  /* "Word" / "People" / "Server" mode picker, right of the editor */
+#define GID_TITLEBAR_BACK            92  /* title bar row 2, left of accounts: momentary, FS3EApp_SearchGoBack (history back) */
 
 
 /* The whole Toot TimeLine (part C) */

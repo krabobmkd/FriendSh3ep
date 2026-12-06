@@ -114,7 +114,7 @@ void FS3EApp_ShowBlockedServers(void);
 void FS3EApp_ShowFavouritedBy(const char *statusId);
 void FS3EApp_ShowRebloggedBy(const char *statusId);
 
-/* GID_SEARCH_BACK_BUTTON / Delete key -- pops and restores the most
+/* Delete key -- pops and restores the most
  * recently pushed Search view configuration (see App.searchStack in
  * friendsh3ep.h). No-op if there's no history. */
 void FS3EApp_SearchGoBack(void);
