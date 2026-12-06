@@ -109,88 +109,50 @@
  * thumbnail reply's fs3etmy_Key was) just became ready. Only tiles showing
  * a post that references that key (acct, quoteAuthorAcct, any mediaUrls[],
  * cardImageUrl) in the current warm window are invalidated, instead of all
- * of them. No redraw of its own -- follow with TTLM_Prepare + RefreshGList
- * (FS3EApp_RefreshTimeline()). */
+ * of them. No redraw of its own -- follow with FS3EApp_RefreshTimeline(). */
 #define TTIMELINE_InvalidateImageKey (TTIMELINE_Base + 54)
 
 /* ------------------------------------------------------------------ */
 /* TTLM_Prepare -- custom method, main (callerTask) task only           */
 /*                                                                      */
-/* Does all the heavy per-frame work GM_RENDER used to do itself:       */
-/* relayout after a size change, pending scroll, and rendering every    */
-/* dirty tile of the warm (visible + TTL_TILE_BUF) window into its      */
-/* off-screen bitmap. Runs OUTSIDE GM_RENDER, so no layer lock is held  */
-/* by Intuition meanwhile, and listSem is released between tiles -- so  */
-/* input.device (pointer, GM_HANDLEINPUT drag) waits at most one tile,  */
-/* never the whole redraw. GM_RENDER then only blits ready tiles.       */
-/* Call it right before RefreshGList() on the timeline. Returns the     */
-/* number of tiles it (re)rendered that intersect the visible area      */
-/* (0 means a RefreshGList would show nothing new). No-op off           */
-/* callerTask.                                                          */
+/* Does the heavy work GM_RENDER must not do (it runs with the window's */
+/* layer locked, stalling input.device): relayout after a size change,  */
+/* commit the pending scroll, and render dirty tiles of the warm        */
+/* (visible + TTL_TILE_BUF) window into their off-screen bitmaps.       */
+/* GM_RENDER then only blits ready tiles.                               */
+/*                                                                      */
+/* Incremental: renders AT MOST ONE tile per call (visible rows first,  */
+/* then the warm buffer), so a burst of N dirty tiles is spread over N  */
+/* main-loop rounds and every message in between is still handled       */
+/* promptly. Call it once per main-loop round (FS3EApp_TimelineStep()), */
+/* never in a loop.                                                     */
+/*                                                                      */
+/* Returns TTLPR_xxx bits:                                              */
+/*   TTLPR_REDRAW: RefreshGList the timeline now. Only returned once    */
+/*     every VISIBLE tile is clean, so the window never shows a         */
+/*     half-rendered picture -- it keeps the previous one until then.   */
+/*   TTLPR_MORE: dirty tiles remain -- call again on the next round,    */
+/*     after the round's other messages (e.g. self-Signal the loop).    */
+/* 0 off callerTask or with no usable window.                           */
 /* ------------------------------------------------------------------ */
 #define TTLM_Prepare (TTIMELINE_Base + 0x400)
+
+#define TTLPR_REDRAW (1UL<<0)
+#define TTLPR_MORE   (1UL<<1)
+
+/* ttlp_Flags */
+#define TTLPF_REDRAW (1UL<<0) /* caller changed something: redraw once the
+                               * visible picture is complete, even if this
+                               * call renders nothing. Latched by the
+                               * gadget, so it survives a call that returns
+                               * early (window not usable yet). */
 
 struct Window;
 struct ttlpPrepare {
     ULONG          MethodID;     /* TTLM_Prepare */
     struct Window *ttlp_Window;  /* window the timeline lives in (friend bitmap/screen source) */
+    ULONG          ttlp_Flags;   /* TTLPF_xxx */
 };
-/* [G] STRPTR: hs->data from the most recently activated hot-spot, copied
- * into a persistent buffer the gadget owns (valid until the next
- * activation overwrites it) -- NULL for hot-spot types that carry no
- * string (Reply/Boost/Fave, media prev/next arrows). The same pointer is
- * also carried as this tag's value in the TTIMELINE_HotSpotNotify
- * notification, so a listener normally just reads it off that taglist
- * rather than calling GetAttr separately -- this exists for callers that
- * want it outside of handling that specific notify. */
-#define TTIMELINE_LastHotSpotString  (TTIMELINE_Base + 13)
-/* [G] STRPTR: Mastodon status id (see TTLPostSetup.postId) of the post
- * the most recently activated hot-spot belongs to, or NULL if that post
- * had none. Same buffer/pointer as the accompanying
- * TTIMELINE_HotSpotNotify notification's TTIMELINE_LastHotSpotPostId tag. */
-#define TTIMELINE_LastHotSpotPostId  (TTIMELINE_Base + 14)
-/* [G] STRPTR: comma-joined media_attachments[].id list (see
- * TTLPostSetup.mediaIds) of the post the most recently activated hot-spot
- * belongs to, or NULL/"" if that post has no attachments. Same buffer/
- * pointer as the accompanying TTIMELINE_HotSpotNotify notification's tag of
- * the same name -- currently only meaningful for TTL_HOT_MODIFY, which
- * needs these ids to resend as media_ids[] on a PUT edit so existing
- * attachments survive a text-only edit (see FS3ENetStatus.fmas_MediaIds). */
-#define TTIMELINE_LastHotSpotMediaIds (TTIMELINE_Base + 30)
-/* [G] STRPTR: original author @user@instance (see TTLPostSetup.acct) of
- * the post the most recently activated hot-spot belongs to, or NULL/"" if
- * unknown. Same buffer/pointer as the accompanying TTIMELINE_HotSpotNotify
- * notification's tag of the same name -- currently only read for
- * TTL_HOT_IMAGE, to build a meaningful default filename for "Save
- * Media..." (see fs3emediaview.c). */
-#define TTIMELINE_LastHotSpotAcct     (TTIMELINE_Base + 32)
-/* [G] STRPTR: the currently-shown attachment's real, playable file URL
- * (see TTLPostSetup.mediaAudioUrls), or NULL/"" if unknown -- currently
- * only meaningfully different from TTIMELINE_LastHotSpotString for
- * TTL_HOT_PLAY_AUDIO, when that attachment also has separate cover art
- * (TTIMELINE_LastHotSpotString is then the cover IMAGE, this is the
- * actual audio file to play). Same buffer/pointer as the accompanying
- * TTIMELINE_HotSpotNotify notification's tag of the same name. */
-#define TTIMELINE_LastHotSpotAudioUrl (TTIMELINE_Base + 42)
-/* [G] STRPTR: the currently-shown attachment's real, full-size video
- * file URL (see TTLPostSetup.mediaVideoUrls), or NULL/"" if unknown --
- * only ever set for a TTL_HOT_IMAGE activation whose attachment kind is
- * TTL_MEDIA_KIND_VIDEO/GIFV (most Amiga configs this app targets can't
- * decode either, so TTIMELINE_LastHotSpotString for that same click is
- * still just the preview-frame thumbnail image, same as any other
- * picture attachment -- this is the separate, real file a "Download
- * full video..." action can fetch). Same buffer/pointer as the
- * accompanying TTIMELINE_HotSpotNotify notification's tag of the same
- * name. */
-#define TTIMELINE_LastHotSpotVideoUrl (TTIMELINE_Base + 53)
-/* [G] STRPTR: the poll's own id (see TTLPostSetup.pollId), or NULL/"" if
- * the post the most recently activated hot-spot belongs to has no poll --
- * distinct from postId/TTIMELINE_LastHotSpotPostId, which for a
- * TTL_HOT_POLL_VOTE click is still the STATUS id (needed to POST
- * /api/v1/polls/:id/votes, which addresses the poll object, not the
- * status). Same buffer/pointer as the accompanying TTIMELINE_HotSpotNotify
- * notification's tag of the same name. */
-#define TTIMELINE_LastHotSpotPollId   (TTIMELINE_Base + 47)
 /* [G] STRPTR: Mastodon status id (see TTLPostSetup.postId) of the active
  * channel's newest real post -- skips any non-toot pinned boundary row
  * (e.g. a "look for something new" item, which has no postId; see
@@ -356,57 +318,57 @@ struct ttlpPrepare {
  * internal pointer external code had no safe way to actually use. No
  * longer sent. */
 #define TTIMELINE_HotSpotActivated    (TTIMELINE_Base + 22)
-/* User activated a hot-spot; value = hs->type (TTL_HOT_*). The same
- * OM_NOTIFY's tag list also carries TTIMELINE_LastHotSpotString (the
- * hot-spot's data string, e.g. an @handle/#tag/URL, or NULL),
- * TTIMELINE_LastHotSpotPostId (that post's Mastodon status id, or NULL),
- * TTIMELINE_LastHotSpotMediaIds (that post's comma-joined attachment
- * ids, or NULL), TTIMELINE_LastHotSpotAcct (that post's original
- * author @user@instance, or NULL), and TTIMELINE_LastHotSpotAudioUrl
- * (the currently-shown attachment's real playable file URL, or NULL --
- * see its own doc comment for why this can differ from
- * TTIMELINE_LastHotSpotString) -- read them via FindTagItem on the
- * notify message rather than a separate GetAttr call. See
- * ttl_notify_hotspot() in fs3etoottimeline_tiles.c. */
+/* Retired: was "value = hs->type" plus 13 TTIMELINE_LastHotSpotXxx tags
+ * pointing into gadget-owned buffers that the next click rewrote/freed
+ * while the main task was still using them (e.g. behind a modal
+ * confirm requester). Replaced by TTIMELINE_HotSpotEvent. No longer sent. */
 #define TTIMELINE_HotSpotNotify       (TTIMELINE_Base + 24)
-/* [G] BOOL: same OM_NOTIFY tag list as TTIMELINE_HotSpotNotify above --
- * TRUE if the post the just-activated hot-spot belongs to is currently
- * favourited by the connected user. Meaningless (FALSE) for hot-spot
- * types with no owning post (TTL_HOT_LOAD_NEWER/OLDER) or that aren't
- * about a favourite state at all -- lets a TTL_HOT_FAVORITE handler
- * decide POST .../favourite vs .../unfavourite without a separate
- * lookup back into the post list. */
-#define TTIMELINE_LastHotSpotFavourited (TTIMELINE_Base + 25)
-/* [G] BOOL: same OM_NOTIFY tag list as TTIMELINE_HotSpotNotify -- TRUE if
- * the *profile header's* own account is currently followed by the
- * connected user, at the moment its TTL_HOT_FOLLOW hot-spot was clicked.
- * Meaningless (FALSE) for every other hot-spot type/owning post -- lets a
- * TTL_HOT_FOLLOW handler decide POST .../follow vs .../unfollow without a
- * separate lookup, same reasoning as TTIMELINE_LastHotSpotFavourited. */
-#define TTIMELINE_LastHotSpotFollowing  (TTIMELINE_Base + 28)
-/* [G] BOOL: same OM_NOTIFY tag list as TTIMELINE_HotSpotNotify -- TRUE if
- * the post the just-activated hot-spot belongs to is currently reblogged
- * (boosted) by the connected user. Meaningless (FALSE) for hot-spot types
- * with no owning post -- lets a TTL_HOT_BOOST handler decide POST
- * .../reblog vs .../unreblog without a separate lookup, same reasoning as
- * TTIMELINE_LastHotSpotFavourited. */
-#define TTIMELINE_LastHotSpotReblogged  (TTIMELINE_Base + 39)
-/* [G] BOOL: same OM_NOTIFY tag list as TTIMELINE_HotSpotNotify -- TRUE if
- * the post the just-activated hot-spot belongs to is currently bookmarked
- * by the connected user. Meaningless (FALSE) for hot-spot types with no
- * owning post -- lets a TTL_HOT_BOOKMARK handler decide POST
- * .../bookmark vs .../unbookmark without a separate lookup, same
- * reasoning as TTIMELINE_LastHotSpotFavourited. */
-#define TTIMELINE_LastHotSpotBookmarked (TTIMELINE_Base + 46)
-/* [G] BOOL: same OM_NOTIFY tag list as TTIMELINE_HotSpotNotify -- TRUE if
- * the connected user is currently allowed to Quote the post the
- * just-activated hot-spot belongs to (see TTLPost.quotable/
- * FS3ENetStatus.fmas_Quotable). Meaningless (FALSE) for hot-spot types
- * with no owning post -- lets a TTL_HOT_BOOST handler decide whether to
- * offer a Boost/Quote choice at all. */
-#define TTIMELINE_LastHotSpotQuotable   (TTIMELINE_Base + 40)
+/* [N] struct TTLHotSpotEvent *: the user activated a hot-spot. Sent as
+ * the only tag besides GA_ID in its OM_UPDATE. The event is ONE AllocVec
+ * block (struct + its strings packed right after it) and OWNERSHIP MOVES
+ * TO THE RECEIVER: the target must FreeVec() it once handled (or when
+ * discarding the message), unless its OM_UPDATE returns 0, in which case
+ * the gadget frees it itself. Each click gets its own event, so a second
+ * click can never alter the data of one still being handled. See
+ * ttl_notify_hotspot() in fs3etoottimeline_tiles.c. */
+#define TTIMELINE_HotSpotEvent        (TTIMELINE_Base + 56)
+
+/* struct TTLHotSpotEvent.flags: state of the owning post/profile at click
+ * time, so a toggle handler picks do vs undo without a lookup back into
+ * the post list. FALSE/absent for item kinds that don't have that state. */
+#define TTLHSF_FAVOURITED (1UL<<0) /* post is favourited by the connected user */
+#define TTLHSF_FOLLOWING  (1UL<<1) /* profile header: account is followed (TTL_HOT_FOLLOW) */
+#define TTLHSF_REBLOGGED  (1UL<<2) /* post is boosted by the connected user */
+#define TTLHSF_BOOKMARKED (1UL<<3) /* post is bookmarked by the connected user */
+#define TTLHSF_QUOTABLE   (1UL<<4) /* connected user may Quote the post (TTL_HOT_BOOST) */
+
+/* Every string is NULL when absent/empty, never "" -- test with a plain
+ * NULL check. All point inside the same block as the struct. */
+struct TTLHotSpotEvent {
+    ULONG       type;     /* TTL_HOT_xxx */
+    ULONG       flags;    /* TTLHSF_xxx */
+    const char *str;      /* the hot-spot's data: @handle, #tag, URL, toot body
+                           * (TTL_HOT_MODIFY), 1-based poll choice digit... */
+    const char *postId;   /* id the action targets: the ORIGINAL status for a
+                           * reblog wrapper (TTLPost.targetId, else postId) */
+    const char *acct;     /* owning post's original author @user@instance */
+    const char *mediaIds; /* comma-joined media_attachments[].id (TTL_HOT_MODIFY) */
+    const char *pollId;   /* the poll's own id (TTL_HOT_POLL_VOTE) */
+    const char *audioUrl; /* shown attachment's real audio file (TTL_HOT_PLAY_AUDIO;
+                           * str is then the cover image) */
+    const char *videoUrl; /* shown attachment's real video file (TTL_HOT_IMAGE
+                           * on a VIDEO/GIFV slot; str is the preview frame) */
+};
 /* Ask full redraw from correct process */
 #define TTIMELINE_ProcessRefresh        (TTIMELINE_Base + 23)
+/* [N] BOOL (always TRUE): the active channel's pinned "Load more…" row
+ * (TTLLoadOlder_Class) is now within the viewport -- external code should
+ * fetch the next older page. Checked by TTLM_Prepare right after it
+ * commits the scroll position / layout (the only place scrollY is
+ * applied), never by GM_RENDER. Latched by TTLChannel.olderLoadTriggered,
+ * so it fires once per arrival at the bottom. Not a hot-spot: it does not
+ * send a TTIMELINE_HotSpotEvent. */
+#define TTIMELINE_LoadOlderNeeded       (TTIMELINE_Base + 55)
 /* The gadget's own internal mouse-drag scroll (click+drag on the post
  * list itself, see fs3etoottimeline_input.c's GM_HANDLEINPUT) just
  * changed scrollY -- value is unused (always TRUE), this tag firing at
@@ -459,8 +421,7 @@ struct ttlpPrepare {
  * Action_TimelineWhoFaved/WhoBoosted (fs3eaction.c) to fetch
  * GET /api/v1/statuses/:id/favourited_by or .../reblogged_by (see
  * FS3EApp_ShowFavouritedBy/RebloggedBy, fs3erequests.c). Owned by the
- * gadget (a persistent buffer, same lifetime convention as
- * TTIMELINE_LastHotSpotPostId) -- read via GetAttr right before firing the
+ * gadget (a persistent buffer, valid until the next GetAttr) -- read via GetAttr right before firing the
  * request, not cached by the caller. */
 #define TTIMELINE_SelectedPostId        (TTIMELINE_Base + 50)
 
@@ -617,7 +578,7 @@ typedef struct TTLPostSetup {
                                * WRAPPER's own id, NOT the id to interact with -- see
                                * targetId for that. NULL/"" if unknown. */
     const char *targetId;    /* the id hot-spot activation notifications carry as
-                               * TTIMELINE_LastHotSpotPostId (TTL_HOT_REPLY/BOOST/
+                               * TTLHotSpotEvent.postId (TTL_HOT_REPLY/BOOST/
                                * FAVORITE/MODIFY/DELETE/THREAD all act on this, not
                                * postId) -- the ORIGINAL status' id for a reblog
                                * wrapper, same as postId for everything else.
@@ -754,7 +715,7 @@ typedef struct TTLPostSetup {
      * the follow relationship -- see FS3ENetStatus.fmas_Quotable's doc
      * comment in fs3enet.h). Drives whether TTL_HOT_BOOST's click handler
      * offers a Boost/Quote choice or just boosts directly -- see
-     * TTIMELINE_LastHotSpotQuotable. */
+     * TTLHSF_QUOTABLE. */
     BOOL        quotable;
 
     /* TRUE if this post is itself a reply (server's in_reply_to_id is
@@ -1096,12 +1057,12 @@ typedef struct TTLInstanceBlockedUpdate {
 #define TTL_HOT_MEDIA_PREV  8  /* left-arrow zone inside the preview rect; only present when mediaCount>1 */
 #define TTL_HOT_MEDIA_NEXT  9  /* right-arrow zone inside the preview rect; only present when mediaCount>1 */
 #define TTL_HOT_LOAD_NEWER  10 /* pinned "Look for something new" row was clicked; data/postId are NULL */
-#define TTL_HOT_LOAD_OLDER  11 /* pinned "Load more…" row reached the bottom of the viewport (or was
-                                 * clicked, if it ever grows a hot-spot later); data/postId are NULL */
+/* 11 was TTL_HOT_LOAD_OLDER -- retired, see TTIMELINE_LoadOlderNeeded
+ * (the "Load more…" row has no hot-spot; it is not a click). */
 #define TTL_HOT_PLAY_AUDIO  12 /* preview rect for an audio attachment (TTL_MEDIA_KIND_AUDIO) -- no
                                  * thumbnail is ever fetched for these; data = the attachment URL */
 #define TTL_HOT_FOLLOW      13 /* profile header's Follow/Unfollow label; data/postId are NULL --
-                                 * see TTIMELINE_LastHotSpotFollowing for the account's current state */
+                                 * see TTLHSF_FOLLOWING for the account's current state */
 #define TTL_HOT_MODIFY      14 /* action bar's "Modify" text button, own toots only (post->isOwn)
                                  * AND post->pollOptionCount==0 -- Mastodon has no endpoint to edit
                                  * a poll's options after posting, so this button is left off a
@@ -1110,8 +1071,8 @@ typedef struct TTLInstanceBlockedUpdate {
                                  * Reply/Boost/Fave group; postId is the status to edit, data/dataLen
                                  * carry its raw body text (so the caller can prefill the compose
                                  * window without a lookup -- see FS3ETootView_SetComposeContext's
-                                 * MODIFY kind). The accompanying TTIMELINE_LastHotSpotMediaIds notify
-                                 * tag carries the same status's attachment ids, needed to resend on a
+                                 * MODIFY kind). TTLHotSpotEvent.mediaIds
+                                 * carries the same status's attachment ids, needed to resend on a
                                  * PUT edit. */
 #define TTL_HOT_DELETE      15 /* action bar's "Delete" text button, own toots only (post->isOwn) --
                                  * left-aligned, next to TTL_HOT_MODIFY; data is NULL, postId is the
@@ -1193,8 +1154,8 @@ typedef struct TTLInstanceBlockedUpdate {
                                  * when post->translatedBody is ALREADY cached at click
                                  * time, NULL/0 when it isn't -- a non-NULL EMPTY string
                                  * would NOT work as a distinct sentinel here (see
-                                 * ttl_notify_hotspot's "if (data && dataLen > 0)" check,
-                                 * which treats any dataLen==0 the same as data==NULL).
+                                 * ttl_notify_hotspot(): dataLen==0 gives
+                                 * TTLHotSpotEvent.str==NULL, same as data==NULL).
                                  * This lets the click handler tell "just toggle back/
                                  * forth locally (see TTIMELINE_ApplyTranslation,
                                  * translatedText=NULL)" apart from "fetch a translation
@@ -1206,8 +1167,8 @@ typedef struct TTLInstanceBlockedUpdate {
                                  * own doc comment. */
 #define TTL_HOT_BOOKMARK     27 /* action bar's 3rd button (Reply, Boost, Bookmark, Fave) --
                                  * postId/data same convention as TTL_HOT_FAVORITE (no data
-                                 * needed, targetId travels via the generic ttl_notify_hotspot()
-                                 * postId param); see TTIMELINE_LastHotSpotBookmarked for the
+                                 * needed, targetId travels as TTLHotSpotEvent.postId);
+                                 * see TTLHSF_BOOKMARKED for the
                                  * pre-click state a handler needs to pick bookmark vs
                                  * unbookmark. Unlike Fave/Boost there's no public
                                  * bookmarksCount (Mastodon never exposes one -- bookmarks are

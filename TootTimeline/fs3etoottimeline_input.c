@@ -264,49 +264,17 @@ static void ttl_click_arm_pending(TTLData *inst, TTLPost *post, TTLHotSpot *hs,
 }
 
 /* The link-click action. Every activation is forwarded to external code
- * via ttl_notify_hotspot() -- TTIMELINE_HotSpotNotify (value=hs->type)
- * plus the hot-spot's string data and the id every hot-spot ACTION should
- * target, both as persistent gadget-owned buffers external code can read
- * off the same notify's tag list (or via TTIMELINE_LastHotSpotString/PostId
- * GetAttr afterwards) -- generic across every item kind, so it happens
- * here rather than in a per-class hook. Whatever the clicked item's own
- * class wants to do locally beyond that (see TTL_HOT_MEDIA_PREV/NEXT
- * below) is item->cls->activate's job -- see the TTLItemClass comment in
- * fs3etoottimeline_private.h. */
+ * via ttl_notify_hotspot() -- one self-contained TTLHotSpotEvent the
+ * receiver owns (see TTIMELINE_HotSpotEvent) -- generic across every item
+ * kind, so it happens here rather than in a per-class hook. Whatever the
+ * clicked item's own class wants to do locally beyond that (see
+ * TTL_HOT_MEDIA_PREV/NEXT below) is item->cls->activate's job -- see the
+ * TTLItemClass comment in fs3etoottimeline_private.h. */
 static void ttl_activate_hotspot(TTLData *inst, Class *cl, Object *o,
                                   struct GadgetInfo *gi,
                                   TTLPost *post, TTLHotSpot *hs)
 {
-    /* targetId, not postId: every actual hot-spot ACTION (Reply/Boost/
-     * Fave/Modify/Delete/Thread) needs the id to actually interact with,
-     * which for a reblog-wrapper post is the ORIGINAL status, not the
-     * wrapper row postId identifies -- see TTLPostSetup.targetId's doc
-     * comment. postId itself stays reserved for pagination/row-matching
-     * (TTIMELINE_NewestPostId/OldestPostId, TTIMELINE_UpdatePost/
-     * RemovePost/RefreshPost), neither of which goes through hot-spot
-     * notifications at all. Falls back to postId when targetId is unset
-     * (non-toot item kinds -- account rows/profile headers -- never set
-     * it, and behave exactly as before). */
-    const char *targetId = (post->targetId && post->targetId[0]) ? post->targetId : post->postId;
-
-    /* The CURRENTLY-shown attachment's real playable file URL, if this
-     * post has media at all -- see TTLPost.mediaAudioUrls' own doc
-     * comment for why this can differ from hs->data (which, for
-     * TTL_HOT_PLAY_AUDIO, is post->mediaUrls[mediaCurrentIndex] --
-     * the cover image instead of the audio, when one was set). */
-    const char *audioUrl = (post->mediaCurrentIndex < post->mediaCount)
-                          ? post->mediaAudioUrls[post->mediaCurrentIndex] : NULL;
-
-    /* Same idea, but for a VIDEO/GIFV attachment's real file -- see
-     * TTLPost.mediaVideoUrls' own doc comment. NULL for every other
-     * kind/hot-spot type. */
-    const char *videoUrl = (post->mediaCurrentIndex < post->mediaCount)
-                          ? post->mediaVideoUrls[post->mediaCurrentIndex] : NULL;
-
-    ttl_notify_hotspot(cl, o, gi, hs->type, hs->data, hs->dataLen, targetId,
-                        post->favourited, post->following, post->reblogged,
-                        post->bookmarked, post->quotable, post->mediaIdsJoined,
-                        post->acct, audioUrl, post->pollId, videoUrl);
+    ttl_notify_hotspot(inst, post, hs);
 
     if (post->cls && post->cls->activate)
         post->cls->activate(inst, cl, o, gi, post, hs);

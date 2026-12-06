@@ -116,6 +116,7 @@ void ttl_tiles_free(TTLData *inst)
     }
     inst->tileCount     = 0;
     inst->lastTileWidth = -1;
+    inst->waitReady     = FALSE;   /* text lived in tiles[0] */
 }
 
 /* ------------------------------------------------------------------ */
@@ -1720,143 +1721,105 @@ void ttl_notify(Class *cl, Object *o, struct GadgetInfo *gi,
 
 }
 
-void ttl_notify_hotspot(Class *cl, Object *o, struct GadgetInfo *gi,
-                         UBYTE type, const char *data, ULONG dataLen,
-                         const char *postId, BOOL favourited, BOOL following,
-                         BOOL reblogged, BOOL bookmarked, BOOL quotable,
-                         const char *mediaIds, const char *acct,
-                         const char *audioUrl, const char *pollId,
-                         const char *videoUrl)
+/* Length of an optional string, 0 for NULL or "". */
+static ULONG ttl_hs_len(const char *s)
 {
-    TTLData         *inst = TTL_DATA(cl, o);
-    struct TagItem  tags[15];
+    return (s && s[0]) ? (ULONG)strlen(s) : 0;
+}
+
+/* Copies len bytes of src (if len>0) to *cursor, NUL-terminates, sets
+ * *field to it and advances *cursor; leaves *field NULL when len==0. */
+static void ttl_hs_pack(char **cursor, const char **field,
+                        const char *src, ULONG len)
+{
+    if (!len) return;
+    CopyMem((APTR)src, *cursor, len);
+    (*cursor)[len] = '\0';
+    *field   = *cursor;
+    *cursor += len + 1;
+}
+
+void ttl_notify_hotspot(TTLData *inst, const TTLPost *post,
+                        const TTLHotSpot *hs)
+{
+    struct TTLHotSpotEvent *ev;
+    struct TagItem  tags[3];
     struct opUpdate nmsg;
-
-    /* Copy into the gadget-owned buffers first -- see the TTLData comment
-     * on lastHotSpotStr/lastHotSpotPostId for why these can't just be
-     * pointed at directly. lastHotSpotStr itself is AllocVec'd to the
-     * exact size needed (see its doc comment) rather than a fixed cap --
-     * toot bodies carried by TTL_HOT_MODIFY are unbounded. */
-    if (data && dataLen > 0) {
-        char *copy = (char *)AllocVec(dataLen + 1, MEMF_ANY);
-        if (copy) {
-            CopyMem((APTR)data, copy, dataLen);
-            copy[dataLen] = '\0';
-            FreeVec(inst->lastHotSpotStr);
-            inst->lastHotSpotStr = copy;
-        }
-        /* Allocation failure: leave whatever was previously stored there
-         * rather than losing it -- matches every other AllocVec'd owned
-         * copy in this file (e.g. selectedText in fs3etoottimeline_input.c). */
-    } else {
-        FreeVec(inst->lastHotSpotStr);
-        inst->lastHotSpotStr = NULL;
-    }
-
-    if (postId && postId[0]) {
-        ULONG n = (ULONG)strlen(postId);
-        if (n >= sizeof(inst->lastHotSpotPostId)) n = sizeof(inst->lastHotSpotPostId) - 1;
-        CopyMem((APTR)postId, inst->lastHotSpotPostId, n);
-        inst->lastHotSpotPostId[n] = '\0';
-    } else {
-        inst->lastHotSpotPostId[0] = '\0';
-    }
-
-    if (mediaIds && mediaIds[0]) {
-        ULONG n = (ULONG)strlen(mediaIds);
-        if (n >= sizeof(inst->lastHotSpotMediaIds)) n = sizeof(inst->lastHotSpotMediaIds) - 1;
-        CopyMem((APTR)mediaIds, inst->lastHotSpotMediaIds, n);
-        inst->lastHotSpotMediaIds[n] = '\0';
-    } else {
-        inst->lastHotSpotMediaIds[0] = '\0';
-    }
-
-    if (acct && acct[0]) {
-        ULONG n = (ULONG)strlen(acct);
-        if (n >= sizeof(inst->lastHotSpotAcct)) n = sizeof(inst->lastHotSpotAcct) - 1;
-        CopyMem((APTR)acct, inst->lastHotSpotAcct, n);
-        inst->lastHotSpotAcct[n] = '\0';
-    } else {
-        inst->lastHotSpotAcct[0] = '\0';
-    }
-
-    /* AllocVec'd, not a fixed buffer -- same "a URL has no useful fixed
-     * cap" reasoning as lastHotSpotStr above. */
-    if (audioUrl && audioUrl[0]) {
-        ULONG n = (ULONG)strlen(audioUrl);
-        char *copy = (char *)AllocVec(n + 1, MEMF_ANY);
-        if (copy) {
-            CopyMem((APTR)audioUrl, copy, n);
-            copy[n] = '\0';
-            FreeVec(inst->lastHotSpotAudioUrl);
-            inst->lastHotSpotAudioUrl = copy;
-        }
-    } else {
-        FreeVec(inst->lastHotSpotAudioUrl);
-        inst->lastHotSpotAudioUrl = NULL;
-    }
-
-    /* Same shape as audioUrl above. */
-    if (videoUrl && videoUrl[0]) {
-        ULONG n = (ULONG)strlen(videoUrl);
-        char *copy = (char *)AllocVec(n + 1, MEMF_ANY);
-        if (copy) {
-            CopyMem((APTR)videoUrl, copy, n);
-            copy[n] = '\0';
-            FreeVec(inst->lastHotSpotVideoUrl);
-            inst->lastHotSpotVideoUrl = copy;
-        }
-    } else {
-        FreeVec(inst->lastHotSpotVideoUrl);
-        inst->lastHotSpotVideoUrl = NULL;
-    }
-
-    if (pollId && pollId[0]) {
-        ULONG n = (ULONG)strlen(pollId);
-        if (n >= sizeof(inst->lastHotSpotPollId)) n = sizeof(inst->lastHotSpotPollId) - 1;
-        CopyMem((APTR)pollId, inst->lastHotSpotPollId, n);
-        inst->lastHotSpotPollId[n] = '\0';
-    } else {
-        inst->lastHotSpotPollId[0] = '\0';
-    }
+    const char *postId = NULL, *acct = NULL, *mediaIds = NULL;
+    const char *pollId = NULL, *audioUrl = NULL, *videoUrl = NULL;
+    ULONG lStr, lPost, lAcct, lMedia, lPoll, lAudio, lVideo;
+    ULONG flags = 0;
+    char *cursor;
 
     if (!inst->target) return;
 
+    if (post) {
+        /* targetId, not postId: every hot-spot ACTION (Reply/Boost/Fave/
+         * Modify/Delete/Thread) acts on the ORIGINAL status for a
+         * reblog-wrapper row -- see TTLPostSetup.targetId. Falls back to
+         * postId for item kinds that never set it (account rows,
+         * profile headers). */
+        postId   = (post->targetId && post->targetId[0]) ? post->targetId : post->postId;
+        acct     = post->acct;
+        mediaIds = post->mediaIdsJoined;
+        pollId   = post->pollId;
+        /* The CURRENTLY-shown attachment's real audio/video file -- can
+         * differ from hs->data, which is the cover image / preview frame
+         * (see TTLPost.mediaAudioUrls/mediaVideoUrls). */
+        if (post->mediaCurrentIndex < post->mediaCount) {
+            audioUrl = post->mediaAudioUrls[post->mediaCurrentIndex];
+            videoUrl = post->mediaVideoUrls[post->mediaCurrentIndex];
+        }
+        if (post->favourited) flags |= TTLHSF_FAVOURITED;
+        if (post->following)  flags |= TTLHSF_FOLLOWING;
+        if (post->reblogged)  flags |= TTLHSF_REBLOGGED;
+        if (post->bookmarked) flags |= TTLHSF_BOOKMARKED;
+        if (post->quotable)   flags |= TTLHSF_QUOTABLE;
+    }
+
+    /* hs->data is NOT NUL-terminated (may point into a TTLTextSpan row),
+     * dataLen is authoritative; everything else is a C string. */
+    lStr   = (hs->data && hs->dataLen > 0) ? hs->dataLen : 0;
+    lPost  = ttl_hs_len(postId);
+    lAcct  = ttl_hs_len(acct);
+    lMedia = ttl_hs_len(mediaIds);
+    lPoll  = ttl_hs_len(pollId);
+    lAudio = ttl_hs_len(audioUrl);
+    lVideo = ttl_hs_len(videoUrl);
+
+    /* One block: struct + every string (+1 NUL each). MEMF_CLEAR leaves
+     * absent strings NULL. */
+    ev = (struct TTLHotSpotEvent *)AllocVec(sizeof(*ev)
+            + lStr + lPost + lAcct + lMedia + lPoll + lAudio + lVideo + 7,
+            MEMF_ANY | MEMF_CLEAR);
+    if (!ev) return;
+
+    ev->type  = (ULONG)hs->type;
+    ev->flags = flags;
+    cursor = (char *)(ev + 1);
+    ttl_hs_pack(&cursor, &ev->str,      hs->data, lStr);
+    ttl_hs_pack(&cursor, &ev->postId,   postId,   lPost);
+    ttl_hs_pack(&cursor, &ev->acct,     acct,     lAcct);
+    ttl_hs_pack(&cursor, &ev->mediaIds, mediaIds, lMedia);
+    ttl_hs_pack(&cursor, &ev->pollId,   pollId,   lPoll);
+    ttl_hs_pack(&cursor, &ev->audioUrl, audioUrl, lAudio);
+    ttl_hs_pack(&cursor, &ev->videoUrl, videoUrl, lVideo);
+
     tags[0].ti_Tag  = GA_ID;
     tags[0].ti_Data = inst->ga_id;
-    tags[1].ti_Tag  = TTIMELINE_HotSpotNotify;
-    tags[1].ti_Data = (ULONG)type;
-    tags[2].ti_Tag  = TTIMELINE_LastHotSpotString;
-    tags[2].ti_Data = inst->lastHotSpotStr        ? (ULONG)inst->lastHotSpotStr     : 0;
-    tags[3].ti_Tag  = TTIMELINE_LastHotSpotPostId;
-    tags[3].ti_Data = inst->lastHotSpotPostId[0]  ? (ULONG)inst->lastHotSpotPostId  : 0;
-    tags[4].ti_Tag  = TTIMELINE_LastHotSpotFavourited;
-    tags[4].ti_Data = (ULONG)favourited;
-    tags[5].ti_Tag  = TTIMELINE_LastHotSpotFollowing;
-    tags[5].ti_Data = (ULONG)following;
-    tags[6].ti_Tag  = TTIMELINE_LastHotSpotMediaIds;
-    tags[6].ti_Data = inst->lastHotSpotMediaIds[0] ? (ULONG)inst->lastHotSpotMediaIds : 0;
-    tags[7].ti_Tag  = TTIMELINE_LastHotSpotAcct;
-    tags[7].ti_Data = inst->lastHotSpotAcct[0] ? (ULONG)inst->lastHotSpotAcct : 0;
-    tags[8].ti_Tag  = TTIMELINE_LastHotSpotReblogged;
-    tags[8].ti_Data = (ULONG)reblogged;
-    tags[9].ti_Tag  = TTIMELINE_LastHotSpotQuotable;
-    tags[9].ti_Data = (ULONG)quotable;
-    tags[10].ti_Tag  = TTIMELINE_LastHotSpotAudioUrl;
-    tags[10].ti_Data = inst->lastHotSpotAudioUrl ? (ULONG)inst->lastHotSpotAudioUrl : 0;
-    tags[11].ti_Tag  = TTIMELINE_LastHotSpotBookmarked;
-    tags[11].ti_Data = (ULONG)bookmarked;
-    tags[12].ti_Tag  = TTIMELINE_LastHotSpotPollId;
-    tags[12].ti_Data = inst->lastHotSpotPollId[0] ? (ULONG)inst->lastHotSpotPollId : 0;
-    tags[13].ti_Tag  = TTIMELINE_LastHotSpotVideoUrl;
-    tags[13].ti_Data = inst->lastHotSpotVideoUrl ? (ULONG)inst->lastHotSpotVideoUrl : 0;
-    tags[14].ti_Tag = TAG_DONE;
+    tags[1].ti_Tag  = TTIMELINE_HotSpotEvent;
+    tags[1].ti_Data = (ULONG)ev;
+    tags[2].ti_Tag  = TAG_DONE;
 
     nmsg.MethodID     = OM_UPDATE;
-    nmsg.opu_AttrList = (struct TagItem *)tags;
-    nmsg.opu_GInfo    = gi;
+    nmsg.opu_AttrList = tags;
+    nmsg.opu_GInfo    = NULL; /* target is a model object, never a gadget */
     nmsg.opu_Flags    = 0;
-    DoMethodA(inst->target, (Msg)&nmsg);
+
+    /* Non-zero = the target took the event (queued it). 0 = nobody owns
+     * it: free it here rather than leak. */
+    if (!DoMethodA(inst->target, (Msg)&nmsg))
+        FreeVec(ev);
 }
 
 

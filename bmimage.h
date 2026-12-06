@@ -53,7 +53,17 @@ typedef struct BmImage {
                                   * the datatype from the source's transparent color
                                   * (e.g. palette index 0) or alpha channel -- see
                                   * PDTA_MaskPlane in datatypes/pictureclass.h.
-                                  * NULL if the source has no transparency. */
+                                  * NULL if the source has no transparency.
+                                  * May instead point at ownedMask -- see
+                                  * bmimage_fix_mask_stride() in bmimage.c. */
+    PLANEPTR        ownedMask;  /* AllocVec'd mask (CHIP if bitmap is BMF_STANDARD) rebuilt by BmImage itself
+                                  * when the datatype's mask row stride can't be
+                                  * trusted (width not 16-px aligned); freed in
+                                  * BmImage_Unload(). NULL otherwise. */
+    struct BitMap  *ownedBitmap;/* AllocBitMap'd plain (non-interleaved) copy of
+                                  * the datatype bitmap, made together with
+                                  * ownedMask on native screens; bitmap then
+                                  * points here. FreeBitMap'd in BmImage_Unload(). */
     UWORD           width;      /* pixel width from BitMapHeader */
     UWORD           height;     /* pixel height from BitMapHeader */
     BmImageError    error;      /* last error code; BMIMAGE_OK on success */

@@ -14,7 +14,7 @@
  * WM_HANDLEINPUT in the main loop.
  *
  * Queue format (flat TagItem array):
- *   GA_ID, sender_ID   <- marks start of one message
+ *   GA_ID, sender_ID   <- marks start of one message (always msg[0])
  *   [tag, value]*      <- optional additional attributes
  *   TAG_END, 0         <- marks end of message
  */
@@ -55,5 +55,11 @@ BOOL BoopsiDelay_HasMessages(BoopsiDelayQueue *q);
 /* Returns pointer to next TagItem message array (starts with GA_ID, ends with
  * TAG_END). Returns NULL and resets the queue when no more messages remain. */
 struct TagItem *BoopsiDelay_NextMessage(BoopsiDelayQueue *q);
+
+/* Drains and drops every pending message (main task only, like
+ * NextMessage), freeing any memory a message hands over to its receiver
+ * (e.g. TTIMELINE_HotSpotEvent). Use this instead of a bare NextMessage
+ * loop whenever messages are thrown away rather than handled. */
+void BoopsiDelay_DiscardMessages(BoopsiDelayQueue *q);
 
 #endif /* FS3EBOOPSIMESSAGE_H */

@@ -48,6 +48,7 @@
 #include <proto/intuition.h>
 #include <proto/utility.h>
 #include <proto/dos.h>
+#include <proto/icon.h>
 #include <devices/inputevent.h>
 #include <graphics/clip.h>
 
@@ -279,8 +280,8 @@ static LibraryEntry libraryTable[] = {
 
 struct App *app = NULL;
 
-/* may re-use icon already defined for prefs as WB "appicon" */
-extern struct DiskObject *AppDiskObject;
+/* iconify icon: own DiskObject, see ToolTypePrefs_NewAppIcon() */
+#include "tooltypepref.h"
 
 /* Startup progress bar (see fs3eprogressview.h) -- file-scope, not a local
  * in main(), so exitclose() can close it too: a cleanexit()/exit() called
@@ -1279,11 +1280,11 @@ int main(int argc, char **argv)
 {
     UWORD dpiH = DEFAULT_DPI_HEIGHT;
 
-    if (SysBase->LibNode.lib_Version < 47) {
-        //printf("FriendSh3ep needs OS3.9 (v40) or OS3.2, you may upgrade.\n");
-        printf("FriendSh3ep needs Amiga OS >= OS3.2 (v47) , you may upgrade.\n");
-        return 1;
-    }
+    // if (SysBase->LibNode.lib_Version < 40) {
+    //     //printf("FriendSh3ep needs OS3.9 (v40) or OS3.2, you may upgrade.\n");
+    //     printf("FriendSh3ep needs Amiga OS >= OS3.9 (v45) , you may upgrade.\n");
+    //     return 1;
+    // }
     myTask = FindTask(NULL);
     {
         int _stacksize = (int)((int)myTask->tc_SPReg - (int)myTask->tc_SPLower);
@@ -1825,13 +1826,15 @@ int main(int argc, char **argv)
     app->app_port = CreateMsgPort();
 
     {
+
         ULONG appIconTag = TAG_IGNORE;
-        ULONG appIconValue = 0;
-        if(AppDiskObject)
-        {
-            appIconTag = WINDOW_Icon;
-            appIconValue = (ULONG)AppDiskObject;
-        }
+        /* Iconify icon from the exe .info -- a DiskObject of its own, NOT
+         * the tooltype prefs' AppDiskObject: window.class disposes
+         * WINDOW_Icon along with the window, and tooltypepref.c frees
+         * AppDiskObject too (double free, seen on OS3.9). Ownership passes
+         * to window_obj; freed here only if the window can't be created. */
+        struct DiskObject *appIcon = ToolTypePrefs_NewAppIcon();
+        if(appIcon) appIconTag = WINDOW_Icon;
 
     app->window_obj = (Object *)NewObject(WINDOW_GetClass(), NULL,
         WA_Left,    app->mainwindow.left,
@@ -1852,8 +1855,10 @@ int main(int argc, char **argv)
 
         WINDOW_IDCMPHook,(ULONG)&idcmpHook,
         WINDOW_IDCMPHookBits, IDCMP_MOUSEBUTTONS | IDCMP_RAWKEY /*| IDCMP_VANILLAKEY*/,
-        appIconTag,appIconValue,
+        appIconTag,(ULONG)appIcon,
         TAG_END);
+
+        if(!app->window_obj && appIcon) FreeDiskObject(appIcon);
 
     }
     if (!app->window_obj) cleanexit("Can't create window");
@@ -2187,11 +2192,30 @@ int main(int argc, char **argv)
                             targetH = (LONG)windowResizeStartH
                                       + (LONG)scr->MouseY - (LONG)windowResizeStartSY;
 
-                            /* Clamp to minimum window size */
-                            if (targetW < 320) targetW = 320;
-                            if (targetH < 240) targetH = 240;
                             /* Snap width to multiple of 16 (floor) */
                             targetW = (targetW / 16) * 16;
+
+                            /* Clamp to what the window can really take.
+                             * Below the layout's minimum (window.class put
+                             * it in Min*), the layout can't shrink and the
+                             * timeline -- with this resize corner -- would
+                             * overflow out of the window: unreachable, the
+                             * window could never be resized again. Beyond
+                             * the screen, SizeWindow is refused or clamped,
+                             * desyncing windowResizeLastTarget*. */
+                            {
+                                struct Window *w = CurrentMainWindow;
+                                LONG minW = (w->MinWidth  > 320) ? w->MinWidth  : 320;
+                                LONG minH = (w->MinHeight > 240) ? w->MinHeight : 240;
+                                LONG maxW = (LONG)scr->Width  - w->LeftEdge;
+                                LONG maxH = (LONG)scr->Height - w->TopEdge;
+                                if (w->MaxWidth  && (UWORD)w->MaxWidth  != 0xFFFF && w->MaxWidth  < maxW) maxW = w->MaxWidth;
+                                if (w->MaxHeight && (UWORD)w->MaxHeight != 0xFFFF && w->MaxHeight < maxH) maxH = w->MaxHeight;
+                                if (targetW > maxW) targetW = maxW;
+                                if (targetH > maxH) targetH = maxH;
+                                if (targetW < minW) targetW = ((minW + 15) / 16) * 16;
+                                if (targetH < minH) targetH = minH;
+                            }
 
                             /* Compute delta against our last *requested* size, not
                              * CurrentMainWindow->Width/Height.  SizeWindow() is
@@ -2290,10 +2314,8 @@ int main(int argc, char **argv)
 
                 while ((msg = BoopsiDelay_NextMessage(DelayQueue)) != NULL) {
                     struct TagItem *ptag;
-                    ULONG sender_ID = 0;
-
-                    ptag = FindTagItem(GA_ID, msg);
-                    if (ptag) sender_ID = ptag->ti_Data;
+                    /* msg[0] is always GA_ID (BoopsiDelay_BeginMessage). */
+                    ULONG sender_ID = msg[0].ti_Data;
 
                     switch (sender_ID) {
 
@@ -2904,58 +2926,35 @@ int main(int argc, char **argv)
                         case GID_TTIMELINE:
                             refreshFlags |= reflags_tootTimeLine;
                             {
-                                ptag = FindTagItem(TTIMELINE_HotSpotNotify, msg);
-                                if (ptag)
-                                {   /* a hot spot in a toot were clicked: */
-                                    ULONG hotSpotType = ptag->ti_Data;
-                                    const char *hotSpotString =NULL,*hotSpotId=NULL;
-                                    const char *hotSpotMediaIds = NULL;
-                                    const char *hotSpotAcct = NULL;
-                                    const char *hotSpotAudioUrl = NULL;
-                                    const char *hotSpotVideoUrl = NULL;
-                                    const char *hotSpotPollId = NULL;
-                                    BOOL hotSpotFavourited = FALSE;
-                                    BOOL hotSpotFollowing = FALSE;
-                                    BOOL hotSpotReblogged = FALSE;
-                                    BOOL hotSpotBookmarked = FALSE;
-                                    BOOL hotSpotQuotable = FALSE;
+                                /* Pinned "Load more…" row came into view
+                                 * (see TTL_OnPrepare's check). */
+                                if (FindTagItem(TTIMELINE_LoadOlderNeeded, msg))
+                                    FS3EApp_FetchTimelinePage(app->viewMode, FS3ENETPAGE_OLDER);
 
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotString, msg);
-                                    if(ptag) hotSpotString  =(const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotPostId, msg);
-                                    if(ptag) hotSpotId  =(const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotMediaIds, msg);
-                                    if(ptag) hotSpotMediaIds = (const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotAcct, msg);
-                                    if(ptag) hotSpotAcct = (const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotAudioUrl, msg);
-                                    if(ptag) hotSpotAudioUrl = (const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotVideoUrl, msg);
-                                    if(ptag) hotSpotVideoUrl = (const char *)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotFavourited, msg);
-                                    if(ptag) hotSpotFavourited = (BOOL)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotFollowing, msg);
-                                    if(ptag) hotSpotFollowing = (BOOL)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotReblogged, msg);
-                                    if(ptag) hotSpotReblogged = (BOOL)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotBookmarked, msg);
-                                    if(ptag) hotSpotBookmarked = (BOOL)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotQuotable, msg);
-                                    if(ptag) hotSpotQuotable = (BOOL)ptag->ti_Data;
-
-                                    ptag = FindTagItem(TTIMELINE_LastHotSpotPollId, msg);
-                                    if(ptag) hotSpotPollId = (const char *)ptag->ti_Data;
-
+                                ptag = FindTagItem(TTIMELINE_HotSpotEvent, msg);
+                                if (ptag && ptag->ti_Data)
+                                {   /* a hot spot in a toot was clicked. The
+                                     * event is ours (one AllocVec block, see
+                                     * TTIMELINE_HotSpotEvent): every string
+                                     * below stays valid until the FreeVec
+                                     * after the switch, whatever the user
+                                     * clicks meanwhile (e.g. behind a
+                                     * confirm requester). Callees must copy
+                                     * what they keep. */
+                                    struct TTLHotSpotEvent *hsev = (struct TTLHotSpotEvent *)ptag->ti_Data;
+                                    ULONG hotSpotType            = hsev->type;
+                                    const char *hotSpotString    = hsev->str;
+                                    const char *hotSpotId        = hsev->postId;
+                                    const char *hotSpotMediaIds  = hsev->mediaIds;
+                                    const char *hotSpotAcct      = hsev->acct;
+                                    const char *hotSpotAudioUrl  = hsev->audioUrl;
+                                    const char *hotSpotVideoUrl  = hsev->videoUrl;
+                                    const char *hotSpotPollId    = hsev->pollId;
+                                    BOOL hotSpotFavourited = (hsev->flags & TTLHSF_FAVOURITED) != 0;
+                                    BOOL hotSpotFollowing  = (hsev->flags & TTLHSF_FOLLOWING)  != 0;
+                                    BOOL hotSpotReblogged  = (hsev->flags & TTLHSF_REBLOGGED)  != 0;
+                                    BOOL hotSpotBookmarked = (hsev->flags & TTLHSF_BOOKMARKED) != 0;
+                                    BOOL hotSpotQuotable   = (hsev->flags & TTLHSF_QUOTABLE)   != 0;
 
                                     switch (hotSpotType)
                                     {
@@ -3340,14 +3339,6 @@ int main(int argc, char **argv)
                                             FS3EApp_FetchTimelinePage(app->viewMode, FS3ENETPAGE_NEWER);
                                             break;
 
-                                        case TTL_HOT_LOAD_OLDER:
-                                            /* Pinned "Load more…" row
-                                             * reached the bottom of the
-                                             * viewport (see TTL_OnRender's
-                                             * proximity check). */
-                                            FS3EApp_FetchTimelinePage(app->viewMode, FS3ENETPAGE_OLDER);
-                                            break;
-
                                         case TTL_HOT_PLAY_AUDIO:
                                         {
                                             /* hotSpotAudioUrl (TTLPost.
@@ -3627,9 +3618,8 @@ int main(int argc, char **argv)
                                         default:
                                             break;
                                     }
+                                    FreeVec(hsev);
                                 }
-
-
                             }
 
                             /* TootTimeline's own internal mouse-drag
@@ -3666,17 +3656,11 @@ int main(int argc, char **argv)
 
             if (refreshFlags & reflags_tootTimeLine)
                 FS3EApp_RefreshTimeline();
-            else if (app->tootTimeline && CurrentMainWindow &&
-                     DoMethod(app->tootTimeline, TTLM_Prepare, (ULONG)CurrentMainWindow))
-            {
-                /* Catch-up pass, cheap when every tile is clean: refreshes
-                 * Intuition/layout.gadget drive themselves (resize,
-                 * RethinkLayout) skip FS3EApp_RefreshTimeline(), so this
-                 * re-fills the warm tile buffer GM_RENDER no longer
-                 * renders, and redraws if a visible tile was still dirty. */
-                RefreshGList((struct Gadget *)app->tootTimeline,
-                             CurrentMainWindow, NULL, 1);
-            }
+            /* Every round, after all of this round's messages: one tile
+             * at most (see FS3EApp_TimelineStep). Also the catch-up pass
+             * for refreshes Intuition/layout.gadget drive themselves
+             * (resize, RethinkLayout): cheap when every tile is clean. */
+            FS3EApp_TimelineStep();
 
             /* One redraw for however many of the 8 nav_btns[] reported
              * UBGBM_RefreshNeeded in this drain pass -- see the
@@ -3753,7 +3737,7 @@ int main(int argc, char **argv)
 void exitclose(void)
 {
 
-// printf("exitclose\n");
+ printf("exitclose\n");
     /* Belt-and-braces against every early cleanexit()/exit() call in main()
      * that fires before GenericOpenWindow (fs3eboopsimainwindow.c) reaches
      * its own FS3EApp_InitProgressDone() call, right before WM_OPEN --
@@ -3919,6 +3903,7 @@ void exitclose(void)
             DeleteMsgPort(app->app_port);
 
         FS3ESettings_Close(&app->settings);
+
         FreeVec(app);
         app = NULL;
     }
@@ -3942,6 +3927,7 @@ void exitclose(void)
         for (i = i - 1; i >= 0; i--) {
             entry = &libraryTable[i];
             if (*(entry->base)) {
+ //printf("Closelib %s\n",entry->name);
                 CloseLibrary(*(entry->base));
                 *(entry->base) = NULL;
             }
@@ -4011,9 +3997,7 @@ void ExpungeMessages()
         while ((DoMethod(app->mediaView.windowObj, WM_HANDLEINPUT, NULL)) != WMHI_LASTMSG) {}
     }
 
-    if (DelayQueue && BoopsiDelay_HasMessages(DelayQueue))
-    {
-        while ((BoopsiDelay_NextMessage(DelayQueue)) != NULL) {}
-    }
+    if (DelayQueue)
+        BoopsiDelay_DiscardMessages(DelayQueue);
 
 }

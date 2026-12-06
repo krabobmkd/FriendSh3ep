@@ -299,3 +299,22 @@ void ToolTypePrefs_Close()
         s_exename = NULL;
     }
 }
+
+/* A second, independent DiskObject from the same exe .info, for use as the
+ * window's iconify icon (window.class WINDOW_Icon). window.class disposes
+ * WINDOW_Icon along with the window (WINDOW_IconNoDispose only exists
+ * from V47), so it must never be AppDiskObject, which this module frees
+ * itself in ToolTypePrefs_Close(). Ownership goes to the caller. */
+struct DiskObject *ToolTypePrefs_NewAppIcon(void)
+{
+    struct DiskObject *dob;
+    if(!s_exename) return NULL;
+    dob = GetDiskObjectNew(s_exename);
+    if(dob)
+    {
+        /* let Workbench place the iconified icon */
+        dob->do_CurrentX = NO_ICON_POSITION;
+        dob->do_CurrentY = NO_ICON_POSITION;
+    }
+    return dob;
+}

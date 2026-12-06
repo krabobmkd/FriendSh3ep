@@ -79,7 +79,6 @@ void FS3EMain_GetWindowPos(FS3EMainWindow *mw, Object *window_obj)
  * from it -- see the doc comment in fs3eboopsimainwindow.h. */
 void FS3EMain_SyncStyleToWidgets(void)
 {
-// return; //re
 
     FS3EStyle_SyncTitleBarButtons(&app->style,
         app->titlebar_closeBtn, app->titlebar_iconifyBtn,

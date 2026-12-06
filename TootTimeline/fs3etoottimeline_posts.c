@@ -1795,7 +1795,7 @@ const TTLItemClass TTLLoadNewer_Class = {
 const TTLItemClass TTLLoadOlder_Class = {
     ttl_boundary_layout,
     ttl_boundary_render,
-    NULL,  /* buildHotspots: no click target -- see TTL_OnRender's proximity check */
+    NULL,  /* buildHotspots: no click target -- see TTL_OnPrepare's proximity check */
     NULL,
     NULL
 };

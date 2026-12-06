@@ -890,7 +890,7 @@ void FS3EApp_VerifyStoredAccount(void)
 static const char *const s_defaultAnonServers[] = {
     "https://mas.to",
     "https://mastodon.world",
-    "https://mstdn.social",
+//they disabled anonymous log    "https://mstdn.social",
     "https://masto.nu",
     "https://wehavecookies.social",
     "https://piaille.fr",

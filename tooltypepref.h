@@ -60,5 +60,16 @@ void ToolTypePrefs_Save();
  */
 void ToolTypePrefs_Close();
 
+/**
+ * Load a new, independent DiskObject from the exe .info (or the default
+ * tool icon if there is none), for the window's iconify icon.
+ *
+ * Caller owns it. Pass it to window.class WINDOW_Icon, which then disposes
+ * it with the window -- never pass the tooltype prefs' own DiskObject.
+ * Must be called after ToolTypePrefs_Init(); NULL if that failed early.
+ */
+struct DiskObject;
+struct DiskObject *ToolTypePrefs_NewAppIcon(void);
+
 #endif
 

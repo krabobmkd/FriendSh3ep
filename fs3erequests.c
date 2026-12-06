@@ -42,6 +42,11 @@
 #include "fs3etimer.h"
 
 #include "fs3erequests.h"
+
+#include <dos/dos.h>   /* SIGBREAKF_CTRL_F */
+
+/* main task, see friendsh3ep.c */
+extern struct Task *myTask;
 #include "fs3eaccounts.h"
 #include "fs3enetworkhelper.h"
 #include "fs3erequester.h"
@@ -362,7 +367,7 @@ void FS3EApp_FetchTimeline(ULONG viewMode)
  * channel, or there's no known id to paginate from yet. Separate from
  * FS3EApp_FetchTimeline's one-shot-per-session initial fetch: this fires
  * repeatedly, driven by scroll position/clicks on the pinned boundary
- * rows -- see the TTL_HOT_LOAD_OLDER/NEWER handling in
+ * rows -- see the TTIMELINE_LoadOlderNeeded/TTL_HOT_LOAD_NEWER handling in
  * FS3EApp_HandleNetReply's GID_TTIMELINE case. */
 void FS3EApp_FetchTimelinePage(ULONG viewMode, ULONG direction)
 {
@@ -1003,7 +1008,7 @@ ULONG s_searchWaitMsgIdx = 0;
  * FS3EMastodon_GetTimeline). query is raw UTF-8 text, NOT URL-encoded --
  * FS3ENet_HandleTimeline (network process) does that itself from
  * fs3et_SearchQuery. No pagination yet (single page, FS3ENETPAGE_INITIAL
- * only): TTL_HOT_LOAD_OLDER/NEWER route through ViewModeTimeline(), which
+ * only): TTIMELINE_LoadOlderNeeded/TTL_HOT_LOAD_NEWER route through ViewModeTimeline(), which
  * has no FS3ESEARCH_WORD case, so they're a harmless no-op for now. */
 void FS3EApp_SearchWord(const char *query)
 {
@@ -3751,11 +3756,39 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
  * remains on the GUI task is a cheap direct read of that already-small
  * file's pixels; scaling to the live display size happens at draw time
  * (RgbImage_DrawScaled), not here. */
+/* See fs3erequests.h: set by FS3EApp_RefreshTimeline(), consumed (passed
+ * as TTLPF_REDRAW) by the next FS3EApp_TimelineStep(). */
+static BOOL timelineRedrawRequested = FALSE;
+
 void FS3EApp_RefreshTimeline(void)
 {
-    if (!app->tootTimeline || !CurrentMainWindow) return;
-    DoMethod(app->tootTimeline, TTLM_Prepare, (ULONG)CurrentMainWindow);
-    RefreshGList((struct Gadget *)app->tootTimeline, CurrentMainWindow, NULL, 1);
+    timelineRedrawRequested = TRUE;
+    /* Guarantees a main-loop round even when called outside one (e.g.
+     * before the first Wait()). Own task, so this just sets the bit. */
+    if (myTask) Signal(myTask, SIGBREAKF_CTRL_F);
+}
+
+void FS3EApp_TimelineStep(void)
+{
+    ULONG r;
+
+    if (!app || !app->tootTimeline || !CurrentMainWindow) return;
+
+    r = DoMethod(app->tootTimeline, TTLM_Prepare, (ULONG)CurrentMainWindow,
+                 timelineRedrawRequested ? TTLPF_REDRAW : 0);
+    /* The gadget latched the request (TTLPF_REDRAW), even if it could not
+     * act on it yet. */
+    timelineRedrawRequested = FALSE;
+
+    if (r & TTLPR_REDRAW)
+        RefreshGList((struct Gadget *)app->tootTimeline, CurrentMainWindow, NULL, 1);
+
+    /* More dirty tiles: wake the loop again right away. Wait() returns at
+     * once, the next round first handles every message that arrived
+     * (IDCMP, network/thumb/audio replies, BOOPSI queue), then comes back
+     * here for the next tile. */
+    if ((r & TTLPR_MORE) && myTask)
+        Signal(myTask, SIGBREAKF_CTRL_F);
 }
 
 BOOL FS3EApp_HandleThumbReply(FS3EThumbMessage *msg)

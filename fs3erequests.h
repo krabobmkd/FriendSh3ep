@@ -156,12 +156,20 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg);
  * full redraw per image. */
 BOOL FS3EApp_HandleThumbReply(FS3EThumbMessage *msg);
 
-/* Redraw the toot timeline: TTLM_Prepare (dirty tile rendering, outside
- * any Intuition lock -- see fs3etoottimeline.h) then RefreshGList (which
- * then only blits). Use this instead of a bare RefreshGList() on
- * app->tootTimeline, or the tile work lands back inside GM_RENDER under
- * the layer lock and freezes the pointer on slow CPUs. Safe to call with
- * no window/timeline. */
+/* Ask for a toot timeline redraw. Deferred and coalesced: only sets a
+ * flag (and self-signals the main loop), the work happens in
+ * FS3EApp_TimelineStep() at the end of the current main-loop round -- so
+ * any number of calls in one round cost one redraw. Use this instead of a
+ * bare RefreshGList() on app->tootTimeline, or the tile work lands back
+ * inside GM_RENDER under the layer lock and freezes the pointer on slow
+ * CPUs. Main task only; safe with no window/timeline. */
 void FS3EApp_RefreshTimeline(void);
+
+/* Once per main-loop round, after every message of the round was handled:
+ * one TTLM_Prepare step (renders at most ONE dirty tile -- see
+ * fs3etoottimeline.h), RefreshGList when it says the visible picture is
+ * complete, and a self-signal when tiles remain so the next round (after
+ * whatever messages arrived meanwhile) continues the work. */
+void FS3EApp_TimelineStep(void);
 
 #endif /* FS3EREQUESTS_H */

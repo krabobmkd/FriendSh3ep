@@ -1,9 +1,8 @@
 /*
  * FS3EBoopsiMessage - delayed BOOPSI notification queue for FriendSh3ep.
- * Adapted from EmojiGear/boopsimessage.c, trimmed to the attributes
- * FriendSh3ep's gadgets need so far (button GA_Selected). Add more tags to
- * delayedAttribs[] as new gadgets are wired up (string gadgets, clicktab,
- * etc.).
+ * Adapted from EmojiGear/boopsimessage.c. Every tag of an incoming
+ * OM_NOTIFY/OM_UPDATE is queued as-is (no allowlist), so a new gadget
+ * attribute needs no change here.
  *
  * See fs3eboopsimessage.h for the queue format and overall design.
  */
@@ -97,80 +96,6 @@ BoopsiDelayQueue *DelayQueue   = NULL;
 /* myTask is declared in friendsh3ep.c */
 extern struct Task *myTask;
 
-/* Attributes we delay from OM_NOTIFY. */
- #ifdef USE_ATTRIB_FILTER
-static ULONG delayedAttribs[] = {
-    GA_Selected,
-
-    /* from listbrowser.gadget (fs3eloginview.c's accounts list) */
-    LISTBROWSER_Selected,
-
-    /* from UniTextEditor gadget */
-    UTEDN_CursorMoved,
-    UTEDN_TextChanged,
-    UTEDN_ScrollChanged,
-    UTEDN_UndoAvailable,
-    UTEDN_RedoAvailable,
-
-    UTED_AddFont,
-    UTED_Modified,
-    UTED_CursorLine,
-    UTED_CursorColumn,
-    UTED_ScrollLeft,
-    UTED_ScrollTop,
-    UTED_InternalRawKey_Code,
-    UTEDN_EnterPressed,
-
-    TTIMELINE_ScrollDomainChanged,
-    TTIMELINE_PostClicked,
-    TTIMELINE_ProcessRefresh,
-    TTIMELINE_LastHotSpotPostId,
-    TTIMELINE_LastHotSpotString,
-    TTIMELINE_LastHotSpotFavourited,
-    TTIMELINE_LastHotSpotFollowing,
-    TTIMELINE_LastHotSpotReblogged,
-    TTIMELINE_LastHotSpotQuotable,
-    TTIMELINE_HotSpotNotify,
-    TTIMELINE_LastHotSpotMediaIds,
-    /* Was missing -- friendsh3ep.c reads this tag but it never actually
-     * arrived without being allowlisted here, same silent-drop trap as
-     * TTIMELINE_LastHotSpotReblogged above (see fs3eboopsimessage.c's file
-     * comment). */
-    TTIMELINE_LastHotSpotAcct,
-    /* Same silent-drop trap -- friendsh3ep.c's TTL_HOT_PLAY_AUDIO case reads
-     * this tag for the real playable file URL, but without allowlisting it
-     * here it never arrived, so hotSpotAudioUrl was always NULL and the
-     * code always fell back to hotSpotString (the cover image) instead --
-     * this is why an audio+cover toot always played the cover as if it
-     * were the audio. */
-    TTIMELINE_LastHotSpotAudioUrl,
-    /* Same silent-drop trap yet again -- friendsh3ep.c's TTL_HOT_BOOKMARK
-     * case reads this tag to know bookmark vs unbookmark, but without
-     * allowlisting it here it never arrived, so hotSpotBookmarked was
-     * always FALSE and every click sent a bookmark request, never an
-     * unbookmark one -- see this file's own comment at the top for why
-     * every new TTIMELINE_LastHotSpotXxx tag must be added here too. */
-    TTIMELINE_LastHotSpotBookmarked,
-    /* Same silent-drop trap yet again -- friendsh3ep.c's TTL_HOT_POLL_VOTE
-     * case reads this tag for the poll's own id (distinct from the status
-     * id TTIMELINE_LastHotSpotPostId already carries), needed to POST
-     * /api/v1/polls/:id/votes. Without allowlisting it here it never
-     * arrived, so hotSpotPollId was always NULL and every poll-vote click
-     * silently did nothing past the confirm requester. */
-    TTIMELINE_LastHotSpotPollId,
-    TTIMELINE_ScrollStarted,
-
-    TDECK_Mode,
-    SLIDER_Level,
-    SLIDER_Max,
-
-    /* from UniButtonBGBM (nav_btns[]) -- see ubgbm_notify_refresh_needed()
-     * in UniButtonBGBM/unibuttonbgbm_attribs.c */
-    UBGBM_RefreshNeeded,
-};
-
-#define NB_DELAYED_ATTRIBS ((ULONG)(sizeof(delayedAttribs) / sizeof(ULONG)))
-#endif
 typedef ULONG (*REHOOKFUNC)();
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -182,7 +107,6 @@ static ULONG ASM SAVEDS TargetModelDispatch(
     REG(a1, union { ULONG MethodID; struct opUpdate opUpdate; } *M))
 {
     ULONG retval = 0;
-    ULONG i;
 
     switch (M->MethodID) {
         case OM_NEW:
@@ -196,6 +120,9 @@ static ULONG ASM SAVEDS TargetModelDispatch(
             break;
 
         case OM_DISPOSE:
+            BoopsiDelay_DiscardMessages(DelayQueue);
+            /* ...and whatever writers queued since the swap above. */
+            BoopsiDelay_DiscardMessages(DelayQueue);
             retval = DoSuperMethodA(C, obj, (Msg)M);
             DelayQueue = NULL;
             break;
@@ -216,34 +143,34 @@ static ULONG ASM SAVEDS TargetModelDispatch(
                  * BoopsiDelayQueue's comment), not just individually
                  * locked per call. */
                 ObtainSemaphore(&DelayQueue->sem);
+                {
+                    struct BoopsiDelayBuf *wb = &DelayQueue->buf[DelayQueue->active];
+                    UWORD startPos = wb->writePos;
+                    struct TagItem *tstate = M->opUpdate.opu_AttrList;
+                    BOOL  ok = BoopsiDelay_BeginMessage(DelayQueue, sender_ID);
 
-                BoopsiDelay_BeginMessage(DelayQueue, sender_ID);
- #ifdef USE_ATTRIB_FILTER
-                for (i = 0; i < NB_DELAYED_ATTRIBS; i++) {
-                    ptag = FindTagItem(delayedAttribs[i],
-                                       M->opUpdate.opu_AttrList);
-                    if (ptag) {
-                        BoopsiDelay_AddTag(DelayQueue,
-                                           delayedAttribs[i],
-                                           ptag->ti_Data);
+                    /* GA_ID is already written first by BeginMessage --
+                     * the reader relies on msg[0] being GA_ID. NextTagItem
+                     * (not a raw ptag++) so TAG_IGNORE/TAG_MORE/TAG_SKIP in
+                     * a sender's list are honoured. */
+                    while (ok && (ptag = NextTagItem(&tstate)) != NULL)
+                    {
+                        if (ptag->ti_Tag != GA_ID)
+                            ok = BoopsiDelay_AddTag(DelayQueue, ptag->ti_Tag, ptag->ti_Data);
                     }
-                }
-#else
-            ptag =  M->opUpdate.opu_AttrList;
-            while(ptag && ptag->ti_Tag != 0)
-            {
-                BoopsiDelay_AddTag(DelayQueue,ptag->ti_Tag, ptag->ti_Data);
-                ptag++;
-            }
-#endif
-                BoopsiDelay_EndMessage(DelayQueue);
+                    if (ok) ok = BoopsiDelay_EndMessage(DelayQueue);
 
+                    /* Queue full: drop the WHOLE message (never leave a
+                     * half-written one) and report it with retval 0 --
+                     * a sender handing over owned memory (e.g.
+                     * TTIMELINE_HotSpotEvent) then frees it itself. */
+                    if (!ok) wb->writePos = startPos;
+                    retval = ok ? 1 : 0;
+                }
                 ReleaseSemaphore(&DelayQueue->sem);
 
                 /* Signal main loop to process queue */
-                if (myTask) Signal(myTask, SIGBREAKF_CTRL_F);
-
-                retval = 1;
+                if (retval && myTask) Signal(myTask, SIGBREAKF_CTRL_F);
             }
             break;
         }
@@ -365,9 +292,11 @@ BOOL BoopsiDelay_HasMessages(BoopsiDelayQueue *q)
  * to buf[1-active] between swaps, so no lock is needed to read it), while
  * still giving the caller a stable snapshot instead of a pointer that
  * would become stale the moment the *next* swap flushes this same slot
- * for reuse. A message is at most NB_DELAYED_ATTRIBS+2 entries (GA_ID +
- * every delayed attribute + TAG_END); BOOPSIDELAY_MSG_MAX comfortably
- * covers that with room to grow.
+ * for reuse. msg[0] is always GA_ID (see BoopsiDelay_BeginMessage), so a
+ * reader can take the sender id straight from msg[0].ti_Data. A message
+ * longer than BOOPSIDELAY_MSG_MAX is truncated (its tail skipped up to its
+ * TAG_END), never split into a second message that wouldn't start with
+ * GA_ID.
  */
 #define BOOPSIDELAY_MSG_MAX 32
 
@@ -389,10 +318,34 @@ struct TagItem *BoopsiDelay_NextMessage(BoopsiDelayQueue *q)
         if (isEnd) break;
     }
     if (n == 0 || msgBuf[n - 1].ti_Tag != TAG_END) {
+        /* Truncated: skip the rest of this message. */
+        while (q->readPos < q->drainLimit &&
+               drainBuf->queue[q->readPos++].ti_Tag != TAG_END) {}
         msgBuf[n].ti_Tag  = TAG_END;
         msgBuf[n].ti_Data = 0;
         n++;
     }
 
     return msgBuf;
+}
+
+/*
+ * Tags whose value is memory handed over to the receiver (see
+ * TTIMELINE_HotSpotEvent): a message that is discarded instead of handled
+ * must still free it.
+ */
+static void boopsidelay_free_owned(const struct TagItem *msg)
+{
+    for (; msg->ti_Tag != TAG_END; msg++) {
+        if (msg->ti_Tag == TTIMELINE_HotSpotEvent && msg->ti_Data)
+            FreeVec((APTR)msg->ti_Data);
+    }
+}
+
+void BoopsiDelay_DiscardMessages(BoopsiDelayQueue *q)
+{
+    struct TagItem *msg;
+    if (!q || !BoopsiDelay_HasMessages(q)) return;
+    while ((msg = BoopsiDelay_NextMessage(q)) != NULL)
+        boopsidelay_free_owned(msg);
 }

@@ -121,10 +121,211 @@ void BmImage_Unload(BmImage *img)
         DisposeDTObject(img->dtObject);
         img->dtObject = NULL;
     }
+    if (img->ownedBitmap) {
+        FreeBitMap(img->ownedBitmap);
+        img->ownedBitmap = NULL;
+    }
+    if (img->ownedMask) {
+        FreeVec(img->ownedMask);
+        img->ownedMask = NULL;
+    }
     img->bitmap = NULL;
     img->mask   = NULL;
     img->width  = 0;
     img->height = 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mask row-stride fix.
+ *
+ * BltMaskBitMapRastPort() (graphics.doc) reads its mask "with the same size
+ * and dimensions as the planes of the source bitmap", i.e. with the
+ * bitmap's own per-plane row modulo. picture.datatype builds PDTA_MaskPlane
+ * from bmh_Width/bmh_Height alone, without regard to how the bitmap it
+ * hands back was actually allocated -- and on OS3.9's picture.datatype the
+ * two strides disagree as soon as the width is not a multiple of 16 pixels:
+ * every mask row after the first then drifts, and masked blits come out
+ * sheared (seen with themes/delirium8/titlebig.iff, 168 px wide, on native
+ * AGA). Since the datatype's mask stride can't be known for sure, the mask
+ * is regenerated here from the source pixels, laid out with the stride the
+ * blit will actually use. */
+
+/* Fill mask (stride bytes per row, pre-cleared) from a planar, palette-
+ * indexed source bitmap: opaque wherever the pixel index != transparent. */
+static BOOL bmimage_mask_from_planar(Object *srcDto, UBYTE *mask, ULONG stride,
+                                      ULONG w, ULONG h)
+{
+    struct BitMapHeader *bmhd = NULL;
+    struct BitMap       *bm   = NULL;
+    ULONG depth, bpr, x, y, p, tc;
+
+    GetDTAttrs(srcDto, PDTA_BitMapHeader, (ULONG)&bmhd, TAG_DONE);
+    GetDTAttrs(srcDto, PDTA_BitMap, (ULONG)&bm, TAG_DONE);
+    if (!bmhd || !bm) return FALSE;
+    if (bmhd->bmh_Width != w || bmhd->bmh_Height != h) return FALSE;
+    if (bmhd->bmh_Masking != mskHasTransparentColor) return FALSE;
+    if (!(GetBitMapAttr(bm, BMA_FLAGS) & BMF_STANDARD)) return FALSE;
+    depth = bm->Depth;
+    if (depth < 1 || depth > 8) return FALSE;
+    for (p = 0; p < depth; p++) if (!bm->Planes[p]) return FALSE;
+
+    tc  = bmhd->bmh_Transparent;
+    bpr = bm->BytesPerRow; /* full modulo: also correct for interleaved */
+
+    for (y = 0; y < h; y++) {
+        UBYTE *mrow = mask + y * stride;
+        ULONG  xb, nbytes = (w + 7) >> 3;
+        for (xb = 0; xb < nbytes; xb++) {
+            /* bit set = pixel differs from tc in at least one plane */
+            UBYTE diff = 0;
+            for (p = 0; p < depth; p++) {
+                UBYTE v = ((UBYTE *)bm->Planes[p])[y * bpr + xb];
+                diff |= (tc & (1UL << p)) ? (UBYTE)~v : v;
+            }
+            mrow[xb] = diff;
+        }
+        /* clear padding bits past w in the last byte */
+        x = w & 7;
+        if (x) mrow[nbytes - 1] &= (UBYTE)(0xFF00 >> x);
+    }
+    return TRUE;
+}
+
+/* Fill mask from a truecolor source's alpha channel (alpha >= 128 opaque). */
+static BOOL bmimage_mask_from_alpha(const char *path, UBYTE *mask, ULONG stride,
+                                     ULONG w, ULONG h)
+{
+    Object              *dto;
+    struct BitMapHeader *bmhd = NULL;
+    UBYTE               *row;
+    ULONG                x, y;
+    BOOL                 ok = TRUE;
+
+    dto = NewDTObject((APTR)path,
+        DTA_GroupID,             GID_PICTURE,
+        PDTA_Remap,              FALSE,
+        PDTA_DestMode,           PMODE_V43,
+        PDTA_SubClassRendersAll, TRUE,
+        TAG_DONE);
+    if (!dto) return FALSE;
+
+    GetDTAttrs(dto, PDTA_BitMapHeader, (ULONG)&bmhd, TAG_DONE);
+    if (!bmhd || bmhd->bmh_Width != w || bmhd->bmh_Height != h) {
+        DisposeDTObject(dto);
+        return FALSE;
+    }
+
+    row = (UBYTE *)AllocVec(w * 4, MEMF_ANY);
+    if (!row) { DisposeDTObject(dto); return FALSE; }
+
+    for (y = 0; y < h && ok; y++) {
+        UBYTE *mrow = mask + y * stride;
+        /* alib's DoMethod() -- DoDTMethod()/DoDTMethodA() freeze for this
+         * method (see the file header). One row at a time keeps the
+         * temporary buffer small. */
+        if (DoMethod(dto, PDTM_READPIXELARRAY,
+                     (ULONG)row, PBPAFMT_ARGB, w * 4,
+                     0, y, w, 1, TAG_DONE) == 0) {
+            ok = FALSE;
+            break;
+        }
+        for (x = 0; x < w; x++) {
+            if (row[x * 4] >= 0x80)
+                mrow[x >> 3] |= (UBYTE)(0x80 >> (x & 7));
+        }
+    }
+
+    FreeVec(row);
+    DisposeDTObject(dto);
+    return ok;
+}
+
+/* If img has a datatype mask whose layout may not match img->bitmap's
+ * plane stride, replace it with one rebuilt from the source file. On any
+ * failure the datatype's own mask (and bitmap) is left in place.
+ *
+ * Native (BMF_STANDARD) bitmaps: the datatype's bitmap is a friend of the
+ * screen bitmap, so it may be interleaved, and how BltMaskBitMapRastPort
+ * strides the mask for an interleaved source can't be relied on (it differs
+ * by OS version). The image is therefore also copied into a private plain,
+ * non-interleaved bitmap (no friend), and the mask is laid out with
+ * exactly that bitmap's BytesPerRow -- the one layout every
+ * BltMaskBitMapRastPort agrees on ("same size and dimensions as the planes
+ * of the source bitmap"). */
+static void bmimage_fix_mask_stride(BmImage *img, const char *path)
+{
+    ULONG          w = img->width, h = img->height, stride, rasStride;
+    ULONG          flags, depth;
+    BOOL           isStd;
+    struct BitMap *copyBm = NULL;
+    UBYTE         *mask;
+    Object        *srcDto;
+    BOOL           ok = FALSE;
+
+    if (!img->mask || !img->bitmap || w == 0 || h == 0) return;
+
+    flags     = GetBitMapAttr(img->bitmap, BMA_FLAGS);
+    depth     = GetBitMapAttr(img->bitmap, BMA_DEPTH);
+    isStd     = (flags & BMF_STANDARD) ? TRUE : FALSE;
+    rasStride = ((w + 15) >> 4) << 1;
+
+    if (isStd) {
+        if ((w & 15) == 0 && !(flags & BMF_INTERLEAVED)
+            && (ULONG)img->bitmap->BytesPerRow == rasStride)
+            return; /* plain word-aligned layout already: datatype mask fits */
+
+        copyBm = AllocBitMap(w, h, depth, BMF_CLEAR, NULL);
+        if (!copyBm) return;
+        if (GetBitMapAttr(copyBm, BMA_FLAGS) & BMF_INTERLEAVED) {
+            FreeBitMap(copyBm);
+            return;
+        }
+        BltBitMap(img->bitmap, 0, 0, copyBm, 0, 0, (WORD)w, (WORD)h, 0xC0, 0xFF, NULL);
+        WaitBlit();
+        stride = (ULONG)copyBm->BytesPerRow;
+    } else {
+        /* RTG: P96/CGX BltMaskBitMapRastPort take a plain word-aligned mask. */
+        if ((w & 15) == 0) return;
+        stride = rasStride;
+    }
+    if (stride < ((w + 7) >> 3)) { if (copyBm) FreeBitMap(copyBm); return; }
+
+    /* CHIP only when the blitter will read it: a native (BMF_STANDARD)
+     * bitmap. RTG BltMaskBitMapRastPort reads the mask with the CPU. */
+    mask = (UBYTE *)AllocVec(stride * h, (isStd ? MEMF_CHIP : MEMF_ANY) | MEMF_CLEAR);
+    if (!mask) { if (copyBm) FreeBitMap(copyBm); return; }
+
+    /* Palette source with a transparent colour: reopen raw (no screen, no
+     * remap) so the original pixel indices are still there to compare. */
+    srcDto = NewDTObject((APTR)path,
+        DTA_GroupID, GID_PICTURE,
+        PDTA_Remap,  FALSE,
+        TAG_DONE);
+    if (srcDto) {
+        DoMethod(srcDto, DTM_PROCLAYOUT, (ULONG)NULL, (ULONG)TRUE);
+        ok = bmimage_mask_from_planar(srcDto, mask, stride, w, h);
+        DisposeDTObject(srcDto);
+    }
+    /* Otherwise truecolor/alpha source. */
+    if (!ok) {
+        memset(mask, 0, stride * h);
+        ok = bmimage_mask_from_alpha(path, mask, stride, w, h);
+    }
+
+    if (!ok) {
+        bdbprintf("bmimage: mask rebuild FAILED path=%s w=%lu stride=%lu, keeping datatype mask\n",
+                  path, (unsigned long)w, (unsigned long)stride);
+        FreeVec(mask);
+        if (copyBm) FreeBitMap(copyBm);
+        return;
+    }
+
+    img->ownedMask = (PLANEPTR)mask;
+    img->mask      = (PLANEPTR)mask;
+    if (copyBm) {
+        img->ownedBitmap = copyBm;
+        img->bitmap      = copyBm;
+    }
 }
 
 /* Shared by BmImage_Load and BmImage_LoadScaled's cache-hit/finish step:
@@ -144,6 +345,7 @@ static BOOL bmimage_open_file_to_screen(BmImage *img, const char *path, struct S
     Object              *dto  = NULL;
     struct BitMapHeader *bmhd = NULL;
     struct BitMap       *bm   = NULL;
+    BOOL                 scaled = FALSE;
 
     // bdbprintf("bmimage: bmimage_open_file_to_screen entering NewDTObject path=%s screen=%08lx\n",
     //               path ? path : "?", (unsigned long)screen);
@@ -199,6 +401,7 @@ static BOOL bmimage_open_file_to_screen(BmImage *img, const char *path, struct S
                      (ULONG)(nativeBmhd->bmh_Width  / 2),
                      (ULONG)(nativeBmhd->bmh_Height / 2),
                      (ULONG)0);
+            scaled = TRUE;
         }
     }
 
@@ -243,6 +446,12 @@ static BOOL bmimage_open_file_to_screen(BmImage *img, const char *path, struct S
      * bmh_Width/bmh_Height as the picture; NULL if there is none. */
     img->mask = NULL;
     GetDTAttrs(dto, PDTA_MaskPlane, (ULONG)&img->mask, TAG_DONE);
+
+    /* The datatype's mask stride may not match the bitmap's (see
+     * bmimage_fix_mask_stride). A PDTM_SCALE'd image can't be rebuilt from
+     * the unscaled source file, so it keeps the datatype mask. */
+    if (img->mask && !scaled)
+        bmimage_fix_mask_stride(img, path);
 
     img->error = BMIMAGE_OK;
     return TRUE;

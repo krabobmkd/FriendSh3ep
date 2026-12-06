@@ -137,6 +137,7 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
             case TTIMELINE_Style: {
                 struct URPTextMetric m;
                 inst->style = (FS3EStyle *)tag->ti_Data;
+                inst->waitReady = FALSE;   /* font/pens may differ */
 
 
                 // /* Cache font metrics from each draw context */
@@ -238,7 +239,7 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
                              * servers list. News DOES paginate (see
                              * FS3ENetNewsReq's own doc comment) and gets
                              * both rows too, same as a normal timeline --
-                             * "load more" (TTL_HOT_LOAD_OLDER) drives its
+                             * "load more" (TTIMELINE_LoadOlderNeeded) drives its
                              * ?offset= pagination; "look for something new"
                              * has no real OLDER/NEWER-style effect for News
                              * (see FS3EApp_FetchTimelinePage's own News
@@ -999,6 +1000,7 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
                     inst->waitText = (char *)AllocVec(len + 1, MEMF_ANY);
                     if (inst->waitText) CopyMem((APTR)newText, inst->waitText, len + 1);
                 }
+                inst->waitReady = FALSE;
                 redraw = TRUE;
                 used = 1;
                 break;
@@ -1126,32 +1128,14 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
 
     ReleaseSemaphore(&inst->listSem);
 
+    /* Never prepare/render from here: OM_SET/OM_UPDATE can arrive on any
+     * task. Ask the main loop instead -- any GID_TTIMELINE message sets
+     * reflags_tootTimeLine there -> FS3EApp_RefreshTimeline(), whose
+     * request FS3EApp_TimelineStep() hands to TTLM_Prepare (TTLPF_REDRAW)
+     * at the end of the round, coalesced with whatever else asked for a
+     * timeline refresh. */
     if(couldRefreshDraw && msg->ops_GInfo && redraw)
-    {
-        struct RastPort *rp;
-
-        /* Heavy tile work first, before ObtainGIRPort() locks the layer
-         * -- see TTLM_Prepare. TTL_OnPrepare is itself a no-op off
-         * callerTask; GM_RENDER below then defers in that case anyway. */
-        if (msg->ops_GInfo->gi_Window) {
-            struct ttlpPrepare pm;
-            pm.MethodID    = TTLM_Prepare;
-            pm.ttlp_Window = msg->ops_GInfo->gi_Window;
-            TTL_OnPrepare(cl, o, &pm);
-        }
-
-        rp = ObtainGIRPort(msg->ops_GInfo);
-        if (rp) {
-            struct gpRender gpr;
-            gpr.MethodID   = GM_RENDER;
-            gpr.gpr_GInfo  = msg->ops_GInfo;
-            gpr.gpr_RPort  = rp;
-            gpr.gpr_Redraw = GREDRAW_REDRAW;
-            DoMethodA(o, (Msg)&gpr);
-            ReleaseGIRPort(rp);
-        }
-
-    }
+        ttl_notify(cl, o, msg->ops_GInfo, TTIMELINE_ProcessRefresh, TRUE);
 
     return used;
 }
@@ -1222,9 +1206,6 @@ ULONG TTL_OnDispose(Class *cl, Object *o, Msg msg)
     if (inst->selectedText) { FreeVec(inst->selectedText); inst->selectedText = NULL; }
     if (inst->selectedAuthorName) { FreeVec(inst->selectedAuthorName); inst->selectedAuthorName = NULL; }
     if (inst->selectedAuthorAcct) { FreeVec(inst->selectedAuthorAcct); inst->selectedAuthorAcct = NULL; }
-    if (inst->lastHotSpotStr) { FreeVec(inst->lastHotSpotStr); inst->lastHotSpotStr = NULL; }
-    if (inst->lastHotSpotAudioUrl) { FreeVec(inst->lastHotSpotAudioUrl); inst->lastHotSpotAudioUrl = NULL; }
-    if (inst->lastHotSpotVideoUrl) { FreeVec(inst->lastHotSpotVideoUrl); inst->lastHotSpotVideoUrl = NULL; }
 
     return DoSuperMethodA(cl, o, (APTR)msg);
 }
@@ -1298,12 +1279,6 @@ ULONG TTL_OnGet(Class *cl, Object *o, struct opGet *msg)
         case TTIMELINE_WaitText:
             *msg->opg_Storage = (ULONG)inst->waitText;
             return 1;
-        case TTIMELINE_LastHotSpotString:
-            *msg->opg_Storage = inst->lastHotSpotStr ? (ULONG)inst->lastHotSpotStr : 0;
-            return 1;
-        case TTIMELINE_LastHotSpotPostId:
-            *msg->opg_Storage = inst->lastHotSpotPostId[0] ? (ULONG)inst->lastHotSpotPostId : 0;
-            return 1;
         case TTIMELINE_ActionOnDoubleClick:
             *msg->opg_Storage = (ULONG)inst->actionOnDoubleClick;
             return 1;
@@ -1321,7 +1296,7 @@ ULONG TTL_OnGet(Class *cl, Object *o, struct opGet *msg)
              * released, nothing stops that exact post from being freed
              * (e.g. TTIMELINE_ShowProfile clearing the channel) before the
              * caller gets around to actually reading through the pointer
-             * this returns. Same reasoning as lastHotSpotPostId. */
+             * this returns. Same reasoning as lastOldestPostId. */
             TTLPost *p;
             const char *found = NULL;
             ObtainSemaphore(&inst->listSem);

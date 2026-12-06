@@ -296,7 +296,7 @@ typedef struct TTLItemClass {
     void (*buildHotspots)(TTLData *inst, struct TTLPost *item);
 
     /* React to one of this item's own hot-spots being clicked, after the
-     * generic ttl_notify_hotspot() (TTIMELINE_HotSpotNotify) has already
+     * generic ttl_notify_hotspot() (TTIMELINE_HotSpotEvent) has already
      * fired for every item kind alike. NULL if the class has nothing
      * kind-specific to do locally (the notify alone is enough). */
     void (*activate)(TTLData *inst, Class *cl, Object *o,
@@ -353,7 +353,7 @@ typedef struct TTLPost {
     /* Real file URL (AllocVec'd copies), same indexing as mediaUrls, but
      * only ever non-NULL for a VIDEO/GIFV slot -- see TTLPostSetup.
      * mediaVideoUrls' doc comment. Not drawn/played, only carried
-     * through to a TTL_HOT_IMAGE activation's TTIMELINE_LastHotSpotVideoUrl
+     * through to a TTL_HOT_IMAGE activation's TTLHotSpotEvent.videoUrl
      * (see ttl_activate_hotspot) for a "Download full video..." action. */
     char  *mediaVideoUrls[TTL_POST_MAX_MEDIA];
     ULONG  mediaKinds[TTL_POST_MAX_MEDIA];
@@ -375,7 +375,7 @@ typedef struct TTLPost {
      * from TTLPostSetup.mediaIds at alloc time; NULL if mediaCount==0. Not
      * split back into a per-slot array here since nothing in TootTimeline
      * itself needs per-item access -- this only exists to travel, whole,
-     * through ttl_notify_hotspot()/TTIMELINE_LastHotSpotMediaIds to a
+     * through ttl_notify_hotspot()/TTLHotSpotEvent.mediaIds to a
      * TTL_HOT_MODIFY handler outside the gadget. See TTLPostSetup.mediaIds. */
     char  *mediaIdsJoined;
 
@@ -612,9 +612,9 @@ typedef struct {
 
     /* TRUE once the pinned "load older" row (TTLLoadOlder_Class, see
      * ttl_channel_add_boundaries) has already fired its proximity-
-     * triggered TTL_HOT_LOAD_OLDER notify for the current bottom-of-list
-     * position -- latches so GM_RENDER doesn't refire it every redraw
-     * while the user stays scrolled to the bottom waiting for a reply.
+     * triggered TTIMELINE_LoadOlderNeeded notify for the current bottom-of-
+     * list position -- latches so TTLM_Prepare doesn't refire it every
+     * pass while the user stays scrolled to the bottom waiting for a reply.
      * Reset to FALSE whenever new older content actually lands (see
      * ttl_channel_insert_bottom), so the next arrival at the (new)
      * bottom can trigger again. */
@@ -654,7 +654,7 @@ typedef struct TTLData {
      * TTL_OnHandleInput. AmigaOS SignalSemaphores nest safely for the
      * same task re-obtaining, but locked sections here still release
      * before making any synchronous nested BOOPSI call (e.g. the
-     * GM_RENDER kicked off at the end of ttl_apply_tags) to keep that
+     * TTLM_Prepare a caller runs after ttl_apply_tags) to keep that
      * invariant simple rather than relying on it. */
     struct SignalSemaphore listSem;
 
@@ -696,55 +696,11 @@ typedef struct TTLData {
     TTLPost    *hotSpotBucketOwner[TTL_HOTSPOT_POOL_TOOTS];  /* NULL = free */
     ULONG       hotSpotNextBucket;                           /* round-robin cursor */
 
-    /* ---- Last hot-spot activation (see TTIMELINE_LastHotSpotString/
-     * PostId and ttl_notify_hotspot() in fs3etoottimeline_tiles.c) ----
-     * Owned copies, not just cached pointers: hs->data may point into a
-     * TTLTextSpan's row buffer, which gets freed on the next relayout
-     * (see the TTLHotSpot comment above); a post's own postId outlives
-     * that, but not the post itself scrolling away and being freed. Since
-     * "last activated" is meant to stay readable via GetAttr until the
-     * *next* activation regardless of what happens to the post it came
-     * from, ttl_notify_hotspot() copies both into these gadget-owned
-     * buffers up front rather than handing out pointers into someone
-     * else's memory.
-     *
-     * lastHotSpotStr is AllocVec'd, not a fixed buffer, same "unbounded"
-     * reasoning as selectedText below: TTL_HOT_MODIFY carries the full
-     * toot body here (see ttl_toot_build_hotspots() in
-     * fs3etoottimeline_posts.c) so the compose window can prefill it for
-     * editing, and Mastodon toot bodies have no fixed byte cap -- a fixed
-     * buffer here previously truncated (silently, mid-UTF-8-sequence)
-     * any body past its size, which multi-byte characters like emoji hit
-     * far sooner than the visible character count would suggest. NULL =
-     * no click yet, or the click carried no data (e.g. TTL_HOT_DELETE). */
-    char  *lastHotSpotStr;
-    char   lastHotSpotPostId[64];
-    char   lastHotSpotMediaIds[96]; /* comma-joined, see TTIMELINE_LastHotSpotMediaIds --
-                                      * 96 bytes comfortably covers TTL_POST_MAX_MEDIA (4)
-                                      * ids at Mastodon's usual ~20-digit snowflake length */
-    char   lastHotSpotAcct[128];    /* @user@instance, see TTIMELINE_LastHotSpotAcct --
-                                      * same size as AVATAR_ACCT_SIZE (avatarimages.h) */
-    char  *lastHotSpotAudioUrl;     /* see TTIMELINE_LastHotSpotAudioUrl -- AllocVec'd,
-                                      * not a fixed buffer, same "a URL has no useful
-                                      * fixed cap" reasoning as lastHotSpotStr above.
-                                      * NULL = no click yet, or that attachment has no
-                                      * separately-known real file URL. */
-    char   lastHotSpotPollId[64];   /* see TTIMELINE_LastHotSpotPollId -- same size/
-                                      * shape as lastHotSpotPostId above (a poll id is
-                                      * a Mastodon snowflake id too). "" = no click yet,
-                                      * or the clicked post has no poll. */
-    char  *lastHotSpotVideoUrl;     /* see TTIMELINE_LastHotSpotVideoUrl -- AllocVec'd,
-                                      * same shape as lastHotSpotAudioUrl above. NULL =
-                                      * no click yet, or the clicked attachment isn't
-                                      * VIDEO/GIFV. */
-
     /* ---- "Selected" toot for TTIMELINE_CopySelectedText (see its own
      * doc comment in fs3etoottimeline.h) ---- AllocVec'd owned copy of
-     * the last-clicked post's body, not a fixed buffer like
-     * lastHotSpotStr above: toot bodies are unbounded (Mastodon instances
+     * the last-clicked post's body, not a fixed buffer: toot bodies are unbounded (Mastodon instances
      * can raise the default 500-char limit), and not a borrowed TTLPost*
-     * either -- same "post can scroll away and be freed" reasoning as
-     * lastHotSpotPostId. NULL = no click yet (TTIMELINE_CopySelectedText
+     * either -- a post can scroll away and be freed. NULL = no click yet (TTIMELINE_CopySelectedText
      * then falls back to the topmost visible post). Set in
      * TTL_OnGoActive (fs3etoottimeline_input.c), read in
      * ttl_apply_tags (fs3etoottimeline_attribs.c), freed in
@@ -767,7 +723,7 @@ typedef struct TTLData {
      * own comment for the reblog-wrapper case), captured as a bounded copy
      * alongside selectedText at the same button-down -- fixed buffer, not
      * AllocVec'd, same "a status id has a small known-bounded length"
-     * reasoning lastHotSpotPostId already uses (unlike selectedText's own
+     * reasoning as pendingClickPostId (unlike selectedText's own
      * unbounded body). Only meaningful when selectedText is also non-NULL
      * (a click has happened) -- the "no click yet, topmost visible post"
      * fallback TTIMELINE_CopySelectedText's own comment documents is
@@ -778,7 +734,7 @@ typedef struct TTLData {
 
     /* ---- TTIMELINE_OldestPostId/NewestPostId (see TTL_OnGet) ----
      * Same "owned copy, not a borrowed pointer" reasoning as
-     * lastHotSpotPostId just above: the old code found the post while
+     * lastSelectedPostId just above: the old code found the post while
      * holding listSem, then released it and handed the CALLER a raw
      * pointer straight into that post's own postId field -- valid at the
      * moment of the copy, but with no guarantee it still is by the time
@@ -786,7 +742,7 @@ typedef struct TTLData {
      * on this same gadget, e.g. another TTIMELINE_ShowProfile clearing
      * and freeing that very post, can run in between). Copying into a
      * gadget-owned buffer while still holding the semaphore closes that
-     * window the same way ttl_notify_hotspot() already does. */
+     * window the same way ttl_notify_hotspot()'s own event copy does. */
     char   lastOldestPostId[64];
     char   lastNewestPostId[64];
 
@@ -822,7 +778,7 @@ typedef struct TTLData {
      * the target by hot-spot type + a bounded copy of its data bytes +
      * the owning post's id, NOT by TTLPost pointer or hs->data pointer:
      * hs->data may point into a TTLTextSpan row buffer freed on the next
-     * relayout (same reasoning as lastHotSpotStr above), and a post can
+     * relayout, and a post can
      * scroll away and be freed too -- both plausible in the gap between
      * two clicks of a double-click, unlike within a single click's own
      * down/up match. pendingClickArmed FALSE means "no candidate armed"
@@ -830,7 +786,7 @@ typedef struct TTLData {
      * NULL/empty for button-style hot-spots like Reply/Boost/Fave). */
     BOOL   pendingClickArmed;
     UBYTE  pendingClickType;
-    char   pendingClickPostId[64]; /* same size as lastHotSpotPostId above */
+    char   pendingClickPostId[64]; /* a status id is a bounded snowflake */
     char   pendingClickData[256];  /* raw bytes, NOT NUL-terminated -- see
                                      * TTLHotSpot.data's own comment */
     ULONG  pendingClickDataLen;
@@ -848,12 +804,31 @@ typedef struct TTLData {
     ULONG layoutToDo;
     WORD  LastLayoutedWidth,LastLayoutedHeight;
 
+    /* Set by GM_RENDER when it could not show an up-to-date picture
+     * (layout still pending, listSem busy off-task) -- GM_RENDER never
+     * sends messages, so TTLM_Prepare consumes this flag into
+     * redrawPending, making the main loop RefreshGList the timeline. */
+    BOOL  renderMissed;
+
+    /* TTLM_Prepare only (main task): something changed on screen
+     * (TTLPF_REDRAW from the caller, scroll committed, relayout, a
+     * visible tile re-rendered, renderMissed) and a RefreshGList is owed.
+     * Prepare returns TTLPR_REDRAW and clears it only once no visible
+     * tile is dirty any more -- see TTLM_Prepare in fs3etoottimeline.h. */
+    BOOL  redrawPending;
+
     /* ---- Waiting screen (see TTIMELINE_ViewMode/WaitText) ----
      * See ttl_is_waiting() below: waiting is purely "the active channel's
      * post list is empty" -- switching to a channel that already has
      * posts shows them immediately, switching to an empty one waits. */
     ULONG viewMode;           /* index into channels[]; always < TTIMELINE_NUM_VIEWMODES */
     char *waitText;           /* AllocVec'd; NULL/empty -> ttl_render_wait's default */
+    /* TRUE once TTLM_Prepare rendered the wait text into tiles[0] at (0,0),
+     * waitTextW x waitTextH (see ttl_prepare_wait) -- GM_RENDER only
+     * blits it. Cleared by ttl_tiles_free, TTIMELINE_WaitText/Style, and
+     * any non-waiting Prepare (tiles[0] gets reused for posts). */
+    BOOL  waitReady;
+    WORD  waitTextW, waitTextH;
 
     /* ---- Avatar bitmap cache (not owned; pointer set via TTIMELINE_AvatarImages) ---- */
     struct AvatarImages *avatarImages;
@@ -1043,8 +1018,8 @@ void     ttl_build_action_labels(const TTLPost *post,
  * .activate: TTLLoadNewer_Class's one hot-spot (TTL_HOT_LOAD_NEWER) is
  * enough on its own via the generic ttl_notify_hotspot() every hot-spot
  * click already fires; TTLLoadOlder_Class has no hot-spot at all -- it is
- * triggered by scroll proximity in TTL_OnRender instead (see
- * fs3etoottimeline_render.c), which calls ttl_notify_hotspot() directly. */
+ * triggered by scroll proximity in TTL_OnPrepare instead (see
+ * fs3etoottimeline_render.c), which sends TTIMELINE_LoadOlderNeeded. */
 extern const TTLItemClass TTLLoadNewer_Class;
 extern const TTLItemClass TTLLoadOlder_Class;
 void     ttl_boundary_render(TTLData *inst, struct RastPort *rp,
@@ -1117,52 +1092,16 @@ void     ttl_tile_evict_out_of_range(TTLData *inst, LONG keepTopY, LONG keepBotY
 void     ttl_render_tile  (TTLData *inst, TTLTile *tile);
 void     ttl_notify       (Class *cl, Object *o, struct GadgetInfo *gi,
                            ULONG tag, ULONG value);
-/* Richer variant for hot-spot activation: copies data/postId into the
- * gadget's owned lastHotSpotStr/lastHotSpotPostId buffers (see the
- * TTLData comment), then sends one OM_UPDATE carrying
- * TTIMELINE_HotSpotNotify=type plus both buffer pointers as additional
- * tags. data/dataLen may be NULL/0 (hot-spot types with no string);
- * postId may be NULL ("" or unknown status id). favourited is carried as
- * TTIMELINE_LastHotSpotFavourited -- pass FALSE when postId is NULL (no
- * owning post to have a favourited state). following is carried as
- * TTIMELINE_LastHotSpotFollowing the same way, for TTL_HOT_FOLLOW clicks
- * on a profile header -- pass FALSE for every other item kind. reblogged is
- * carried as TTIMELINE_LastHotSpotReblogged the same way, for TTL_HOT_BOOST
- * clicks -- pass FALSE for every other item kind. bookmarked is carried as
- * TTIMELINE_LastHotSpotBookmarked the same way, for TTL_HOT_BOOKMARK clicks
- * -- pass FALSE for every other item kind. quotable is carried as
- * TTIMELINE_LastHotSpotQuotable the same way, also for TTL_HOT_BOOST
- * clicks. mediaIds is
- * copied into lastHotSpotMediaIds and carried as
- * TTIMELINE_LastHotSpotMediaIds the same way as data/postId -- NULL for
- * every item kind but a toot (see TTLPost.mediaIdsJoined). acct is copied
- * into lastHotSpotAcct and carried as TTIMELINE_LastHotSpotAcct the same
- * way -- the owning post's original author @user@instance (TTLPost.acct),
- * or NULL/"" if unknown; currently only meaningful for TTL_HOT_IMAGE (see
- * fs3emediaview.c's "Save Media..." filename), but populated for every
- * item kind that has a post since it costs nothing extra. audioUrl is
- * copied into lastHotSpotAudioUrl and carried as
- * TTIMELINE_LastHotSpotAudioUrl the same way -- the owning post's
- * mediaAudioUrls[mediaCurrentIndex] (TTLPost.mediaAudioUrls), or NULL/""
- * if unknown; only meaningful for TTL_HOT_PLAY_AUDIO on a slot that also
- * has cover art (see TTLPostSetup.mediaAudioUrls' own doc comment). pollId
- * is copied into lastHotSpotPollId and carried as
- * TTIMELINE_LastHotSpotPollId the same way -- the owning post's own
- * TTLPost.pollId, or NULL/"" if the post has no poll; only meaningful for
- * TTL_HOT_POLL_VOTE (postId/targetId alone identifies the STATUS, not the
- * poll object a vote actually POSTs to). videoUrl is copied into
- * lastHotSpotVideoUrl and carried as TTIMELINE_LastHotSpotVideoUrl the
- * same way -- the owning post's mediaVideoUrls[mediaCurrentIndex]
- * (TTLPost.mediaVideoUrls), or NULL/"" if unknown; only meaningful for
- * TTL_HOT_IMAGE on a VIDEO/GIFV slot (see TTLPostSetup.mediaVideoUrls'
- * own doc comment). */
-void     ttl_notify_hotspot(Class *cl, Object *o, struct GadgetInfo *gi,
-                             UBYTE type, const char *data, ULONG dataLen,
-                             const char *postId, BOOL favourited, BOOL following,
-                             BOOL reblogged, BOOL bookmarked, BOOL quotable,
-                             const char *mediaIds, const char *acct,
-                             const char *audioUrl, const char *pollId,
-                             const char *videoUrl);
+/* Hot-spot activation: builds one struct TTLHotSpotEvent (see
+ * fs3etoottimeline.h) from post + hs in a single AllocVec block, and
+ * sends it as OM_UPDATE {GA_ID, TTIMELINE_HotSpotEvent} to inst->target,
+ * which takes ownership. Freed here instead when there is no target or
+ * the target's OM_UPDATE returns 0 (not queued). opu_GInfo is NULL: the
+ * target is never a gadget. post may be NULL (no owning post). Called
+ * with listSem held (GM_HANDLEINPUT), which is what keeps post/hs valid
+ * while they're copied into the event. */
+void     ttl_notify_hotspot(TTLData *inst, const TTLPost *post,
+                            const TTLHotSpot *hs);
 /* only process have right to send render, ask with notify ProcessREfresh
  * void     ttl_render_self  (Class *cl, Object *o, struct GadgetInfo *gi);
 */
