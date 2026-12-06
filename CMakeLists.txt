@@ -66,6 +66,7 @@ set(FRIENDSH3EP_SOURCES
     fs3etootview.c
     fs3eunicodetricks.c
     fs3eemojibox.c
+    fs3ecustomemoji.c
     fs3ethemeview.c
     fs3esettingsview.c
     fs3eprogressview.c

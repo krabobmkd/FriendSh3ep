@@ -96,6 +96,9 @@ enum FS3ENetRequestType
     FS3ENETQ_DOMAIN_BLOCK_TOGGLE, /* block or unblock one domain, from the instance
                                * header's "Block server"/"Unblock server" button --
                                * see FS3ENetDomainBlockToggleReq/Reply below */
+    FS3ENETQ_CUSTOM_EMOJIS,  /* the server's custom emoji catalog (:shortcode: ->
+                               * image), from disk or GET /api/v1/custom_emojis --
+                               * see FS3ENetCustomEmojisReq below */
     FS3ENETQ_FETCH_PROGRESS /* net-process-originated ONLY -- never sent by the GUI.
                               * A one-way PutMsg() of an FS3ENetFetchProgress block to
                               * app->netReplyPort while a chunked FS3ENETQ_FETCH_IMAGE
@@ -377,6 +380,44 @@ typedef struct FS3ENetInstanceDetailsReply
     ULONG fs3eid_RuleCount; /* <= FS3ENET_MAX_INSTANCE_RULES */
     char *fs3eid_Rules[FS3ENET_MAX_INSTANCE_RULES];
 } FS3ENetInstanceDetailsReply;
+
+/*
+ * FS3ENETQ_CUSTOM_EMOJIS -- the custom emoji catalog of fs3ece_ApiBaseUrl's
+ * server, as an FS3EEmojiCat (see fs3enet_emojicat.h): what the emoji
+ * picker lists and what ":bl..." autocomplete in the toot editor searches.
+ * One catalog per SERVER, not per account; no access token needed (the
+ * endpoint is public).
+ *
+ * The network process first tries the catalog file fs3ece_CatalogPath,
+ * computed by the GUI in the user data directory (not the disposable,
+ * often RAM:T, media cache -- see FS3EApp_EmojiCatalogPath, which also
+ * creates its directory; NULL/"" = no saved copy at all): if present,
+ * built for the same server URL, and not stale (FS3EEMOJICAT_MAX_AGE_SECS)
+ * it is returned without any network traffic. Otherwise it fetches
+ * GET /api/v1/custom_emojis, builds a new catalog, saves it, and returns
+ * it. If that fetch fails but a stale saved catalog exists, the stale one
+ * is returned anyway (better an old list than none); fs3ece_ForceRefresh
+ * skips the "fresh enough" shortcut but keeps that fallback.
+ *
+ * On FS3ENETR_OK, fs3em_Data is replaced with the FS3EEmojiCat block
+ * ITSELF (fs3em_DataLen = its totalSize) -- it already is one flat AllocVec
+ * block, so no wrapper struct. The receiver either keeps it (and sets
+ * fs3em_Data to NULL so the generic reply path doesn't free it) or lets it
+ * be freed. FS3EEmojiCat_Server() tells which server it belongs to, so a
+ * reply that arrives after an account switch can be recognised and dropped.
+ * On error, fs3em_Data still points at the original request block.
+ */
+typedef struct FS3ENetCustomEmojisReq
+{
+    char *fs3ece_ApiBaseUrl;
+    char *fs3ece_CatalogPath;  /* where the catalog is saved; NULL = don't */
+    BOOL  fs3ece_ForceRefresh;
+} FS3ENetCustomEmojisReq;
+
+/* Allocates a flat request block for CUSTOM_EMOJIS. FreeVec() when done. */
+FS3ENetCustomEmojisReq *FS3ENetCustomEmojisReq_Alloc(const char *apiBaseUrl,
+                                                     const char *catalogPath,
+                                                     BOOL forceRefresh);
 
 /* FS3ECache subdirectories (see fs3enet_cache.h) -- user avatars and toot
  * media thumbnails are fetched through the identical pipeline but kept in
@@ -704,6 +745,9 @@ enum FS3ENetMediaKind
     FS3ENET_MEDIAKIND_UNKNOWN
 };
 
+/* Cap on custom emojis kept per status (fmas_Emojis). */
+#define FS3ENET_MAX_STATUS_EMOJIS 32
+
 /* Single status entry inside a FS3ENetTimelineReply.
  * All char * fields point into the same flat block — one FreeVec() on
  * the enclosing FS3ENetTimelineReply frees everything. */
@@ -736,6 +780,17 @@ typedef struct FS3ENetStatus {
                                * status's own). Drives TootTimeline's "Translate"
                                * hot-spot -- see TTLPostSetup.canTranslate/
                                * FS3EApp_MapStatusToPostSetup. */
+    char *fmas_Emojis;       /* custom emojis usable in fmas_Content and
+                               * fmas_DisplayName: src.emojis[] then
+                               * src.account.emojis[], as packed pairs
+                               * "shortcode\0static_url\0...\0" ending with an
+                               * empty shortcode ("" if none; may be NULL in a
+                               * status built elsewhere). At most
+                               * FS3ENET_MAX_STATUS_EMOJIS, first one wins on a
+                               * repeated shortcode. Shortcode resolution is
+                               * per status: the same :name: can be another
+                               * image in another toot (other server). See
+                               * fs3ecustomemoji.h. */
 
     /* media_attachments[].preview_url (falling back to .url if no
      * preview_url) for up to FS3ENET_MAX_MEDIA attachments; entries

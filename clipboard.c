@@ -15,6 +15,7 @@
 #include <devices/clipboard.h>
 
 #include "clipboard.h"
+#include "fs3ecustomemoji.h"
 
 static BOOL clip_write4(struct IOClipReq *ior, const void *data)
 {
@@ -25,7 +26,19 @@ static BOOL clip_write4(struct IOClipReq *ior, const void *data)
     return (ior->io_Actual == 4 && !ior->io_Error);
 }
 
+static BOOL Clipboard_WriteRaw(const char *text);
+
+/* Every text copied from the app passes here: custom emojis shown as
+ * private codepoints go out as their ":name:" text (fs3ecustomemoji.h). */
 BOOL Clipboard_WriteText(const char *text)
+{
+    char *plain = FS3ECustomEmoji_ToText(text);
+    BOOL  ok    = Clipboard_WriteRaw(plain ? plain : text);
+    if (plain) FreeVec(plain);
+    return ok;
+}
+
+static BOOL Clipboard_WriteRaw(const char *text)
 {
     struct MsgPort  *port;
     struct IOClipReq ior;

@@ -38,6 +38,8 @@
 #include "TootTimeline/fs3etoottimeline.h"
 
 #include "network_fs3e/fs3enet.h"
+#include "network_fs3e/fs3enet_emojicat.h"
+#include "fs3ecustomemoji.h"
 #include "fs3ethumb.h"
 #include "fs3etimer.h"
 
@@ -1533,7 +1535,16 @@ void FS3EApp_LoginSubmitCode(void)
  * FS3ENetTimelineReply.fs3et_RefreshPostId's doc comment in fs3enet.h). */
 static void FS3EApp_MapStatusToPostSetup(TTLPostSetup *post, const FS3ENetStatus *st)
 {
+    /* Custom emoji versions of the body and display name (private
+     * codepoints, see fs3ecustomemoji.h). TootTimeline copies every string
+     * of a TTLPostSetup when it's applied, which each caller does before
+     * mapping the next status: so they only have to live until the next
+     * call here, which frees them. */
+    static char *emojiBody = NULL, *emojiName = NULL;
     ULONG mi;
+
+    if (emojiBody) { FreeVec(emojiBody); emojiBody = NULL; }
+    if (emojiName) { FreeVec(emojiName); emojiName = NULL; }
 
     post->username = st->fmas_DisplayName[0] ? st->fmas_DisplayName : st->fmas_Acct;
     post->acct     = st->fmas_Acct;
@@ -1543,6 +1554,14 @@ static void FS3EApp_MapStatusToPostSetup(TTLPostSetup *post, const FS3ENetStatus
     post->isOwn       = (st->fmas_Acct && app->accountAcct &&
                           !strcmp(st->fmas_Acct, app->accountAcct));
     post->body        = st->fmas_Content;
+    if (st->fmas_Emojis && st->fmas_Emojis[0]) {
+        emojiBody = FS3ECustomEmoji_Substitute(st->fmas_Content, st->fmas_Emojis);
+        if (emojiBody) post->body = emojiBody;
+        if (st->fmas_DisplayName[0]) {
+            emojiName = FS3ECustomEmoji_Substitute(st->fmas_DisplayName, st->fmas_Emojis);
+            if (emojiName) post->username = emojiName;
+        }
+    }
     post->timestamp   = st->fmas_CreatedAt;
     post->boostBy     = st->fmas_BoostBy;
     post->boostByAcct = st->fmas_BoostByAcct;
@@ -2020,6 +2039,21 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
         } else {
 		/* tell instance info failed to wait state message */
 	}
+        break;
+
+    case FS3ENETQ_CUSTOM_EMOJIS:
+        /* fs3em_Data IS the catalog block on success. Keep it only if it
+         * belongs to the server still active: an account switch while the
+         * request was in flight makes it stale, and it's then freed by the
+         * generic FreeVec() after this switch like any reply. */
+        if (msg->fs3em_Result == FS3ENETR_OK && msg->fs3em_Data && app->accountApiBaseUrl) {
+            FS3EEmojiCat *cat = (FS3EEmojiCat *)msg->fs3em_Data;
+            if (strcmp(FS3EEmojiCat_Server(cat), app->accountApiBaseUrl) == 0) {
+                if (app->customEmojis) FS3EEmojiCat_Free(app->customEmojis);
+                app->customEmojis = cat;
+                msg->fs3em_Data = NULL;  /* ownership taken */
+            }
+        }
         break;
 
     case FS3ENETQ_INSTANCE_DETAILS:
@@ -2925,6 +2959,8 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
         break;
 
     case FS3ENETQ_FETCH_IMAGE:
+        /* Custom emoji images: own subdir, own handling. */
+        if (FS3ECustomEmoji_OnFetchReply(msg)) break;
         if (msg->fs3em_Result == FS3ENETR_OK && app->avatarImages) {
             FS3ENetFetchImageReply *reply = (FS3ENetFetchImageReply *)msg->fs3em_Data;
             BOOL isMedia = reply && reply->fs3enf_Subdir &&

@@ -57,6 +57,16 @@
  */
 BOOL FS3ECache_Init(const char *cacheDir, ULONG maxSizeMB);
 
+/*
+ * FNV-1a 32-bit hash of url -- the exact value every cache file name is the
+ * 8-hex-digit rendering of. Pure function, no Init() dependency, callable
+ * from any task. Exposed so other modules can key their own tables on the
+ * same value the disk cache uses (see fs3enet_emojicat.h: each custom emoji
+ * entry stores the hash of its static_url, which is both its cache file
+ * name and its GUI image-pool key).
+ */
+ULONG FS3ECache_HashUrl(const char *url);
+
 /* Reserved for future use (eviction, index flush, etc.). No-op for now. */
 void FS3ECache_Cleanup(void);
 

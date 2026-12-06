@@ -1,0 +1,73 @@
+#ifndef FS3ECUSTOMEMOJI_H
+#define FS3ECUSTOMEMOJI_H
+
+/*
+ * fs3ecustomemoji.h - Mastodon custom emojis (:shortcode:) drawn inline in
+ * toot text, through utf8rastport.library's image glyphs (library v7+).
+ *
+ * HOW. Each distinct emoji image met in a toot gets a codepoint of the
+ * Supplementary Private Use Area (URP_PUA_FIRST + n), keyed by its image
+ * URL, for the whole session. When a status is mapped for TootTimeline,
+ * FS3ECustomEmoji_Substitute() replaces every ":name:" found in that
+ * status's OWN emoji table (FS3ENetStatus.fmas_Emojis -- shortcodes are
+ * per server, so the same :blob: can be another image in another toot) by
+ * that one character. The glyph set attached to the style DCs then draws
+ * the image wherever the character is measured, wrapped or drawn: no
+ * special case anywhere in the text code.
+ *
+ * LOADING. A new codepoint is registered at once with a transparent square
+ * placeholder, so text layout is final from the start, and its image is
+ * requested (FETCH_IMAGE, cache subdir FS3E_CACHE_SUBDIR_EMOJIS). When it
+ * arrives (FS3ECustomEmoji_OnFetchReply) it is decoded with
+ * URP_DecodePNG(), fitted into a square if it isn't one (so it keeps the
+ * placeholder's metrics: wide emojis are drawn smaller), and swapped in;
+ * the timeline tiles are then invalidated and redrawn.
+ *
+ * BACK TO TEXT. Text that leaves the app (clipboard, the editor when
+ * modifying an own toot) must carry ":name:" again, never the private
+ * characters: FS3ECustomEmoji_ToText().
+ *
+ * With utf8rastport.library older than v7 everything here is a no-op and
+ * toots keep showing ":name:" as text.
+ *
+ * GUI task only.
+ */
+
+#include <exec/types.h>
+
+struct FS3ENetMessage;
+
+/* FS3ECache subdirectory for custom emoji images. */
+#define FS3E_CACHE_SUBDIR_EMOJIS  "emojis"
+
+/* Most distinct custom emoji images per session (codepoints handed out). */
+#define FS3ECUSTOMEMOJI_MAX  4096
+
+/* Call once after utf8rastport.library is opened, before the style DCs are
+ * created. Creates the glyph set if the library is v7+. */
+void FS3ECustomEmoji_Init(void);
+
+/* Drops this module's reference to the glyph set and frees the table.
+ * Call before closing utf8rastport.library. */
+void FS3ECustomEmoji_Cleanup(void);
+
+/* The glyph set to attach to every DC that draws toot text
+ * (URPDCA_GlyphSet), or NULL if image glyphs aren't available. */
+struct URPGlyphSet *FS3ECustomEmoji_GlyphSet(void);
+
+/* Returns an AllocVec'd copy of text with each ":name:" found in emojis
+ * (a packed fmas_Emojis table) replaced by its private codepoint, fetching
+ * images seen for the first time. NULL if nothing was replaced (or no
+ * image glyphs, or out of memory): use text as is. FreeVec() the result. */
+char *FS3ECustomEmoji_Substitute(const char *text, const char *emojis);
+
+/* Returns an AllocVec'd copy of text with every private codepoint handed
+ * out here turned back into ":name:". NULL if text holds none: use it as
+ * is. FreeVec() the result. */
+char *FS3ECustomEmoji_ToText(const char *text);
+
+/* FETCH_IMAGE reply/failure hook: TRUE if msg was one of ours (subdir
+ * FS3E_CACHE_SUBDIR_EMOJIS) and has been handled. */
+BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg);
+
+#endif /* FS3ECUSTOMEMOJI_H */

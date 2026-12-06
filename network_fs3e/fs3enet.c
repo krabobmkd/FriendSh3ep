@@ -8,6 +8,8 @@
 #include "fs3enet_http.h"
 #include "fs3enet_mastodon.h"
 #include "fs3enet_cache.h"
+#include "fs3enet_emojicat.h"
+#include "cjson/cJSON.h"
 
 #include <dos/dos.h>
 #include <dos/dostags.h>
@@ -174,6 +176,24 @@ FS3ENetInstanceInfoReq *FS3ENetInstanceInfoReq_Alloc(const char *apiBaseUrl)
     if (!req) return NULL;
     p = (char *)req + sizeof(*req);
     FS3ENet_PackStr(&req->fs3eii_ApiBaseUrl, &p, apiBaseUrl);
+    return req;
+}
+
+FS3ENetCustomEmojisReq *FS3ENetCustomEmojisReq_Alloc(const char *apiBaseUrl,
+                                                     const char *catalogPath,
+                                                     BOOL forceRefresh)
+{
+    ULONG total = sizeof(FS3ENetCustomEmojisReq) + FS3ENet_PackLen(apiBaseUrl)
+                + FS3ENet_PackLen(catalogPath);
+    FS3ENetCustomEmojisReq *req =
+        (FS3ENetCustomEmojisReq *)AllocVec(total, MEMF_ANY | MEMF_PUBLIC);
+    char *p;
+
+    if (!req) return NULL;
+    p = (char *)req + sizeof(*req);
+    FS3ENet_PackStr(&req->fs3ece_ApiBaseUrl, &p, apiBaseUrl);
+    FS3ENet_PackStr(&req->fs3ece_CatalogPath, &p, catalogPath);
+    req->fs3ece_ForceRefresh = forceRefresh;
     return req;
 }
 
@@ -1545,6 +1565,61 @@ static void FS3ENet_HandleInstanceInfo(FS3ENetMessage *fs3em)
     fs3em->fs3em_Result  = FS3ENETR_OK;
 }
 
+/* FS3ENETQ_CUSTOM_EMOJIS -- see this request's doc comment in fs3enet.h:
+ * saved catalog if fresh, else fetch + build + save, else stale saved one. */
+static void FS3ENet_HandleCustomEmojis(FS3ENetMessage *fs3em)
+{
+    FS3ENetCustomEmojisReq *req = (FS3ENetCustomEmojisReq *)fs3em->fs3em_Data;
+    FS3EEmojiCat *saved = NULL, *fresh = NULL, *result;
+    const char *path;
+    cJSON *json = NULL;
+
+    if (!req || fs3em->fs3em_DataLen < sizeof(*req) ||
+        !req->fs3ece_ApiBaseUrl || !req->fs3ece_ApiBaseUrl[0])
+    {
+        fs3em->fs3em_Result = FS3ENETR_PARSE_ERROR;
+        return;
+    }
+
+    /* NULL/"" = no saved copy: always fetch, never save. A missing file
+     * just makes Load() return NULL. */
+    path = (req->fs3ece_CatalogPath && req->fs3ece_CatalogPath[0])
+         ? req->fs3ece_CatalogPath : NULL;
+    if (path) {
+        saved = FS3EEmojiCat_Load(path);
+        /* Hash collision or file from elsewhere: not this server's. */
+        if (saved && strcmp(FS3EEmojiCat_Server(saved), req->fs3ece_ApiBaseUrl) != 0) {
+            FS3EEmojiCat_Free(saved);
+            saved = NULL;
+        }
+    }
+
+    if (saved && !req->fs3ece_ForceRefresh && !FS3EEmojiCat_IsStale(saved)) {
+        result = saved;
+    } else {
+        if (FS3EMastodon_GetCustomEmojis(req->fs3ece_ApiBaseUrl, &json)) {
+            fresh = FS3EEmojiCat_Build(json, req->fs3ece_ApiBaseUrl);
+            cJSON_Delete(json);
+        }
+        if (fresh) {
+            if (path) FS3EEmojiCat_Save(fresh, path);
+            if (saved) FS3EEmojiCat_Free(saved);
+            result = fresh;
+        } else {
+            result = saved;  /* may be NULL: nothing at all */
+        }
+    }
+    if (!result) {
+        fs3em->fs3em_Result = FS3ENETR_NETWORK_ERROR;
+        return;
+    }
+
+    FreeVec(fs3em->fs3em_Data);
+    fs3em->fs3em_Data    = result;
+    fs3em->fs3em_DataLen = result->totalSize;
+    fs3em->fs3em_Result  = FS3ENETR_OK;
+}
+
 /* FS3ENETQ_INSTANCE_DETAILS -- see FS3EMastodon_GetInstanceDetails and this
  * request's own doc comment in fs3enet.h. Same "fetch into a temp struct of
  * individually-AllocVec'd strings, then pack into one flat reply block, then
@@ -2506,6 +2581,71 @@ static void StripHTML(const char *html, char *out, ULONG outSize)
 /* FS3ENETQ_TIMELINE — fetch statuses and pack them into a flat reply block. */
 #define MAX_STATUSES_TIMELINE 40
 
+/* Appends the {shortcode, url} pairs of one "emojis" array to out (NULL =
+ * just count bytes), skipping invalid entries and, on the fill pass,
+ * shortcodes already written since start. Returns the bytes added. */
+static ULONG FS3ENet_PackEmojiArray(const cJSON *arr, char *out, ULONG *count,
+                                    const char *start)
+{
+    const cJSON *e;
+    ULONG added = 0;
+
+    if (!arr || !cJSON_IsArray(arr)) return 0;
+    cJSON_ArrayForEach(e, arr) {
+        const cJSON *sc, *u;
+        const char  *name, *url;
+        ULONG        nlen, ulen;
+
+        if (*count >= FS3ENET_MAX_STATUS_EMOJIS) break;
+        sc = cJSON_GetObjectItemCaseSensitive(e, "shortcode");
+        u  = cJSON_GetObjectItemCaseSensitive(e, "static_url");
+        if (!u || !cJSON_IsString(u) || !u->valuestring || !u->valuestring[0])
+            u = cJSON_GetObjectItemCaseSensitive(e, "url");
+        if (!sc || !cJSON_IsString(sc) || !sc->valuestring || !sc->valuestring[0]) continue;
+        if (!u  || !cJSON_IsString(u)  || !u->valuestring  || !u->valuestring[0])  continue;
+        name = sc->valuestring;
+        url  = u->valuestring;
+        nlen = (ULONG)strlen(name);
+        ulen = (ULONG)strlen(url);
+        if (nlen > 64 || ulen > 512) continue;
+
+        if (out) {
+            /* duplicate shortcode? (only checkable on the fill pass; the
+             * size pass then just over-reserves a little) */
+            const char *q = start;
+            BOOL dup = FALSE;
+            while (q < out + added && *q) {
+                if (strcmp(q, name) == 0) { dup = TRUE; break; }
+                q += strlen(q) + 1;   /* shortcode */
+                q += strlen(q) + 1;   /* url */
+            }
+            /* still counted: both passes must walk the same entries, so
+             * the fill pass never writes more than the size pass reserved */
+            if (dup) { (*count)++; continue; }
+            memcpy(out + added, name, nlen + 1);
+            memcpy(out + added + nlen + 1, url, ulen + 1);
+        }
+        added += nlen + 1 + ulen + 1;
+        (*count)++;
+    }
+    return added;
+}
+
+/* fmas_Emojis for src: its own emojis[] (content) then its account's
+ * (display name). out NULL = size pass. Always at least the final "". */
+static ULONG FS3ENet_PackStatusEmojis(const cJSON *src, char *out)
+{
+    const cJSON *acct = cJSON_GetObjectItemCaseSensitive(src, "account");
+    ULONG count = 0, used = 0;
+
+    used += FS3ENet_PackEmojiArray(cJSON_GetObjectItemCaseSensitive(src, "emojis"),
+                                   out ? out + used : NULL, &count, out);
+    used += FS3ENet_PackEmojiArray(acct ? cJSON_GetObjectItemCaseSensitive(acct, "emojis") : NULL,
+                                   out ? out + used : NULL, &count, out);
+    if (out) out[used] = '\0';
+    return used + 1;
+}
+
 /* Extracts every FS3ENetStatus field EXCEPT fmas_BoostBy/fmas_BoostByAcct
  * (reblog-booster identity -- meaningless off a notification's embedded
  * status, which is never itself a reblog wrapper for this app's purposes;
@@ -2556,6 +2696,9 @@ static ULONG FS3ENet_SizeStatusFields(const cJSON *item, const cJSON *src)
      * other possibly-absent string field. */
     v = cJSON_GetObjectItemCaseSensitive(src, "language");
     total += (v && cJSON_IsString(v) && v->valuestring) ? strlen(v->valuestring) + 1 : 1;
+
+    /* fmas_Emojis */
+    total += FS3ENet_PackStatusEmojis(src, NULL);
 
     /* media_attachments belongs to src (the reblogged status for boosts),
      * same as "content" above. */
@@ -2744,6 +2887,10 @@ static void FS3ENet_FillStatusFields(const cJSON *item, const cJSON *src,
     v = cJSON_GetObjectItemCaseSensitive(src, "language");
     str = (v && cJSON_IsString(v)) ? v->valuestring : "";
     FS3ENet_PackStr(&dst->fmas_Language, p, str);
+
+    /* fmas_Emojis -- see the matching block in FS3ENet_SizeStatusFields. */
+    dst->fmas_Emojis = *p;
+    *p += FS3ENet_PackStatusEmojis(src, *p);
 
     /* media_attachments -- see the matching block in FS3ENet_SizeStatusFields. */
     v = cJSON_GetObjectItemCaseSensitive(src, "media_attachments");
@@ -5169,6 +5316,10 @@ static BOOL FS3ENet_Dispatch(FS3ENetMessage *fs3em)
 
         case FS3ENETQ_INSTANCE_DETAILS:
             FS3ENet_HandleInstanceDetails(fs3em);
+            break;
+
+        case FS3ENETQ_CUSTOM_EMOJIS:
+            FS3ENet_HandleCustomEmojis(fs3em);
             break;
 
         default:

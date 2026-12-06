@@ -56,6 +56,7 @@
 
 #include "friendsh3ep.h"
 #include "network_fs3e/fs3enet.h"
+#include "fs3ecustomemoji.h"
 
 extern struct Library *ChooserBase;
 extern struct Library *GadToolsBase;
@@ -1746,6 +1747,7 @@ void FS3ETootView_SetComposeContext(FS3ETootView *tv, FS3ETootKind kind,
     if (cfg->prefillBody && tv->bodyEditor) {
         char bodyBuf[300];
         const char *body;
+        char *bodyText = NULL;  /* body with custom emojis back as :name: */
 
         if (kind == FS3ETOOT_KIND_REPLY || kind == FS3ETOOT_KIND_MESSAGE) {
             snprintf(bodyBuf, sizeof(bodyBuf), "@%s ",
@@ -1753,6 +1755,11 @@ void FS3ETootView_SetComposeContext(FS3ETootView *tv, FS3ETootKind kind,
             body = bodyBuf;
         } else {
             body = (params && params->body) ? params->body : "";
+            /* A timeline toot body carries custom emojis as private
+             * codepoints (fs3ecustomemoji.h): the editor, and the server
+             * once sent, need the ":name:" text back. */
+            bodyText = FS3ECustomEmoji_ToText(body);
+            if (bodyText) body = bodyText;
         }
 
         if (tv->window)
@@ -1760,6 +1767,7 @@ void FS3ETootView_SetComposeContext(FS3ETootView *tv, FS3ETootKind kind,
                            UTED_Text, (ULONG)body, TAG_DONE);
         else
             SetAttrs(tv->bodyEditor, UTED_Text, (ULONG)body, TAG_END);
+        if (bodyText) FreeVec(bodyText);
 
         FS3ETootView_UpdateCharCount(tv);
     }

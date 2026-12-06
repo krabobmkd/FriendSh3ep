@@ -445,6 +445,27 @@ BOOL FS3EMastodon_GetInstanceInfo(const char *apiBaseUrl, ULONG *outMaxChars,
     return ok;
 }
 
+BOOL FS3EMastodon_GetCustomEmojis(const char *apiBaseUrl, cJSON **outJson)
+{
+    char url[256];
+    FS3EHttpResponse resp;
+    cJSON *json;
+
+    *outJson = NULL;
+    snprintf(url, sizeof(url), "%s/api/v1/custom_emojis", apiBaseUrl);
+    if (!FS3EHttp_Get(url, NULL, &resp)) return FALSE;
+
+    json = resp.fhr_Body ? cJSON_Parse((char *)resp.fhr_Body) : NULL;
+    FS3EHttp_FreeResponse(&resp);  /* before keeping the tree: halves the peak */
+    if (!json) return FALSE;
+    if (!cJSON_IsArray(json)) {
+        cJSON_Delete(json);
+        return FALSE;
+    }
+    *outJson = json;
+    return TRUE;
+}
+
 void FS3EMastodonInstanceDetails_Free(FS3EMastodonInstanceDetails *details)
 {
     ULONG i;

@@ -26,6 +26,7 @@
 #include "rgbimage.h"
 #include "friendsh3ep.h"
 #include "UniButtonP9/unibuttonp9.h"
+#include "fs3ecustomemoji.h"
 /* Opened optionally in friendsh3ep.c, mirroring BevelBase: if the class
  * isn't available, FS3EStyle_LoadThemeImages() fails gracefully and title
  * bar buttons simply keep whatever image (none) they had. */
@@ -183,6 +184,9 @@ static struct URPDrawContext *make_dc(const char *label,
                                  URP_PREF_CLUTMODE_NOMASK);
     URPDC_AddFont(dc, "LiberationSans-Regular.ttf", bodySize,  0);
     URPDC_AddFont(dc, "NotoColorEmoji32.ttf",       emojiSize, 0);
+    /* Mastodon custom emojis as image glyphs (NULL before library v7). */
+    if (FS3ECustomEmoji_GlyphSet())
+        URPDC_SetAttribs(dc, URPDCA_GlyphSet, (ULONG)FS3ECustomEmoji_GlyphSet());
     if (styleBits)
         URPDC_SetStyle(dc, styleBits);
     return dc;

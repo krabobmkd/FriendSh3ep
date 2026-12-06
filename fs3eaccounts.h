@@ -112,6 +112,10 @@ void FS3EApp_VerifyStoredAccount(void);
  * yet at that point in main()). */
 void FS3EApp_RequestInstanceInfo(void);
 
+/* Fires FS3ENETQ_CUSTOM_EMOJIS for the active account's server (fills
+ * app->customEmojis). Same call sites as FS3EApp_RequestInstanceInfo. */
+void FS3EApp_RequestCustomEmojis(void);
+
 /* Rebuild the login window's accounts list from app->accounts[]. */
 void FS3EApp_RefreshLoginAccountsList(void);
 

@@ -136,6 +136,8 @@
 #include "TootTimeline/fs3etoottimeline.h"
 
 #include "network_fs3e/fs3enet.h"
+#include "network_fs3e/fs3enet_emojicat.h"
+#include "fs3ecustomemoji.h"
 #include "fs3ethumb.h"
 #include "fs3eaudio.h"
 
@@ -1489,6 +1491,8 @@ int main(int argc, char **argv)
     /* TODO: style/theme settings color and fonts have to be set with loaded settings
         (or from an external theme file ?)
     */
+    /* Before the style DCs: they get the custom emoji glyph set attached. */
+    FS3ECustomEmoji_Init();
     FS3EStyle_InitDefaults(&app->style);
 
 // printf("FS3EStyle_InitDefaults done\n");
@@ -2002,6 +2006,7 @@ int main(int argc, char **argv)
      * the whole session (no error, just a message that never went
      * anywhere) -- see FS3EApp_RequestInstanceInfo's own doc comment. */
     FS3EApp_RequestInstanceInfo();
+    FS3EApp_RequestCustomEmojis();
 
 // printf("fs3e_setViewMode\n");
     /* Home by default for a real login -- it needs a token and would just
@@ -3890,6 +3895,7 @@ void exitclose(void)
 
         FS3EStyle_ReleaseDrawContexts(&app->style);
         FS3EStyle_FreeThemeImages(&app->style);
+        FS3ECustomEmoji_Cleanup();  /* after the DCs, before closing the library */
 
 
         if (app->netRequestPort)
@@ -3992,6 +3998,7 @@ void exitclose(void)
         if (app->searchInstanceDomain)   { FreeVec(app->searchInstanceDomain);   app->searchInstanceDomain   = NULL; }
         if (app->searchLastQueryText)    { FreeVec(app->searchLastQueryText);    app->searchLastQueryText    = NULL; }
         if (app->pendingTootBody)        { FreeVec(app->pendingTootBody);        app->pendingTootBody        = NULL; }
+        if (app->customEmojis)           { FS3EEmojiCat_Free(app->customEmojis); app->customEmojis           = NULL; }
         FS3EApp_SearchStackClear();
 
 

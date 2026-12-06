@@ -22,6 +22,7 @@ set(FS3ENET_SOURCES
     fs3enet_http.c
     fs3enet_mastodon.c
     fs3enet_cache.c
+    fs3enet_emojicat.c
     cjson/cJSON.c
 )
 
@@ -31,6 +32,7 @@ set(FS3ENET_HEADERS
     fs3enet_http.h
     fs3enet_mastodon.h
     fs3enet_cache.h
+    fs3enet_emojicat.h
     cjson/cJSON.h
 )
 

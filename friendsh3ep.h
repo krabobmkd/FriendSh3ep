@@ -441,6 +441,16 @@ struct App {
     BOOL   accountTranslationEnabled;
     BOOL   accountTranslationKnown;
 
+    /* Custom emoji catalog of the active account's SERVER (one per server,
+     * not per account -- see fs3enet_emojicat.h): what the emoji picker
+     * lists and ":bl..." autocomplete searches. NULL until the
+     * FS3ENETQ_CUSTOM_EMOJIS reply arrives (see
+     * FS3EApp_RequestCustomEmojis), and for anonymous connections, which
+     * can't post anyway. Kept across an account switch that stays on the
+     * same server; dropped on a switch to another server. One AllocVec
+     * block, owned here, freed with FS3EEmojiCat_Free(). */
+    struct FS3EEmojiCatHeader *customEmojis;
+
     /* VIEWMODE_User's own profile header (bio, follower/following counts --
      * see TTIMELINE_ShowProfile) -- fetched once per real account via
      * FS3EApp_ShowOwnProfileHeader(), not cached locally beyond these two

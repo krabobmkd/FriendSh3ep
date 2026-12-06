@@ -31,6 +31,7 @@
 #include "TootTimeline/fs3etoottimeline.h"
 
 #include "network_fs3e/fs3enet.h"
+#include "network_fs3e/fs3enet_emojicat.h"
 
 #include "fs3erequests.h"
 #include "fs3eaccounts.h"
@@ -206,6 +207,15 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
         app->accountTranslationEnabled = FALSE;
         app->accountTranslationKnown   = FALSE;
 
+        /* Custom emojis belong to the server, not the account: keep the
+         * catalog only if the new account is on the same server. */
+        if (app->customEmojis &&
+            (!app->accountApiBaseUrl ||
+             strcmp(FS3EEmojiCat_Server(app->customEmojis), app->accountApiBaseUrl) != 0)) {
+            FS3EEmojiCat_Free(app->customEmojis);
+            app->customEmojis = NULL;
+        }
+
         /* Same "belongs to the account being left" reasoning as
          * accountMaxChars above -- the new account's own profile header
          * (VIEWMODE_User, see FS3EApp_ShowOwnProfileHeader) hasn't been
@@ -240,6 +250,7 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
         FS3EApp_UpdateNotifBadge();
 
         FS3EApp_RequestInstanceInfo();
+        FS3EApp_RequestCustomEmojis();
     }
 
     /* Tell the title bar which account to draw the row-2 icon for -- see
@@ -386,7 +397,7 @@ static BOOL FS3EApp_AccountDatPath(char *buf, ULONG bufSize)
 }
 
 /* FNV-1a 32-bit hash of apiBaseUrl -> 8-hex-digit string -- same algorithm
- * fs3enet_cache.c's own FS3ECache_Hash() uses for media cache filenames
+ * fs3enet_cache.c's own FS3ECache_HashUrl() uses for media cache filenames
  * (kept as its own copy here rather than shared: that one is network-
  * process-only, this runs in the GUI process). accountId alone is only
  * unique WITHIN one server -- two different Mastodon instances can and do
@@ -408,6 +419,28 @@ static void FS3EApp_HashServerUrl(const char *url, char *out8hex)
         hash *= 16777619UL;
     }
     snprintf(out8hex, 9, "%08lx", (unsigned long)hash);
+}
+
+/* Builds "<userDataPath>/emojicat/<serverHash>.cat" -- where the custom
+ * emoji catalog of apiBaseUrl's server is kept (see FS3ENETQ_CUSTOM_EMOJIS),
+ * creating the directory if needed. Keyed on the server alone: the catalog
+ * is the same for every account there. In the user data directory, not the
+ * media cache: that one is often set to RAM:T and would lose it at every
+ * boot, while it's only a few KB worth keeping. FALSE if the directory
+ * couldn't be created/reached. */
+static BOOL FS3EApp_EmojiCatalogPath(const char *apiBaseUrl, char *buf, ULONG bufSize)
+{
+    const char *dir = (app->settings.userDataPath && app->settings.userDataPath[0])
+                     ? app->settings.userDataPath : "PROGDIR:.user";
+    char root[400];
+    char serverHash[9];
+
+    if (!apiBaseUrl || !apiBaseUrl[0]) return FALSE;
+    snprintf(root, sizeof(root), "%s/emojicat", dir);
+    if (!FS3EApp_MakeDirRecursive(root)) return FALSE;
+    FS3EApp_HashServerUrl(apiBaseUrl, serverHash);
+    snprintf(buf, bufSize, "%s/%s.cat", root, serverHash);
+    return TRUE;
 }
 
 BOOL FS3EApp_BookmarksCacheDir(char *buf, ULONG bufSize)
@@ -829,6 +862,34 @@ void FS3EApp_RequestInstanceInfo(void)
     req = FS3ENetInstanceInfoReq_Alloc(app->accountApiBaseUrl);
     if (req)
         FS3EApp_NetSend(FS3ENETQ_INSTANCE_INFO, req, sizeof(*req));
+}
+
+/* Fires FS3ENETQ_CUSTOM_EMOJIS for the active account's own server, so the
+ * emoji picker and toot-editor autocomplete have its catalog ready
+ * (app->customEmojis). Skipped for anonymous connections (nothing to post
+ * with) and when a catalog for this server is already held and still fresh.
+ * Usually costs only a disk read on the network process: the catalog file
+ * (FS3EApp_EmojiCatalogPath, user data dir) is reused for
+ * FS3EEMOJICAT_MAX_AGE_SECS. Same two call sites
+ * as FS3EApp_RequestInstanceInfo, for the same cold-boot reason. */
+void FS3EApp_RequestCustomEmojis(void)
+{
+    FS3ENetCustomEmojisReq *req;
+    char path[440];
+
+    if (!app->accountApiBaseUrl || !app->accountAccessToken) return;
+    if (app->customEmojis &&
+        strcmp(FS3EEmojiCat_Server(app->customEmojis), app->accountApiBaseUrl) == 0 &&
+        !FS3EEmojiCat_IsStale(app->customEmojis))
+        return;
+
+    /* No reachable user data dir: still fetch, just without a saved copy. */
+    if (!FS3EApp_EmojiCatalogPath(app->accountApiBaseUrl, path, sizeof(path)))
+        path[0] = '\0';
+
+    req = FS3ENetCustomEmojisReq_Alloc(app->accountApiBaseUrl, path, FALSE);
+    if (req)
+        FS3EApp_NetSend(FS3ENETQ_CUSTOM_EMOJIS, req, sizeof(*req));
 }
 
 /* Re-verifies the active account's token every launch (not just when

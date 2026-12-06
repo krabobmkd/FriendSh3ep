@@ -144,7 +144,7 @@ static BOOL FS3ECache_MakeDir(const char *path)
  * Collision risk negligible for a personal media cache.
  * ---------------------------------------------------------------------- */
 
-static ULONG FS3ECache_Hash(const char *url)
+ULONG FS3ECache_HashUrl(const char *url)
 {
     ULONG hash = 2166136261UL;
     while (*url) {
@@ -159,7 +159,7 @@ char *FS3ECache_ComputePath(const char *url, const char *subdir)
     char  hash[9];  /* 8 hex digits + NUL -- fixed width, not path-derived */
     char *out;
 
-    snprintf(hash, sizeof(hash), "%08lx", (unsigned long)FS3ECache_Hash(url));
+    snprintf(hash, sizeof(hash), "%08lx", (unsigned long)FS3ECache_HashUrl(url));
 
     if (subdir && subdir[0]) {
         char *dir = FS3ECache_JoinPath(g_CacheDir, subdir);
@@ -553,7 +553,7 @@ static char *FS3ECache_ComputeRAMPath(const char *url)
 {
     char hash[9];  /* 8 hex digits + NUL -- fixed width, not path-derived */
 
-    snprintf(hash, sizeof(hash), "%08lx", (unsigned long)FS3ECache_Hash(url));
+    snprintf(hash, sizeof(hash), "%08lx", (unsigned long)FS3ECache_HashUrl(url));
     return FS3ECache_JoinPath(FS3ECACHE_RAM_TEMP_DIR, hash);
 }
 

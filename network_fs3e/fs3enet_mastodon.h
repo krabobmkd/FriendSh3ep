@@ -553,6 +553,18 @@ BOOL FS3EMastodon_TranslateStatus(const char *apiBaseUrl, const char *accessToke
 BOOL FS3EMastodon_GetInstanceInfo(const char *apiBaseUrl, ULONG *outMaxChars,
                                   BOOL *outTranslationEnabled, BOOL *outTranslationKnown);
 
+/*
+ * GET /api/v1/custom_emojis -- the server's whole custom emoji list, an
+ * array of { shortcode, url, static_url, visible_in_picker, category }.
+ * Public endpoint, no access token. On success sets *outJson to the parsed
+ * array (caller cJSON_Delete()s it; see FS3EEmojiCat_Build in
+ * fs3enet_emojicat.h, which turns it into the compact catalog) and returns
+ * TRUE. FALSE if unreachable, unparseable, or not an array (e.g. an error
+ * object from a server without the endpoint); *outJson is then NULL.
+ * Can be large on emoji-heavy servers (thousands of entries, ~1 MB).
+ */
+BOOL FS3EMastodon_GetCustomEmojis(const char *apiBaseUrl, cJSON **outJson);
+
 /* Max rules kept by FS3EMastodon_GetInstanceDetails() below -- mirrored as
  * FS3ENET_MAX_INSTANCE_RULES in fs3enet.h (that header can't include this
  * one's definition site without a circular include, same "self-contained
