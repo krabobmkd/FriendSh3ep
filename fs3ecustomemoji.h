@@ -66,6 +66,34 @@ char *FS3ECustomEmoji_Substitute(const char *text, const char *emojis);
  * is. FreeVec() the result. */
 char *FS3ECustomEmoji_ToText(const char *text);
 
+/* ---------------------------------------------------------------------
+ * Emoji picker (fs3eemojibox.c)
+ *
+ * The picker browses the server catalog (fs3enet_emojicat.h), whose
+ * entries carry urlHash = FS3ECache_HashUrl(static_url): the same key this
+ * module uses for toot emojis, so an emoji already seen in a toot is shown
+ * in the picker at once, and one loaded from the picker is shared with
+ * the timeline. Browsing registers nothing: only a click or "Load images"
+ * calls FS3ECustomEmoji_Request().
+ * ------------------------------------------------------------------- */
+
+/* State of an image, as FS3ECustomEmoji_Find() reports it. */
+#define FS3ECUSTOMEMOJI_NONE     0  /* never requested this session */
+#define FS3ECUSTOMEMOJI_PENDING  1  /* requested, not arrived yet */
+#define FS3ECUSTOMEMOJI_LOADED   2  /* glyph holds the image */
+#define FS3ECUSTOMEMOJI_FAILED   3  /* download or decoding failed */
+
+/* Codepoint already handed out for the image with this URL hash, or 0
+ * (*state then FS3ECUSTOMEMOJI_NONE). Lookup only, cheap enough for
+ * GM_RENDER. state may be NULL. */
+ULONG FS3ECustomEmoji_Find(ULONG urlHash, ULONG *state);
+
+/* Registers the image at url for shortcode (if not yet) and requests it.
+ * An image already pending or loaded is left alone; a failed one is asked
+ * again only if retryFailed. Returns its codepoint, or 0 if none can be
+ * given (no image glyphs, table full, out of memory). */
+ULONG FS3ECustomEmoji_Request(const char *shortcode, const char *url, BOOL retryFailed);
+
 /* FETCH_IMAGE reply/failure hook: TRUE if msg was one of ours (subdir
  * FS3E_CACHE_SUBDIR_EMOJIS) and has been handled. */
 BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg);

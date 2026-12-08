@@ -55,6 +55,35 @@ typedef struct FS3EEmojiBoxWindow {
     int             currentSetIdx; /* 0..FS3EEMOJIBOX_NUM_SETS-1 */
     Class          *gridClass;     /* private gadget class, MakeClass'd */
 
+    /* Server custom emoji section (second half of the window): browses
+     * app->customEmojis, the catalog of the active account's server --
+     * the only server whose :shortcodes: a toot posted there can use.
+     * Nothing here points into the catalog (it is freed and replaced on
+     * account switch and on background refresh): the table keeps only a
+     * category index and a top row, and reads app->customEmojis each time
+     * it draws. The chooser labels are our own copies, for the same
+     * reason. See FS3EEmojiBoxWindow_CatalogChanged. */
+    Object         *srvLabel;      /* read-only button: "<server> emojis:" */
+    Object         *srvChooser;    /* category chooser */
+    Object         *srvLoadButton; /* "Load images" */
+    Object         *srvGrid;       /* private table gadget */
+    Object         *srvScroller;   /* scroller.gadget, rows */
+    Class          *srvGridClass;  /* private table class, MakeClass'd */
+
+    struct List     srvChooserList;
+    struct Node   **srvChooserNodes; /* AllocVec'd, srvNodeCount entries */
+    ULONG           srvNodeCount;
+    char           *srvNames;        /* AllocVec'd block: copies of the labels */
+
+    /* Which catalog the chooser was built for (pointer + fetch time +
+     * count: a new catalog can't match all three), so reopening the
+     * window keeps the chosen category when nothing changed. */
+    const void     *srvBuiltCat;
+    ULONG           srvBuiltTime;
+    ULONG           srvBuiltCount;
+
+    char            srvLabelText[96];
+
     /* Borrowed, not owned -- same convention as FS3ELoginView/FS3ETootView's
      * textDC (see FS3EEmojiBoxWindow_Create): the caller (app->style)
      * keeps this alive for the whole app lifetime, so no retain/release
@@ -103,6 +132,29 @@ void FS3EEmojiBoxWindow_FlushPendingRender(FS3EEmojiBoxWindow *ebw);
  * (grid not created, or a header/corner cell). The returned pointer is
  * into a static table -- always valid, never needs freeing. */
 const char *FS3EEmojiBoxWindow_GetClickedUTF8(FS3EEmojiBoxWindow *ebw);
+
+/* ---- Server custom emoji section ---- */
+
+/* Call right after app->customEmojis has been replaced or freed (catalog
+ * reply, account switch). If the window is open, rebuilds the category
+ * chooser and resets the table; if closed, does nothing (Open rebuilds). */
+void FS3EEmojiBoxWindow_CatalogChanged(FS3EEmojiBoxWindow *ebw);
+
+/* fs3ecustomemoji.c's image reply hook: redraws the table cell showing
+ * the emoji with this URL hash, if it is visible. */
+void FS3EEmojiBoxWindow_ImageArrived(FS3EEmojiBoxWindow *ebw, ULONG urlHash);
+
+/* GID_EMOJIBOX_SRV_SCROLLER notification (main task): moves the table to
+ * the scroller's position. */
+void FS3EEmojiBoxWindow_SrvScrolled(FS3EEmojiBoxWindow *ebw);
+
+/* GID_EMOJIBOX_SRV_GRID click (main task): requests the clicked emoji's
+ * image if needed, and inserts " :shortcode: " (always a space on both
+ * sides: Mastodon ignores a shortcode glued to a letter, a digit or a
+ * colon) into editor at the cursor. editor may be NULL (image request
+ * only); edWin is the editor's window or NULL. TRUE if text was inserted. */
+BOOL FS3EEmojiBoxWindow_SrvInsertClicked(FS3EEmojiBoxWindow *ebw, Object *editor,
+                                         struct Window *edWin);
 
 BOOL FS3EEmojiBox_HandleFKey(FS3EEmojiBoxWindow *ebw, Object *editor, ULONG code, ULONG qualifiers,
                          struct Window *win);

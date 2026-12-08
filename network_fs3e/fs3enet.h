@@ -441,6 +441,14 @@ FS3ENetCustomEmojisReq *FS3ENetCustomEmojisReq_Alloc(const char *apiBaseUrl,
  * RAM:T-then-minify step for audio -- fs3eaudio.c decodes straight from
  * this cached file). */
 #define FS3E_CACHE_SUBDIR_AUDIO       "audio"
+/* A user icon at full size, for the media viewer (click on the avatar of a
+ * profile header -- see FS3EMediaView_ShowAvatarUrl()). Always fetched
+ * with keepOriginal=FALSE: the minified icon is all the timeline keeps, so
+ * the big original goes to RAM:T, is owned by the media viewer, and is
+ * deleted once it shows something else. Own subdir only so the
+ * FETCH_IMAGE reply handler (fs3erequests.c) can skip the thumbnail
+ * process for it, like AUDIO. */
+#define FS3E_CACHE_SUBDIR_AVATARFULL  "avatarfull"
 
 /*
  * FS3ENETQ_FETCH_IMAGE — fetch a media URL (avatar, attachment thumbnail,
@@ -746,7 +754,7 @@ enum FS3ENetMediaKind
 };
 
 /* Cap on custom emojis kept per status (fmas_Emojis). */
-#define FS3ENET_MAX_STATUS_EMOJIS 32
+#define FS3ENET_MAX_STATUS_EMOJIS 32 /* = FS3EMASTODON_MAX_EMOJIS */
 
 /* Single status entry inside a FS3ENetTimelineReply.
  * All char * fields point into the same flat block — one FreeVec() on
@@ -791,6 +799,14 @@ typedef struct FS3ENetStatus {
                                * per status: the same :name: can be another
                                * image in another toot (other server). See
                                * fs3ecustomemoji.h. */
+    char *fmas_BoostByEmojis; /* same packed format, for fmas_BoostBy: the
+                               * booster's own account.emojis (a reblog
+                               * wrapper's account, maybe another server).
+                               * "" if not a reblog / none; may be NULL. */
+    char *fmas_QuoteEmojis;   /* same packed format, for fmas_QuoteAuthorName
+                               * and fmas_QuoteContent: quoted_status.emojis
+                               * then its account.emojis. "" if none; may
+                               * be NULL. */
 
     /* media_attachments[].preview_url (falling back to .url if no
      * preview_url) for up to FS3ENET_MAX_MEDIA attachments; entries
@@ -1106,6 +1122,8 @@ typedef struct FS3ENetUpdateBioReply {
                          * FS3ENet_HandleUpdateBio) -- ready to show as-is,
                          * same convention as every other timeline/profile
                          * bio text. */
+    char *fs3eub_Emojis; /* custom emojis usable in fs3eub_Note, packed like
+                           * FS3ENetStatus.fmas_Emojis ("" if none) */
 } FS3ENetUpdateBioReply;
 
 /*
@@ -1182,6 +1200,9 @@ typedef struct FS3ENetNotification {
     char  *fen_ActorDisplayName; /* who triggered this notification */
     char  *fen_ActorAcct;
     char  *fen_ActorAvatarURL;
+    char  *fen_ActorEmojis;      /* custom emojis of fen_ActorDisplayName (the
+                                   * actor account's "emojis"), packed like
+                                   * FS3ENetStatus.fmas_Emojis */
     BOOL   fen_HasStatus;        /* FALSE for FOLLOW/FOLLOW_REQUEST */
     FS3ENetStatus fen_Status;    /* meaningful iff fen_HasStatus */
 } FS3ENetNotification;

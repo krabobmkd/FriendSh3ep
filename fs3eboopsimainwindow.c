@@ -75,6 +75,18 @@ void FS3EMain_GetWindowPos(FS3EMainWindow *mw, Object *window_obj)
     if (mw->height < 64)  mw->height = 64;
 }
 
+/* See the doc comment in fs3eboopsimainwindow.h. */
+void FS3EMain_DetachThemeImagesFromWidgets(void)
+{
+    FS3EStyle_SyncTitleBarButtons(&app->style,
+        app->titlebar_closeBtn, app->titlebar_iconifyBtn,
+        app->titlebar_altposBtn, app->titlebar_depthBtn, TRUE);
+
+    FS3EStyle_SyncTitleBarDeckButtons(&app->style,
+        app->titlebar_networkLedBtn, app->titlebar_scrollUpBtn,
+        app->titlebar_playModeBtn, app->titlebar_backBtn, TRUE);
+}
+
 /* Propagates app->style onto every widget that caches its own rendering
  * from it -- see the doc comment in fs3eboopsimainwindow.h. */
 void FS3EMain_SyncStyleToWidgets(void)
@@ -82,11 +94,11 @@ void FS3EMain_SyncStyleToWidgets(void)
 
     FS3EStyle_SyncTitleBarButtons(&app->style,
         app->titlebar_closeBtn, app->titlebar_iconifyBtn,
-        app->titlebar_altposBtn, app->titlebar_depthBtn);
+        app->titlebar_altposBtn, app->titlebar_depthBtn, FALSE);
 
     FS3EStyle_SyncTitleBarDeckButtons(&app->style,
         app->titlebar_networkLedBtn, app->titlebar_scrollUpBtn,
-        app->titlebar_playModeBtn, app->titlebar_backBtn);
+        app->titlebar_playModeBtn, app->titlebar_backBtn, FALSE);
 
     /* Re-derive style's font-size-dependent layout (avatarSize and friends)
      * and push TTIMELINE_Style so the toot timeline re-reads app->style's
@@ -214,6 +226,7 @@ void FS3EMain_Close(FS3EMainWindow *mw, Object *window_obj, int iconify)
 
     if (CurrentMainScreen) {
         FS3EStyle_ReleasePens(&app->style);
+        FS3EMain_DetachThemeImagesFromWidgets();
         FS3EStyle_UnloadThemeImages(&app->style);
     }
 

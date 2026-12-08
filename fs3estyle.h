@@ -132,22 +132,26 @@ typedef enum {
 #define FS3ESTYLE_TBBUTTON_COUNT 4
 
 /* ------------------------------------------------------------------ */
-/* Image theme — btdeck.iff: 2 columns (unselected | selected) x 3 rows */
-/* (PlayMode, ScrollUp, NetworkLed, top to bottom) of title bar row-2   */
+/* Image theme — btdeck.iff: 2 columns (unselected | selected) x 4 rows */
+/* (PlayMode, ScrollUp, NetworkLed, Back, top to bottom) of row-2      */
 /* glyphs. Same "single sheet, sliced by coords" mechanism as           */
 /* tbButtons/tbImages above, just a second independent sheet/slot set   */
 /* -- these 3 buttons are plain button.gadget (not UniButtonP9/BGBM),   */
 /* placed in TitleBarLayout's row 2, packed leftward from the           */
 /* accounts/newtoot cluster (see fs3etitlebar.c). Unlike tbImages,      */
-/* there is no built-in penmap.image fallback for the "no theme" state  */
-/* -- a missing/absent btdeck.iff just means these 3 render as plain    */
-/* bevelled buttons with no image (see FS3EStyle_SyncTitleBarDeckButtons). */
+/* btdeck.iff: 2 columns (normal | selected) x FS3ESTYLE_BTDECK_COUNT   */
+/* rows, one row per slot below, in this order (e.g. 36x64 = 18x16       */
+/* cells). Older 3-row sheets (no BACK row) still load: style.txt key   */
+/* "titlebar.btdeck.rows" gives the row count, default 4. A slot the    */
+/* theme doesn't provide falls back to the built-in glyphs              */
+/* (btDeckDefaultImages[], see fs3etbdefaultbtn.h).                      */
 /* ------------------------------------------------------------------ */
 
 #define FS3ESTYLE_BTDECK_PLAYMODE   0
 #define FS3ESTYLE_BTDECK_SCROLLUP   1
 #define FS3ESTYLE_BTDECK_NETWORKLED 2
-#define FS3ESTYLE_BTDECK_COUNT      3
+#define FS3ESTYLE_BTDECK_BACK       3
+#define FS3ESTYLE_BTDECK_COUNT      4
 
 /* UniButtonP9 Patch9 skin slots -- each one is a "<prefix>.image" /
  * "<prefix>.cornersize" pair in style.txt (see FS3EStyle_LoadThemeImages'
@@ -254,7 +258,7 @@ typedef struct {
     BmImage        btDeck;
     struct Image  *btDeckImages[FS3ESTYLE_BTDECK_COUNT];
 
-    /* The 3 built-in glyphs used for whichever btDeckImages[]
+    /* The built-in glyphs used for whichever btDeckImages[]
      * slot(s) aren't loaded from a theme -- same "no theme" / "button.gadget
      * can't go back to a NULL GA_Image once a real one was attached"
      * reasoning as tbDefaultImages above, just for the second (btdeck.iff)
@@ -473,30 +477,33 @@ void FS3EStyle_CreateDefaultButtonImages(FS3EStyle *st, struct Screen *scr);
  * set, else falls back to tbDefaultImages[N] (see
  * FS3EStyle_CreateDefaultButtonImages) -- never a literal NULL GA_Image on
  * a gadget that has already had one attached, since button.gadget does not
- * tolerate that transition (see fs3etbdefaultbtn.h). Only reverts to a
- * plain BVS_BUTTON bevel with no image at all if tbDefaultImages[N] itself
- * hasn't been built yet (e.g. images/penmap.image isn't open). Uses
- * SetGdAttrs() (see fs3eboopsimainwindow.h), which targets CurrentMainWindow
- * when open or falls back to a plain SetAttrs() otherwise. */
+ * tolerate that transition (see fs3etbdefaultbtn.h). If tbDefaultImages[N]
+ * doesn't exist either (e.g. images/penmap.image isn't open), GA_Image is
+ * left untouched. defaultsOnly: same as FS3EStyle_SyncTitleBarDeckButtons.
+ * Uses SetGdAttrs() (see fs3eboopsimainwindow.h), which targets
+ * CurrentMainWindow when open or falls back to a plain SetAttrs()
+ * otherwise. */
 void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
                                     Object *closeBtn, Object *iconifyBtn,
-                                    Object *altposBtn, Object *depthBtn);
+                                    Object *altposBtn, Object *depthBtn,
+                                    BOOL defaultsOnly);
 
 /* Push GA_Image plus BUTTON_Transparent onto the title bar row-2 deck
- * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE/BACK), in that order.
- * backBtn has no btdeck.iff cell of its own yet: it shares playModeBtn's
- * image object for now (same size, a bitmap.image drawn by two buttons).
- * Unlike FS3EStyle_SyncTitleBarButtons there is no built-in-glyph fallback
- * tier -- when btDeckImages[N] is unset (no theme, or a theme that doesn't
- * ship btdeck.iff), this always falls straight to a plain BVS_BUTTON bevel
- * with no image, same as the "no image at all" end of
- * FS3EStyle_SyncTitleBarButtons. A NULL gadget pointer is skipped. Uses
+ * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE/BACK), each from its
+ * own btdeck.iff row. Per button: the theme image if loaded, else the
+ * built-in glyph (btDeckDefaultImages[]). If neither exists the button's
+ * GA_Image is left untouched -- never set to NULL (button.gadget can't go
+ * back to no image once it had one, see fs3etbdefaultbtn.h).
+ * defaultsOnly TRUE ignores the theme images: called right before a theme
+ * unload (FS3EMain_DetachThemeImagesFromWidgets) so no button still references an
+ * image about to be disposed. A NULL gadget pointer is skipped. Uses
  * SetGdAttrs(), same as FS3EStyle_SyncTitleBarButtons. */
 void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *networkLedBtn,
                                         Object *scrollUpBtn,
                                         Object *playModeBtn,
-                                        Object *backBtn);
+                                        Object *backBtn,
+                                        BOOL defaultsOnly);
 
 /* Push UBTP9_Patch9 onto accountBtn/newtootBtn (the two UniButtonP9
  * gadgets skinned from st->patch9[FS3ESTYLE_PATCH9_BT1]/[_BT2] instead of

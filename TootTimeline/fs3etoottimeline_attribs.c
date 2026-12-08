@@ -99,8 +99,13 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
             case TTIMELINE_ScrollY:
                 /* Applies to whichever channel is active when GM_RENDER
                  * next runs (see TTL_OnRender) -- same deferred-apply
-                 * mechanism as before, now scoped to ttl_active(inst). */
-                if(inst->pendingScrollY != (LONG)tag->ti_Data)
+                 * mechanism as before, now scoped to ttl_active(inst).
+                 * Compared against pendingScrollY only while a scroll is
+                 * still pending: once applied, pendingScrollY is just the
+                 * last requested value, and the channel may have moved
+                 * since (channel switch, clamp) -- re-requesting that same
+                 * value must still take effect (Back history restore). */
+                if(!inst->pendingScroll || inst->pendingScrollY != (LONG)tag->ti_Data)
                 {
                     inst->pendingScroll  = TRUE;
                     inst->pendingScrollY = (LONG)tag->ti_Data;

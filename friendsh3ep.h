@@ -114,24 +114,28 @@ typedef enum {
     FS3ESEARCHTYPE_SERVER
 } FS3ESearchTypeChoice;
 
-/* One saved "search view configuration" for the Back-navigation stack
- * (see App.searchStack/searchStackDepth and FS3EApp_SearchGoBack() in
- * fs3erequests.c) -- a snapshot of whichever of the identity/query fields
- * below `mode` actually needs, taken right before that mode's state gets
- * overwritten by navigating to something else. Every field not relevant
- * to `mode` is left NULL/0, same "not every field matters for every kind
- * of row" convention TTLPostSetup already uses. */
+/* One page of the global Back-navigation history (see App.history/
+ * historyDepth and FS3EApp_HistoryBack() in fs3erequests.c): whichever
+ * view mode was shown, the scroll position it was left at, and -- for
+ * VIEWMODE_Search, which hosts many different "pages" (profile,
+ * discussion, word/people search, server info, followers lists...) --
+ * the parameters needed to rebuild that page. Search-only fields are
+ * left NULL/0 for every other view mode, and only the ones `searchMode`
+ * needs are filled. */
 typedef struct {
-    ULONG  mode;               /* FS3ESearchMode being left */
-    char  *profileAcct;        /* NetStrDup copy, or NULL */
+    ULONG  viewMode;           /* enum fs3eViewMode */
+    ULONG  searchMode;         /* FS3ESearchMode, VIEWMODE_Search only */
+    char  *profileAcct;        /* NetStrDup copies, or NULL */
     char  *profileAccountId;
-    char  *discussionStatusId;
-    char  *queryText;          /* WORD/ACCOUNT modes only */
-    ULONG  queryChooser;       /* FS3ESearchTypeChoice, WORD/ACCOUNT only */
+    char  *statusId;           /* DISCUSSION / FAVOURITED_BY / REBLOGGED_BY */
+    char  *queryText;          /* WORD/ACCOUNT/INSTANCE */
+    ULONG  queryChooser;       /* FS3ESearchTypeChoice, WORD/ACCOUNT/INSTANCE */
     LONG   scrollY;            /* TTIMELINE_ScrollY at the moment of leaving */
-} FS3ESearchStackEntry;
+    UBYTE  discussionUp;       /* DISCUSSION: opened with ancestors */
+    UBYTE  pad[3];
+} FS3EHistoryEntry;
 
-#define FS3E_SEARCH_STACK_MAX 4
+#define FS3E_HISTORY_MAX 8
 
 /* Max number of accounts kept in App.accounts[] / persisted to
  * accounts.dat (see FS3EApp_SwitchAccount and fs3eloginview.c's
@@ -216,8 +220,8 @@ struct App {
     Object *titlebar_playModeBtn;      /* GID_TITLEBAR_PLAYMODE   */
     /* History "back" (GID_TITLEBAR_BACK): momentary, same plain
      * button.gadget family as the 3 above, right after playModeBtn (just
-     * left of accounts). Borrows the play-mode images for now, see
-     * FS3EStyle_SyncTitleBarDeckButtons. */
+     * left of accounts). Its images are btdeck.iff's 4th row
+     * (FS3ESTYLE_BTDECK_BACK), see FS3EStyle_SyncTitleBarDeckButtons. */
     Object *titlebar_backBtn;          /* GID_TITLEBAR_BACK       */
 
     /* Part B: navigation bar (NavBarLayoutClass).
@@ -578,21 +582,6 @@ struct App {
      * neither). */
     ULONG currentHoverPointerType;
 
-    /* enum fs3eViewMode -- whichever channel was active the moment Search
-     * was last entered FROM a non-Search channel (Home/Local/Fed/Notifs/
-     * Bookmarks/News/User), captured once, centrally, in fs3e_setViewMode
-     * itself (the "unique entry to manage changing viewmode" per its own
-     * comment) rather than at each of the many FS3EApp_OpenProfile/
-     * OpenDiscussion/SearchWord/Account/Instance/ShowAccountsList/
-     * ShowBlockedServers call sites that switch into VIEWMODE_Search --
-     * see FS3EApp_SearchGoBack's own comment for why this exists: the
-     * search-history stack (searchStack/searchStackDepth) only remembers
-     * navigation WITHIN Search, so once it's exhausted, Back needs
-     * somewhere else to go rather than just going inert. Naturally
-     * refreshed every time Search is genuinely re-entered from elsewhere;
-     * never explicitly reset otherwise (harmless if stale -- it's only
-     * ever read while still inside Search, right before leaving it). */
-    ULONG     searchOriginViewMode;
 
     /* Search channel (VIEWMODE_Search) profile-view state -- see
      * FS3ESearchMode and FS3EApp_OpenProfile(). searchProfileAcct is set
@@ -611,7 +600,7 @@ struct App {
     /* The query text most recently passed to FS3EApp_SearchWord/
      * SearchAccount, valid whenever searchMode is FS3ESEARCH_WORD/
      * ACCOUNT -- kept as its own copy (NOT re-read from searchWordEditor)
-     * specifically so searchStackPush() can snapshot the OLD query when
+     * specifically so FS3EApp_HistoryPush() can snapshot the OLD query when
      * re-searching within the same mode: by the time SearchWord/
      * SearchAccount runs for a NEW query, the editor gadget already
      * displays that new text (StartSearchFromLine reads-then-calls), so
@@ -625,6 +614,11 @@ struct App {
      * FS3EApp_OpenDiscussion(). Set the moment a discussion is requested,
      * same "before either reply lands" timing as searchProfileAcct above. */
     char  *searchDiscussionStatusId;
+    BOOL   searchDiscussionUp;     /* opened with ancestors (TTL_HOT_THREAD_UP) */
+
+    /* Status id behind FS3ESEARCH_FAVOURITED_BY/REBLOGGED_BY -- kept only
+     * so the Back history can rebuild that list (see FS3EApp_HistoryBack). */
+    char  *searchInteractedStatusId;
 
     /* Search channel (VIEWMODE_Search) "about this server" state -- see
      * FS3EApp_SearchInstance()/TTIMELINE_ShowInstanceInfo. searchInstanceDomain
@@ -643,22 +637,28 @@ struct App {
     char  *searchInstanceDomain;
 
 
-    /* Back-navigation history for the Search channel -- see
-     * FS3EApp_SearchGoBack()/searchStackPush() in fs3erequests.c. A plain
-     * fixed-depth stack (top = searchStack[searchStackDepth-1]), pushed
-     * by every FS3EApp_OpenProfile/OpenDiscussion/SearchWord/
-     * SearchAccount/ShowFollowers/ShowFollowing call right before it
-     * overwrites the fields above. searchPendingScrollY is a one-shot
-     * "restore this scroll position once the channel we just asked for
-     * actually loads" value, consumed by whichever FS3ENETQ_* reply
-     * handler next populates the Search channel; -1 means none pending
-     * (0 is a valid scroll position, so it can't double as the sentinel). */
-    FS3ESearchStackEntry searchStack[FS3E_SEARCH_STACK_MAX];
-    UBYTE  searchStackDepth;
+    /* Global Back-navigation history -- see FS3EApp_HistoryPush()/
+     * FS3EApp_HistoryBack() in fs3erequests.c. A plain fixed-depth stack
+     * (top = history[historyDepth-1]), pushed on every page move: any view
+     * mode change (fs3e_setViewMode) and every new page inside the Search
+     * channel. Oldest entry dropped when full.
+     *
+     * historyPendingScrollY: one-shot "restore this scroll position once
+     * the page we just went back to has loaded" value for pages that must
+     * be re-fetched (Search pages, Bookmarks), applied by the reply
+     * handlers of historyPendingViewMode's channel; -1 = none pending (0 is
+     * a valid scroll position). historyPendingReplies counts the
+     * FS3ENETQ_TIMELINE replies still expected for that page (a discussion
+     * arrives in 2-3 replies): the scroll is re-applied on each one, since
+     * applying it to partial content would just clamp it. */
+    FS3EHistoryEntry history[FS3E_HISTORY_MAX];
+    UBYTE  historyDepth;
+    UBYTE  historyPendingReplies;
     UBYTE  searchInstanceBlocked;
-    UBYTE pad,paaad;
+    UBYTE  pad;
 
-    LONG   searchPendingScrollY;
+    LONG   historyPendingScrollY;
+    ULONG  historyPendingViewMode;
 
     /* TRUE while the Timeline menu's autoscroll is (nominally) running --
      * see Action_TimelineAutoscrollPlay/Stop in fs3eaction.c. Toggled by
@@ -701,6 +701,11 @@ enum {
 void notifyMessage(const char *message, int level);
 
 void fs3e_setViewMode(ULONG viewMode);
+/* Same, but recordHistory FALSE skips pushing the page being left onto the
+ * Back history -- for callers that already pushed it themselves (Search
+ * page entry points), for FS3EApp_HistoryBack itself, and for account
+ * changes (the history belongs to the outgoing account). */
+void fs3e_setViewModeEx(ULONG viewMode, BOOL recordHistory);
 
 /* Set attributes on a search bar gadget (searchWordEditor,
  * searchWordTypeChooser): SetGadgetAttrs() while the bar is attached to

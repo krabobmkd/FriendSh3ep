@@ -4,8 +4,8 @@
 /*
  * fs3etbdefaultbtn -- the built-in title bar button glyphs used whenever no
  * theme image is loaded for a given slot: 4 for the close/iconify/altpos/
- * depth row (FS3ETBDefaultBtn_Create/Dispose, st->tbDefaultImages[]) and 3
- * for the NetworkLed/ScrollUp/PlayMode "deck" row (FS3ETBDefaultBtn_
+ * depth row (FS3ETBDefaultBtn_Create/Dispose, st->tbDefaultImages[]) and 4
+ * for the PlayMode/ScrollUp/NetworkLed/Back "deck" row (FS3ETBDefaultBtn_
  * CreateDeck/DisposeDeck, st->btDeckDefaultImages[]) -- two independent
  * sheets, same as st->tbImages[]/st->btDeckImages[] they fall back for.
  *
@@ -26,7 +26,7 @@
  * from a real GA_Image back to GA_Image=NULL once one has been attached --
  * confirmed glitches/crashes switching from an image theme back to
  * "no theme". So "no theme" now means these default glyphs instead of a
- * literal NULL image, and GA_Image on any of these 7 title bar buttons
+ * literal NULL image, and GA_Image on any of these 8 title bar buttons
  * never goes to NULL again once FS3EStyle_CreateDefaultButtonImages() has
  * run once.
  */
@@ -53,7 +53,7 @@ void FS3ETBDefaultBtn_Create(FS3EStyle *st, struct Screen *scr);
 void FS3ETBDefaultBtn_Dispose(FS3EStyle *st);
 
 /* Same lifetime rules as FS3ETBDefaultBtn_Create/Dispose above, for the
- * 3-slot NetworkLed/ScrollUp/PlayMode "deck" row (st->btDeckDefaultImages[],
+ * 4-slot PlayMode/ScrollUp/NetworkLed/Back "deck" row (st->btDeckDefaultImages[],
  * in FS3ESTYLE_BTDECK_PLAYMODE/SCROLLUP/NETWORKLED order -- see
  * FS3EStyle_SyncTitleBarDeckButtons).
  *
@@ -62,7 +62,8 @@ void FS3ETBDefaultBtn_Dispose(FS3EStyle *st);
  * silhouette (play/pause: triangle vs square) came out non-transparent.
  * Instead the pixel tables are drawn (with ObtainBestPen()'d screen pens)
  * into one small sheet bitmap + mask plane, laid out exactly like a
- * theme's btdeck.iff (2 columns normal|selected x 3 rows), and sliced
+ * theme's btdeck.iff (2 columns normal|selected x FS3ESTYLE_BTDECK_COUNT
+ * rows), and sliced
  * into bitmap.image objects with per-state masks -- the same, proven,
  * path theme images take. */
 void FS3ETBDefaultBtn_CreateDeck(FS3EStyle *st, struct Screen *scr);

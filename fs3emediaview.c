@@ -817,6 +817,15 @@ void FS3EMediaView_Init(FS3EMediaView *mv)
     memset(mv, 0, sizeof(*mv));
 }
 
+/* Deletes the temporary file the shown image came from, if we own one. */
+static void mediaview_drop_temp(FS3EMediaView *mv)
+{
+    if (!mv->imageTempPath) return;
+    DeleteFile((STRPTR)mv->imageTempPath);
+    FreeVec(mv->imageTempPath);
+    mv->imageTempPath = NULL;
+}
+
 void FS3EMediaView_Dispose(FS3EMediaView *mv)
 {
     if (!mv) return;
@@ -842,6 +851,7 @@ void FS3EMediaView_Dispose(FS3EMediaView *mv)
     }
 
     BmImage_Free(&mv->image);
+    mediaview_drop_temp(mv);
     if (mv->pendingImageUrl) { FreeVec(mv->pendingImageUrl); mv->pendingImageUrl = NULL; }
     if (mv->pendingAudioUrl) { FreeVec(mv->pendingAudioUrl); mv->pendingAudioUrl = NULL; }
     if (mv->fullVideoUrl)    { FreeVec(mv->fullVideoUrl);    mv->fullVideoUrl    = NULL; }
@@ -882,7 +892,25 @@ void FS3EMediaView_Open(FS3EMediaView *mv)
 }
 
 
+static void mediaview_show(FS3EMediaView *mv, const char *url, const char *posterAcct,
+                           const char *subdir, BOOL keepOriginal);
+
 void FS3EMediaView_ShowUrl(FS3EMediaView *mv, const char *url, const char *posterAcct)
+{
+    /* keepOriginal=TRUE: an explicit click means the user wants this image,
+     * worth persisting from now on even if "Keep big thumbnails" is off --
+     * see fs3emediaview.h's header comment. */
+    mediaview_show(mv, url, posterAcct, FS3E_CACHE_SUBDIR_THUMBNAILS, TRUE);
+}
+
+void FS3EMediaView_ShowAvatarUrl(FS3EMediaView *mv, const char *url, const char *acct)
+{
+    /* Never kept: see fs3emediaview.h. */
+    mediaview_show(mv, url, acct, FS3E_CACHE_SUBDIR_AVATARFULL, FALSE);
+}
+
+static void mediaview_show(FS3EMediaView *mv, const char *url, const char *posterAcct,
+                           const char *subdir, BOOL keepOriginal)
 {
     FS3ENetFetchImageReq *req;
 
@@ -915,13 +943,11 @@ void FS3EMediaView_ShowUrl(FS3EMediaView *mv, const char *url, const char *poste
     mv->progressTotalBytes = 0;
 
     BmImage_Free(&mv->image);
+    mediaview_drop_temp(mv);
     mv->imageLoading = TRUE;
     mediaview_push_picture(mv, "Loading media...");
 
-    /* keepOriginal=TRUE: an explicit click means the user wants this image,
-     * worth persisting from now on even if "Keep big thumbnails" is off --
-     * see fs3emediaview.h's header comment. */
-    req = FS3ENetFetchImageReq_Alloc(url, url, FS3E_CACHE_SUBDIR_THUMBNAILS, TRUE, TRUE);
+    req = FS3ENetFetchImageReq_Alloc(url, url, subdir, keepOriginal, TRUE);
     if (req) FS3EApp_NetSend(FS3ENETQ_FETCH_IMAGE, req, sizeof(*req));
 }
 
@@ -1109,8 +1135,13 @@ void FS3EMediaView_OnFetchReply(FS3EMediaView *mv, ULONG result,
              * common one now that we always request keepOriginal=TRUE) needs
              * no cleanup, that copy is meant to stay, and is exactly what
              * mv->image.filePath/"Save Image..." expect to still be on disk. */
-            if (reply->fs3enf_IsTemp)
-                DeleteFile((STRPTR)reply->fs3enf_LocalPath);
+            /* A temporary download shown successfully is kept until the
+             * next image (mediaview_drop_temp), so Save still works. */
+            if (reply->fs3enf_IsTemp) {
+                mediaview_drop_temp(mv);
+                if (ok) mv->imageTempPath = mediaview_strdup(reply->fs3enf_LocalPath);
+                if (!mv->imageTempPath) DeleteFile((STRPTR)reply->fs3enf_LocalPath);
+            }
         } else {
             BmImage_Free(&mv->image);
             mediaview_push_picture(mv, "Couldn't load media.");

@@ -222,6 +222,7 @@ struct Library *ListBrowserBase    = NULL;  /* proto/listbrowser.h's inline stub
  * tries to NewObject() it. */
 struct Library *TapeDeckBase       = NULL;
 struct Library *SliderBase         = NULL;  /* proto/slider.h's SLIDER_GetClass() needs this exact name */
+struct Library *ScrollerBase       = NULL;  /* proto/scroller.h's SCROLLER_GetClass() -- emoji box table */
 struct Library *RequesterBase      = NULL;  /* proto/requester.h's REQUESTER_GetClass() needs this exact
                                               * name -- see fs3erequester.c, replacing EasyRequestArgs
                                               * everywhere in this app. */
@@ -278,6 +279,7 @@ static LibraryEntry libraryTable[] = {
     {"gadgets/listbrowser.gadget",  40, &ListBrowserBase},
     {"gadgets/tapedeck.gadget",     39, &TapeDeckBase},
     {"gadgets/slider.gadget",       40, &SliderBase},
+    {"gadgets/scroller.gadget",     42, &ScrollerBase},
     {"requester.class",             42, &RequesterBase},
     {"utf8rastport.library",         6, &URPBase},
     {"datatypes.library",           44, &DataTypesBase},
@@ -891,10 +893,9 @@ void free_tb_images(FS3EStyle *st);
 /* need to be done more early */
 void flushThemeImagesFromButtons()
 {
-    if (app->titlebar_closeBtn)   SetGdAttrs(app->titlebar_closeBtn,   GA_Image, 0UL,BUTTON_BevelStyle,BVS_BUTTON,BUTTON_Transparent,FALSE, TAG_END);
-    if (app->titlebar_iconifyBtn) SetGdAttrs(app->titlebar_iconifyBtn, GA_Image, 0UL,BUTTON_BevelStyle,BVS_BUTTON,BUTTON_Transparent,FALSE, TAG_END);
-    if (app->titlebar_altposBtn)  SetGdAttrs(app->titlebar_altposBtn,  GA_Image, 0UL,BUTTON_BevelStyle,BVS_BUTTON,BUTTON_Transparent,FALSE, TAG_END);
-    if (app->titlebar_depthBtn)   SetGdAttrs(app->titlebar_depthBtn,   GA_Image, 0UL,BUTTON_BevelStyle,BVS_BUTTON,BUTTON_Transparent,FALSE, TAG_END);
+    /* Was setting GA_Image NULL, which button.gadget doesn't tolerate
+     * once an image was attached -- defaults instead. */
+    FS3EMain_DetachThemeImagesFromWidgets();
 
     // NO free_tb_images(&app->style);
 
@@ -918,7 +919,10 @@ void FS3EApp_LoadTheme_Immediate(struct Screen *screen)
      * flat colour fill when the image is missing -- see
      * FS3EStyle_SyncTitleBarButtons and Patch9_IsLoaded -- so closing them
      * here with nothing to replace them is a fully supported end state,
-     * not a transient one. */
+     * not a transient one. Title bar buttons are first re-pointed at
+     * their built-in default images, so none of them references a theme
+     * image while it's disposed (and none ever gets GA_Image NULL). */
+    FS3EMain_DetachThemeImagesFromWidgets();
     FS3EStyle_UnloadThemeImages(&app->style);
 
     if (themeName && themeName[0]) {
@@ -1035,8 +1039,12 @@ static Object *makeLabel(const char *text, UWORD dpiH)
 /* this is the unique entry to manage changing viewmode (from button, keys, menu) */
 void fs3e_setViewMode(ULONG viewMode)
 {
+    fs3e_setViewModeEx(viewMode, TRUE);
+}
+
+void fs3e_setViewModeEx(ULONG viewMode, BOOL recordHistory)
+{
     int i;
-    ULONG oldViewMode;
     if(app->viewMode == viewMode)
     {
         // /* if we jump to search view, give keyboard focus to search */
@@ -1048,6 +1056,12 @@ void fs3e_setViewMode(ULONG viewMode)
         return;
     }
     if(viewMode >=VIEWMODE_NumberOf) return;
+
+    /* Every page move goes to the Back history -- the page being left is
+     * snapshotted (incl. its scroll position) before anything changes. */
+    if (recordHistory)
+        FS3EApp_HistoryPush();
+
     /* synchronize buttons states with no drama */
 
     for(i=0;i<8;i++)
@@ -1062,7 +1076,6 @@ void fs3e_setViewMode(ULONG viewMode)
     }
 
     /* now, it's official */
-    oldViewMode = app->viewMode;
     app->viewMode = viewMode;
 
     /* Entering Notifications marks the user caught-up-to whatever the most
@@ -1077,13 +1090,6 @@ void fs3e_setViewMode(ULONG viewMode)
         FS3EApp_UpdateNotifBadge();
         FS3EApp_SaveAccount();
     }
-
-    /* Remember where we're coming FROM, the moment Search is genuinely
-     * entered from somewhere else -- see searchOriginViewMode's own doc
-     * comment in friendsh3ep.h for why (FS3EApp_SearchGoBack's fallback
-     * once its own history stack is empty). */
-    if (viewMode == VIEWMODE_Search && oldViewMode != VIEWMODE_Search)
-        app->searchOriginViewMode = oldViewMode;
 
     /* Search bar only in VIEWMODE_Search, see app->searchBarRow: show =
      * remove tootTimeline, append the row, re-append tootTimeline (OS3.2
@@ -1437,17 +1443,7 @@ int main(int argc, char **argv)
 
     /* -1 == "no scroll restore pending" -- MEMF_CLEAR left it 0, which is
      * a valid scroll position, so it must be set explicitly here. */
-    app->searchPendingScrollY = -1;
-
-    /* VIEWMODE_Search == "no origin captured yet" -- MEMF_CLEAR left it 0
-     * (VIEWMODE_User), which is a real, valid channel FS3EApp_SearchGoBack
-     * would otherwise wrongly jump to on a stray Delete-key press before
-     * Search has ever been entered this session. VIEWMODE_Search itself can
-     * never be a legitimate origin (fs3e_setViewMode only ever assigns this
-     * field when actually LEAVING some other, non-Search channel), so it's
-     * a safe, unambiguous sentinel -- see searchOriginViewMode's own doc
-     * comment in friendsh3ep.h. */
-    app->searchOriginViewMode = VIEWMODE_Search;
+    app->historyPendingScrollY = -1;
 
     FS3ESettings_Load(&app->settings);
 
@@ -2013,7 +2009,7 @@ int main(int argc, char **argv)
      * show "No account."/an empty channel under an anonymous one (see
      * FS3EACCOUNT_ANON_ACCT), so land on Local instead, which works either
      * way. */
-    fs3e_setViewMode(app->accountAccessToken ? VIEWMODE_Home : VIEWMODE_Local);
+    fs3e_setViewModeEx(app->accountAccessToken ? VIEWMODE_Home : VIEWMODE_Local, FALSE);
 
     /* debug mode, sync messages to outputs */
     flushbdbprint();
@@ -2163,8 +2159,8 @@ int main(int argc, char **argv)
                             {
                                 FS3EApp_RefreshVisibleToots();
                             } else
-                            /* Delete = "back" in the Search view's history
-                             * (see FS3EApp_SearchGoBack). Like F1-F8/F5
+                            /* Delete = "back" in the page history
+                             * (see FS3EApp_HistoryBack). Like F1-F8/F5
                              * above, this only actually fires while the
                              * search word editor does NOT hold BOOPSI
                              * keyboard activation -- its UKM_Internal mode
@@ -2176,7 +2172,7 @@ int main(int argc, char **argv)
                              * itself if there's no history to go back to. */
                             if( key == 0x46)
                             {
-                                FS3EApp_SearchGoBack();
+                                FS3EApp_HistoryBack();
                             }
                             if( key == 0x7a || key == 0x4c) /* mouse wheel up / Up arrow -- scroll toward newer content */
                             {
@@ -2504,12 +2500,11 @@ int main(int argc, char **argv)
 
                         case GID_TITLEBAR_BACK:
                             /* Momentary, fire on release like SCROLLUP.
-                             * Back through the search history, then to
-                             * the view Search was entered from -- see
-                             * FS3EApp_SearchGoBack. */
+                             * One page back in the history -- see
+                             * FS3EApp_HistoryBack. */
                             ptag = FindTagItem(GA_Selected, msg);
                             if (ptag && ptag->ti_Data == 0)
-                                FS3EApp_SearchGoBack();
+                                FS3EApp_HistoryBack();
                             break;
 
                         case GID_TITLEBAR_PLAYMODE:
@@ -2959,6 +2954,25 @@ int main(int argc, char **argv)
                             break;
                         }
 
+                        /* ---- Emoji box: a server custom emoji was
+                         * clicked -- insert ":shortcode:" into the toot
+                         * body (and fetch its image if needed). ---- */
+                        case GID_EMOJIBOX_SRV_GRID:
+                        {
+                            Object *currentEditor =
+                                FS3ETootView_GetLastActivatedUTEditor(&app->tootView);
+                            if (FS3EEmojiBoxWindow_SrvInsertClicked(&app->emojiBoxWindow,
+                                    currentEditor, app->tootView.window))
+                                FS3ETootView_UpdateCharCount(&app->tootView);
+                            break;
+                        }
+
+                        /* ---- Emoji box: server emoji table scroller
+                         * moved (ICA_TARGET, interim updates too). ---- */
+                        case GID_EMOJIBOX_SRV_SCROLLER:
+                            FS3EEmojiBoxWindow_SrvScrolled(&app->emojiBoxWindow);
+                            break;
+
                         /* ---- Emoji box: "Unicode Hex:" field changed --
                          * purely local to that window (refresh the preview
                          * button's glyph), reached here because ICA_TARGET
@@ -3089,8 +3103,16 @@ int main(int argc, char **argv)
                                              * first) -- one click gets both
                                              * the right view and the actual
                                              * results, no separate Enter
-                                             * needed. */
-                                            fs3e_setViewMode(VIEWMODE_Search);
+                                             * needed. No fs3e_setViewMode
+                                             * here: FS3EApp_SearchWord
+                                             * switches to Search itself,
+                                             * after pushing the page being
+                                             * left onto the Back history
+                                             * (switching first would push
+                                             * the stale Search page too).
+                                             * FS3EApp_SetSearchBarAttrs
+                                             * works while the bar is
+                                             * detached. */
                                             if (app->searchWordEditor && hotSpotString)
                                                 FS3EApp_SetSearchBarAttrs(app->searchWordEditor,
                                                     UTED_Text, (ULONG)hotSpotString, TAG_END);
@@ -3424,6 +3446,15 @@ int main(int argc, char **argv)
                                              * click's attachment actually has
                                              * a full video file to offer. */
                                             FS3EMediaView_SetFullVideoUrl(&app->mediaView, hotSpotVideoUrl);
+                                            break;
+
+                                        case TTL_HOT_AVATAR_FULL:
+                                            /* Profile header's own avatar:
+                                             * show the icon at full size.
+                                             * Downloaded again to RAM:T, the
+                                             * timeline only keeps it minified
+                                             * (see FS3EMediaView_ShowAvatarUrl). */
+                                            FS3EMediaView_ShowAvatarUrl(&app->mediaView, hotSpotString, hotSpotAcct);
                                             break;
 
                                         case TTL_HOT_LOAD_NEWER:
@@ -3895,6 +3926,7 @@ void exitclose(void)
 
         FS3EStyle_ReleaseDrawContexts(&app->style);
         FS3EStyle_FreeThemeImages(&app->style);
+        FS3EApp_FreeEmojiScratch(); /* last substituted names/bodies, AllocVec'd */
         FS3ECustomEmoji_Cleanup();  /* after the DCs, before closing the library */
 
 
@@ -3999,7 +4031,8 @@ void exitclose(void)
         if (app->searchLastQueryText)    { FreeVec(app->searchLastQueryText);    app->searchLastQueryText    = NULL; }
         if (app->pendingTootBody)        { FreeVec(app->pendingTootBody);        app->pendingTootBody        = NULL; }
         if (app->customEmojis)           { FS3EEmojiCat_Free(app->customEmojis); app->customEmojis           = NULL; }
-        FS3EApp_SearchStackClear();
+        if (app->searchInteractedStatusId) { FreeVec(app->searchInteractedStatusId); app->searchInteractedStatusId = NULL; }
+        FS3EApp_HistoryClear();
 
 
         FS3EMsg_Close();

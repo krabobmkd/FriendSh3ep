@@ -114,15 +114,21 @@ void FS3EApp_ShowBlockedServers(void);
 void FS3EApp_ShowFavouritedBy(const char *statusId);
 void FS3EApp_ShowRebloggedBy(const char *statusId);
 
-/* Delete key -- pops and restores the most
- * recently pushed Search view configuration (see App.searchStack in
- * friendsh3ep.h). No-op if there's no history. */
-void FS3EApp_SearchGoBack(void);
+/* Back history (see App.history in friendsh3ep.h).
+ * FS3EApp_HistoryPush snapshots the page currently shown (view mode,
+ * scroll position, Search page parameters) -- called by fs3e_setViewMode
+ * and by every Search page entry point, right before the page changes.
+ * No-op while FS3EApp_HistoryBack is restoring a page.
+ * FS3EApp_HistoryBack (back button, Delete key) pops the newest entry and
+ * reopens that page at its saved scroll position; no-op if empty.
+ * FS3EApp_HistoryClear frees every entry (account switch, shutdown). */
+void FS3EApp_HistoryPush(void);
 
-/* Frees every entry in app->searchStack and resets it empty -- same
- * lifetime as searchProfileAcct/searchDiscussionStatusId; call alongside
- * their own frees (account switch, app shutdown). */
-void FS3EApp_SearchStackClear(void);
+/* Frees the last custom-emoji substituted strings kept by the post mapping
+ * (see emojiSub in fs3erequests.c). Call once at shutdown. */
+void FS3EApp_FreeEmojiScratch(void);
+void FS3EApp_HistoryBack(void);
+void FS3EApp_HistoryClear(void);
 
 /* GID_LOGIN_LOGIN_BUTTON -- start a fresh OAuth flow for the server typed
  * into the login window. */

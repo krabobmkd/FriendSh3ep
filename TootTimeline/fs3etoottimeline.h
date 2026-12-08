@@ -1228,6 +1228,14 @@ typedef struct TTLInstanceBlockedUpdate {
                                  * typing the domain into the Server search box), which
                                  * shows its own Block/Unblock button (TTL_HOT_BLOCK_SERVER)
                                  * reflecting its current (still blocked) state. */
+#define TTL_HOT_AVATAR_FULL  32 /* profile header's own avatar (TTLProfileHeader_Class) --
+                                 * unlike a toot's TTL_HOT_AVATAR, which opens a profile,
+                                 * this one is already ON that profile, so it shows the
+                                 * icon at full size instead. data is the avatar's
+                                 * original URL (post->avatarURL), postId is NULL; the
+                                 * owning post's acct (TTLHotSpotEvent.acct) names the
+                                 * file for "Save Image...". The click handler
+                                 * (friendsh3ep.c) calls FS3EMediaView_ShowAvatarUrl(). */
 
 /* Opaque handle; cast to TTLHotSpot* from private header if needed */
 typedef struct TTLHotSpot TTLHotSpot;

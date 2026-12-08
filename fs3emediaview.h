@@ -136,6 +136,11 @@ typedef struct FS3EMediaView {
     BmImage image;
 
     char *pendingImageUrl; /* AllocVec'd; NULL when no image fetch in flight */
+    /* AllocVec'd RAM:T path of the shown image when it is a temporary
+     * download we own (FS3EMediaView_ShowAvatarUrl), NULL otherwise. Kept
+     * while the image is shown, so "Save Image..." can still copy it, and
+     * deleted when the next image starts loading or at Dispose. */
+    char *imageTempPath;
     BOOL  imageLoading;
 
     /* Updated by FS3EMediaView_OnFetchProgress() while pendingImageUrl's
@@ -248,6 +253,16 @@ void FS3EMediaView_Dispose(FS3EMediaView *mv);
  * channels" comment.
  */
 void FS3EMediaView_ShowUrl(FS3EMediaView *mv, const char *url, const char *posterAcct);
+
+/*
+ * Same as FS3EMediaView_ShowUrl() for a user icon at full size (profile
+ * header avatar click). The timeline only keeps minified icons, so the
+ * original is downloaded again, to RAM:T (FS3E_CACHE_SUBDIR_AVATARFULL,
+ * keepOriginal=FALSE), never into the persistent cache; the file is
+ * deleted once the viewer moves on to another image (see imageTempPath).
+ * acct is the account's @user@instance, for "Save Image..."'s filename.
+ */
+void FS3EMediaView_ShowAvatarUrl(FS3EMediaView *mv, const char *url, const char *acct);
 
 /*
  * Records url as the currently-shown attachment's full video file, for

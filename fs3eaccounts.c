@@ -120,6 +120,44 @@ void FS3EApp_UpdateStoredToken(const char *oldAccessToken, const char *newAccess
 /* Store account credentials from a LOGIN_FINISH reply.
  * Not static: fs3erequests.c's FS3EApp_HandleNetReply calls this too --
  * see the extern declaration there. */
+/* Drops everything being composed when the connection changes to another
+ * account/server: a toot draft is relative to the server it was started
+ * on (the reply/quote/edit target status id, reused media ids, custom
+ * :emoji: codes from that server's catalog), so it must not be submitted
+ * through the new connection. Closes the toot window and the EmojiBox
+ * (which inserts into it), resets the compose context to a fresh "new
+ * toot" (clears composePostId/composeMediaIds and the body text; the
+ * poll/attachment/sensitive fields are reset by FS3ETootView_Open
+ * anyway), and cancels an attachment upload still in flight -- its reply
+ * is ignored (see FS3ENETQ_UPLOAD_MEDIA in fs3erequests.c) instead of
+ * posting the old server's media ids under the new account. No-op for
+ * the windows before they exist (FS3EApp_LoadAccount runs before
+ * FS3ETootView_Create at startup). */
+static void FS3EApp_FlushComposeState(void)
+{
+    ULONG i;
+
+    FS3EEmojiBoxWindow_Close(&app->emojiBoxWindow);
+
+    if (app->tootView.windowObj) {
+        FS3ETootView_Close(&app->tootView);
+        FS3ETootView_SetComposeContext(&app->tootView, FS3ETOOT_KIND_NEW, NULL);
+    }
+
+    app->tootUploadPending = FALSE;
+    if (app->pendingTootBody) { FreeVec(app->pendingTootBody); app->pendingTootBody = NULL; }
+    for (i = 0; i < app->pendingTootMediaCount; i++) {
+        if (app->pendingTootMediaIds[i]) {
+            FreeVec(app->pendingTootMediaIds[i]);
+            app->pendingTootMediaIds[i] = NULL;
+        }
+    }
+    app->pendingTootMediaCount     = 0;
+    app->pendingTootMedia2Path[0]  = '\0';
+    app->pendingTootMedia2MimeType = NULL;
+    FS3ETootView_UpdateSendEnabled(&app->tootView); /* gated by tootUploadPending */
+}
+
 void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
                                const char *displayName, const char *acct,
                                const char *avatarURL, const char *accountId)
@@ -191,6 +229,18 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
     if (!sameAccount) {
         app->accountGeneration++;
 
+        /* The Back history's pages (profiles, discussions, searches, and
+         * their scroll positions) belong to the account/server being left
+         * -- flush it on every real account change, whichever path made it
+         * (login view account list, delete, anonymous server, OAuth login
+         * finish). Same-account re-confirms (token renewal, profile
+         * backfill) keep it. */
+        FS3EApp_HistoryClear();
+
+        /* Same event: toot drafts are server-relative -- see
+         * FS3EApp_FlushComposeState. */
+        FS3EApp_FlushComposeState();
+
         /* A different server may have a different per-toot character
          * limit (or none confirmed at all yet) -- the old value belongs
          * to the account being left, so it must not keep showing as if
@@ -206,6 +256,10 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
          * translation at all, or vice versa. */
         app->accountTranslationEnabled = FALSE;
         app->accountTranslationKnown   = FALSE;
+
+        /* The emoji box shows the server's custom emojis: closed on
+         * account change, rebuilt for the new server when reopened. */
+        FS3EEmojiBoxWindow_Close(&app->emojiBoxWindow);
 
         /* Custom emojis belong to the server, not the account: keep the
          * catalog only if the new account is on the same server. */
@@ -1122,8 +1176,9 @@ void FS3EApp_ResetPerAccountState(void)
     if (app->searchProfileAccountId)  { FreeVec(app->searchProfileAccountId);  app->searchProfileAccountId  = NULL; }
     if (app->searchDiscussionStatusId){ FreeVec(app->searchDiscussionStatusId);app->searchDiscussionStatusId= NULL; }
     if (app->searchLastQueryText)     { FreeVec(app->searchLastQueryText);     app->searchLastQueryText     = NULL; }
+    if (app->searchInteractedStatusId){ FreeVec(app->searchInteractedStatusId);app->searchInteractedStatusId= NULL; }
     app->searchMode = FS3ESEARCH_NONE;
-    FS3EApp_SearchStackClear(); /* back-navigation history is account-scoped too */
+    FS3EApp_HistoryClear(); /* back-navigation history is account-scoped too */
 
     app->timelineFetchedMask   = 0;
     app->channelPopulatedMask  = 0;

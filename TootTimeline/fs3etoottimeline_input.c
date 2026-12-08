@@ -199,6 +199,7 @@ static ULONG ttl_hotspot_pointer_type(UBYTE hotType)
         case TTL_HOT_HASHTAG:
         case TTL_HOT_URL:
         case TTL_HOT_AVATAR:
+        case TTL_HOT_AVATAR_FULL:
         case TTL_HOT_CARD:
         case TTL_HOT_QUOTECARD:
         case TTL_HOT_FOLLOWERS_LIST:

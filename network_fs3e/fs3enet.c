@@ -91,6 +91,29 @@ static void FS3ENet_PackStrClean(char **dst, char **p, const char *s)
     *p += n;
 }
 
+/* Byte length of a packed emoji table ("sc\0url\0...\0", see
+ * FS3EMastodon_PackEmojis), final empty shortcode included; 1 for NULL. */
+static ULONG FS3ENet_PackEmojiTableLen(const char *t)
+{
+    const char *q = t;
+    if (!t) return 1;
+    while (*q) {
+        q += strlen(q) + 1;   /* shortcode */
+        q += strlen(q) + 1;   /* url */
+    }
+    return (ULONG)(q - t) + 1;
+}
+
+/* FS3ENet_PackStr for a packed emoji table (holds inner NULs). */
+static void FS3ENet_PackEmojiTable(char **dst, char **p, const char *t)
+{
+    ULONG n = FS3ENet_PackEmojiTableLen(t);
+    *dst = *p;
+    if (t) CopyMem((APTR)t, *p, n);
+    else   **p = '\0';
+    *p += n;
+}
+
 /* ---- Public _Alloc helpers (called by the GUI before PutMsg) ------------ */
 
 FS3ENetLoginStartReq *FS3ENetLoginStartReq_Alloc(const char *apiBaseUrl)
@@ -1368,6 +1391,8 @@ static void FS3ENet_HandleLoginFinish(FS3ENetMessage *fs3em)
     FS3ENet_PackStr(&reply->fs3enl_Account.fma_Acct,        &p, tmpAcc.fma_Acct);
     FS3ENet_PackStrClean(&reply->fs3enl_Account.fma_DisplayName, &p, tmpAcc.fma_DisplayName);
     FS3ENet_PackStr(&reply->fs3enl_Account.fma_AvatarURL,   &p, tmpAcc.fma_AvatarURL);
+    reply->fs3enl_Account.fma_Note   = NULL;
+    reply->fs3enl_Account.fma_Emojis = NULL;
 
     FS3EMastodonAccount_Free(&tmpAcc);
 
@@ -1508,6 +1533,8 @@ static void FS3ENet_HandleVerifyAccount(FS3ENetMessage *fs3em)
     FS3ENet_PackStr(&reply->fs3eva_Account.fma_Acct,        &p, tmpAcc.fma_Acct);
     FS3ENet_PackStrClean(&reply->fs3eva_Account.fma_DisplayName, &p, tmpAcc.fma_DisplayName);
     FS3ENet_PackStr(&reply->fs3eva_Account.fma_AvatarURL,   &p, tmpAcc.fma_AvatarURL);
+    reply->fs3eva_Account.fma_Note   = NULL;
+    reply->fs3eva_Account.fma_Emojis = NULL;
     FS3ENet_PackStr(&reply->fs3eva_OldAccessToken,          &p, req->fs3eva_AccessToken);
     FS3ENet_PackStr(&reply->fs3eva_NewAccessToken,          &p, newAccessToken);
     FS3ENet_PackStr(&reply->fs3eva_NewRefreshToken,         &p, newRefreshToken);
@@ -2581,69 +2608,22 @@ static void StripHTML(const char *html, char *out, ULONG outSize)
 /* FS3ENETQ_TIMELINE — fetch statuses and pack them into a flat reply block. */
 #define MAX_STATUSES_TIMELINE 40
 
-/* Appends the {shortcode, url} pairs of one "emojis" array to out (NULL =
- * just count bytes), skipping invalid entries and, on the fill pass,
- * shortcodes already written since start. Returns the bytes added. */
-static ULONG FS3ENet_PackEmojiArray(const cJSON *arr, char *out, ULONG *count,
-                                    const char *start)
-{
-    const cJSON *e;
-    ULONG added = 0;
-
-    if (!arr || !cJSON_IsArray(arr)) return 0;
-    cJSON_ArrayForEach(e, arr) {
-        const cJSON *sc, *u;
-        const char  *name, *url;
-        ULONG        nlen, ulen;
-
-        if (*count >= FS3ENET_MAX_STATUS_EMOJIS) break;
-        sc = cJSON_GetObjectItemCaseSensitive(e, "shortcode");
-        u  = cJSON_GetObjectItemCaseSensitive(e, "static_url");
-        if (!u || !cJSON_IsString(u) || !u->valuestring || !u->valuestring[0])
-            u = cJSON_GetObjectItemCaseSensitive(e, "url");
-        if (!sc || !cJSON_IsString(sc) || !sc->valuestring || !sc->valuestring[0]) continue;
-        if (!u  || !cJSON_IsString(u)  || !u->valuestring  || !u->valuestring[0])  continue;
-        name = sc->valuestring;
-        url  = u->valuestring;
-        nlen = (ULONG)strlen(name);
-        ulen = (ULONG)strlen(url);
-        if (nlen > 64 || ulen > 512) continue;
-
-        if (out) {
-            /* duplicate shortcode? (only checkable on the fill pass; the
-             * size pass then just over-reserves a little) */
-            const char *q = start;
-            BOOL dup = FALSE;
-            while (q < out + added && *q) {
-                if (strcmp(q, name) == 0) { dup = TRUE; break; }
-                q += strlen(q) + 1;   /* shortcode */
-                q += strlen(q) + 1;   /* url */
-            }
-            /* still counted: both passes must walk the same entries, so
-             * the fill pass never writes more than the size pass reserved */
-            if (dup) { (*count)++; continue; }
-            memcpy(out + added, name, nlen + 1);
-            memcpy(out + added + nlen + 1, url, ulen + 1);
-        }
-        added += nlen + 1 + ulen + 1;
-        (*count)++;
-    }
-    return added;
-}
-
 /* fmas_Emojis for src: its own emojis[] (content) then its account's
  * (display name). out NULL = size pass. Always at least the final "". */
 static ULONG FS3ENet_PackStatusEmojis(const cJSON *src, char *out)
 {
     const cJSON *acct = cJSON_GetObjectItemCaseSensitive(src, "account");
-    ULONG count = 0, used = 0;
+    return FS3EMastodon_PackEmojis(cJSON_GetObjectItemCaseSensitive(src, "emojis"),
+                                   acct ? cJSON_GetObjectItemCaseSensitive(acct, "emojis") : NULL,
+                                   out);
+}
 
-    used += FS3ENet_PackEmojiArray(cJSON_GetObjectItemCaseSensitive(src, "emojis"),
-                                   out ? out + used : NULL, &count, out);
-    used += FS3ENet_PackEmojiArray(acct ? cJSON_GetObjectItemCaseSensitive(acct, "emojis") : NULL,
-                                   out ? out + used : NULL, &count, out);
-    if (out) out[used] = '\0';
-    return used + 1;
+/* Emoji table of one account object (its display name / bio), same packed
+ * format as fmas_Emojis. NULL account = just the final "". */
+static ULONG FS3ENet_PackAccountEmojis(const cJSON *account, char *out)
+{
+    return FS3EMastodon_PackEmojis(account ? cJSON_GetObjectItemCaseSensitive(account, "emojis") : NULL,
+                                   NULL, out);
 }
 
 /* Extracts every FS3ENetStatus field EXCEPT fmas_BoostBy/fmas_BoostByAcct
@@ -2699,6 +2679,11 @@ static ULONG FS3ENet_SizeStatusFields(const cJSON *item, const cJSON *src)
 
     /* fmas_Emojis */
     total += FS3ENet_PackStatusEmojis(src, NULL);
+
+    /* fmas_BoostByEmojis -- the reblog wrapper's own account (item != src
+     * only for a genuine reblog), see FS3ENet_FillStatusFields. */
+    total += FS3ENet_PackAccountEmojis(
+        (item != src) ? cJSON_GetObjectItemCaseSensitive(item, "account") : NULL, NULL);
 
     /* media_attachments belongs to src (the reblogged status for boosts),
      * same as "content" above. */
@@ -2812,6 +2797,11 @@ static ULONG FS3ENet_SizeStatusFields(const cJSON *item, const cJSON *src)
         } else {
             total += 6; /* six empty strings -- name/acct/avatar/content/created_at/id */
         }
+
+        /* fmas_QuoteEmojis (just the final "" without a quote) */
+        total += FS3EMastodon_PackEmojis(qs ? cJSON_GetObjectItemCaseSensitive(qs, "emojis") : NULL,
+                                         qacct ? cJSON_GetObjectItemCaseSensitive(qacct, "emojis") : NULL,
+                                         NULL);
     }
 
     return total;
@@ -2891,6 +2881,13 @@ static void FS3ENet_FillStatusFields(const cJSON *item, const cJSON *src,
     /* fmas_Emojis -- see the matching block in FS3ENet_SizeStatusFields. */
     dst->fmas_Emojis = *p;
     *p += FS3ENet_PackStatusEmojis(src, *p);
+
+    /* fmas_BoostByEmojis -- see the matching block in FS3ENet_SizeStatusFields.
+     * Filled here even though fmas_BoostBy itself is left to the caller:
+     * it only depends on item/src, which this function already has. */
+    dst->fmas_BoostByEmojis = *p;
+    *p += FS3ENet_PackAccountEmojis(
+        (item != src) ? cJSON_GetObjectItemCaseSensitive(item, "account") : NULL, *p);
 
     /* media_attachments -- see the matching block in FS3ENet_SizeStatusFields. */
     v = cJSON_GetObjectItemCaseSensitive(src, "media_attachments");
@@ -3172,6 +3169,11 @@ static void FS3ENet_FillStatusFields(const cJSON *item, const cJSON *src,
         f = qs ? cJSON_GetObjectItemCaseSensitive(qs, "id") : NULL;
         str = (f && cJSON_IsString(f)) ? f->valuestring : "";
         FS3ENet_PackStr(&dst->fmas_QuoteId, p, str);
+
+        dst->fmas_QuoteEmojis = *p;
+        *p += FS3EMastodon_PackEmojis(qs ? cJSON_GetObjectItemCaseSensitive(qs, "emojis") : NULL,
+                                      qacct ? cJSON_GetObjectItemCaseSensitive(qacct, "emojis") : NULL,
+                                      *p);
     }
 }
 
@@ -3202,6 +3204,9 @@ static ULONG FS3ENet_SizeAccountFields(const cJSON *item)
     /* reserve original HTML length for stripped note (stripped <= original) */
     v = cJSON_GetObjectItemCaseSensitive(item, "note");
     total += (v && cJSON_IsString(v) && v->valuestring) ? strlen(v->valuestring) + 1 : 1;
+
+    /* fma_Emojis */
+    total += FS3ENet_PackAccountEmojis(item, NULL);
 
     return total;
 }
@@ -3245,6 +3250,9 @@ static void FS3ENet_FillAccountFields(const cJSON *item, FS3EMastodonAccount *ds
 
     v = cJSON_GetObjectItemCaseSensitive(item, "following_count");
     dst->fma_FollowingCount = (v && cJSON_IsNumber(v)) ? (ULONG)v->valueint : 0;
+
+    dst->fma_Emojis = *p;
+    *p += FS3ENet_PackAccountEmojis(item, *p);
 }
 
 static void FS3ENet_HandleTimeline(FS3ENetMessage *fs3em)
@@ -3476,6 +3484,8 @@ static void FS3ENet_HandleNotifications(FS3ENetMessage *fs3em)
         v = account ? cJSON_GetObjectItemCaseSensitive(account, "avatar") : NULL;
         total += (v && cJSON_IsString(v) && v->valuestring) ? strlen(v->valuestring) + 1 : 1;
 
+        total += FS3ENet_PackAccountEmojis(account, NULL); /* fen_ActorEmojis */
+
         if (hasStatus)
             total += FS3ENet_SizeStatusFields(status, status);
 
@@ -3534,6 +3544,9 @@ static void FS3ENet_HandleNotifications(FS3ENetMessage *fs3em)
             v = account ? cJSON_GetObjectItemCaseSensitive(account, "avatar") : NULL;
             str = (v && cJSON_IsString(v)) ? v->valuestring : "";
             FS3ENet_PackStr(&notifs[i].fen_ActorAvatarURL, &p, str);
+
+            notifs[i].fen_ActorEmojis = p;
+            p += FS3ENet_PackAccountEmojis(account, p);
 
             if (notifs[i].fen_HasStatus)
                 FS3ENet_FillStatusFields(status, status, &notifs[i].fen_Status, &p, stripped, sizeof(stripped));
@@ -3732,6 +3745,7 @@ static void FS3ENet_HandleUpdateBio(FS3ENetMessage *fs3em)
     FS3ENetUpdateBioReply *reply;
     char  rawNote[2048];
     char  stripped[2048];
+    char *emojis = NULL;
     ULONG total;
     char *p;
 
@@ -3741,20 +3755,28 @@ static void FS3ENet_HandleUpdateBio(FS3ENetMessage *fs3em)
     }
 
     if (!FS3EMastodon_UpdateBio(req->fs3eub_ApiBaseUrl, req->fs3eub_AccessToken,
-            req->fs3eub_Note, rawNote, sizeof(rawNote)))
+            req->fs3eub_Note, rawNote, sizeof(rawNote), &emojis))
     {
+        if (emojis) FreeVec(emojis);
         fs3em->fs3em_Result = FS3ENETR_HTTP_ERROR;
         return;
     }
 
     StripHTML(rawNote, stripped, sizeof(stripped));
 
-    total = sizeof(FS3ENetUpdateBioReply) + FS3ENet_PackLen(stripped);
+    total = sizeof(FS3ENetUpdateBioReply) + FS3ENet_PackLen(stripped)
+          + FS3ENet_PackEmojiTableLen(emojis);
     reply = (FS3ENetUpdateBioReply *)AllocVec(total, MEMF_ANY | MEMF_PUBLIC);
-    if (!reply) { fs3em->fs3em_Result = FS3ENETR_NETWORK_ERROR; return; }
+    if (!reply) {
+        if (emojis) FreeVec(emojis);
+        fs3em->fs3em_Result = FS3ENETR_NETWORK_ERROR;
+        return;
+    }
 
     p = (char *)reply + sizeof(*reply);
     FS3ENet_PackStr(&reply->fs3eub_Note, &p, stripped);
+    FS3ENet_PackEmojiTable(&reply->fs3eub_Emojis, &p, emojis);
+    if (emojis) FreeVec(emojis);
 
     FreeVec(fs3em->fs3em_Data);
     fs3em->fs3em_Data    = reply;
@@ -4627,7 +4649,8 @@ static void FS3ENet_HandleAccountLookup(FS3ENetMessage *fs3em)
           + FS3ENet_PackLen(tmpAcc.fma_Acct)
           + FS3ENet_PackLen(tmpAcc.fma_DisplayName)
           + FS3ENet_PackLen(tmpAcc.fma_AvatarURL)
-          + FS3ENet_PackLen(stripped);
+          + FS3ENet_PackLen(stripped)
+          + FS3ENet_PackEmojiTableLen(tmpAcc.fma_Emojis);
 
     reply = (FS3ENetAccountLookupReply *)AllocVec(total, MEMF_ANY | MEMF_PUBLIC);
     if (!reply) {
@@ -4645,6 +4668,7 @@ static void FS3ENet_HandleAccountLookup(FS3ENetMessage *fs3em)
     FS3ENet_PackStr(&reply->fs3eal_Account.fma_Note,        &p, stripped);
     reply->fs3eal_Account.fma_FollowersCount = tmpAcc.fma_FollowersCount;
     reply->fs3eal_Account.fma_FollowingCount = tmpAcc.fma_FollowingCount;
+    FS3ENet_PackEmojiTable(&reply->fs3eal_Account.fma_Emojis, &p, tmpAcc.fma_Emojis);
 
     FS3EMastodonAccount_Free(&tmpAcc);
 

@@ -59,6 +59,14 @@ void FS3EMain_GetWindowPos(FS3EMainWindow *mw, Object *window_obj);
  * timeline/nav bar steps below. */
 void FS3EMain_SyncStyleToWidgets(void);
 
+/* Points every theme-image title bar button (both rows) at its built-in
+ * default image, so none of them still references a theme image when
+ * FS3EStyle_UnloadThemeImages() disposes it. Call right before every
+ * unload (live theme switch, window close/iconify); FS3EMain_
+ * SyncStyleToWidgets() puts the new theme's images back afterwards.
+ * Never sets GA_Image to NULL (see FS3EStyle_SyncTitleBarDeckButtons). */
+void FS3EMain_DetachThemeImagesFromWidgets(void);
+
 /* SetGadgetAttrs() if a window is currently open, else SetAttrs(). */
 void SetGdAttrsA(Object *g, CONST struct TagItem *tags);
 void  __attribute__((noinline)) SetGdAttrs(Object *g, ULONG tag, ...);

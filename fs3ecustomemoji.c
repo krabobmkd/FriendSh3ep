@@ -20,6 +20,7 @@
 #include "network_fs3e/fs3enet.h"
 #include "network_fs3e/fs3enet_cache.h"
 #include "TootTimeline/fs3etoottimeline.h"
+#include "fs3eemojibox.h"
 
 extern struct Library *URPBase;
 
@@ -37,6 +38,7 @@ typedef struct CEEntry {
     ULONG  urlHash;             /* FS3ECache_HashUrl(url) */
     UWORD  index;               /* codepoint = URP_PUA_FIRST + index */
     UBYTE  state;               /* CE_* */
+    UBYTE  inToots;             /* met in a toot: its arrival redraws the timeline */
     char  *shortcode;           /* first shortcode seen for it, for ToText() */
     char  *url;
     /* strings follow in the same block */
@@ -108,15 +110,20 @@ static CEEntry *CE_FindByUrl(const char *url, ULONG hash)
 }
 
 /* Codepoint for the image at url (registering it, with a placeholder glyph
- * and an image request, the first time), or 0 if none can be given. */
-static ULONG CE_CodepointFor(const char *shortcode, ULONG scLen, const char *url)
+ * and an image request, the first time), or 0 if none can be given.
+ * fromToot: called for toot text (Substitute), not for the picker. */
+static ULONG CE_CodepointFor(const char *shortcode, ULONG scLen, const char *url,
+                             BOOL fromToot)
 {
     static const UBYTE transparent[4] = { 0, 0, 0, 0 };
     ULONG    hash = FS3ECache_HashUrl(url);
     CEEntry *e    = CE_FindByUrl(url, hash);
     ULONG    ulen, idx;
 
-    if (e) return URP_PUA_FIRST + e->index;
+    if (e) {
+        if (fromToot) e->inToots = 1;
+        return URP_PUA_FIRST + e->index;
+    }
     if (ce.count >= FS3ECUSTOMEMOJI_MAX) return 0;
 
     ulen = (ULONG)strlen(url);
@@ -124,6 +131,7 @@ static ULONG CE_CodepointFor(const char *shortcode, ULONG scLen, const char *url
     if (!e) return 0;
     e->urlHash   = hash;
     e->state     = CE_PENDING;
+    e->inToots   = fromToot ? 1 : 0;
     e->shortcode = (char *)(e + 1);
     memcpy(e->shortcode, shortcode, scLen);
     e->shortcode[scLen] = '\0';
@@ -145,6 +153,47 @@ static ULONG CE_CodepointFor(const char *shortcode, ULONG scLen, const char *url
 
     if (!CE_Fetch(e)) e->state = CE_FAILED;  /* stays an empty square */
     return URP_PUA_FIRST + idx;
+}
+
+ULONG FS3ECustomEmoji_Find(ULONG urlHash, ULONG *state)
+{
+    CEEntry *e;
+
+    if (state) *state = FS3ECUSTOMEMOJI_NONE;
+    if (!ce.gs) return 0;
+    /* Hash only, no URL compare: the catalog entry has no URL string at
+     * hand, and a 32-bit collision between two emojis of one session
+     * would at worst show the other image. */
+    for (e = ce.buckets[urlHash % CE_HASH]; e; e = e->next) {
+        if (e->urlHash == urlHash) {
+            if (state)
+                *state = (e->state == CE_LOADED) ? FS3ECUSTOMEMOJI_LOADED :
+                         (e->state == CE_FAILED) ? FS3ECUSTOMEMOJI_FAILED :
+                                                   FS3ECUSTOMEMOJI_PENDING;
+            return URP_PUA_FIRST + e->index;
+        }
+    }
+    return 0;
+}
+
+ULONG FS3ECustomEmoji_Request(const char *shortcode, const char *url, BOOL retryFailed)
+{
+    CEEntry *e;
+    ULONG scLen;
+
+    if (!ce.gs || !shortcode || !url || !url[0]) return 0;
+
+    e = CE_FindByUrl(url, FS3ECache_HashUrl(url));
+    if (e) {
+        if (e->state == CE_FAILED && retryFailed) {
+            e->state = CE_PENDING;
+            if (!CE_Fetch(e)) e->state = CE_FAILED;
+        }
+        return URP_PUA_FIRST + e->index;
+    }
+    scLen = (ULONG)strlen(shortcode);
+    if (scLen > CE_MAX_SHORTCODE) scLen = CE_MAX_SHORTCODE;
+    return CE_CodepointFor(shortcode, scLen, url, FALSE);
 }
 
 /* UTF-8 encoding of a supplementary-plane codepoint: always 4 bytes. */
@@ -195,7 +244,7 @@ char *FS3ECustomEmoji_Substitute(const char *text, const char *emojis)
         if (*end == ':' && nlen > 0 && nlen <= CE_MAX_SHORTCODE &&
             !CE_IsAlnum((UBYTE)end[1]))
             url = CE_LookupTable(emojis, name, nlen);
-        cp = url ? CE_CodepointFor(name, nlen, url) : 0;
+        cp = url ? CE_CodepointFor(name, nlen, url, TRUE) : 0;
         if (!cp) {
             if (o) *o++ = *s;
             s++;
@@ -338,14 +387,18 @@ BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg)
         CE_LoadImage(e->index, r->fs3enf_LocalPath)) {
         e->state = CE_LOADED;
         /* Same metrics as the placeholder: no relayout, only the tiles
-         * already drawn with the empty square need redrawing. */
-        if (app->tootTimeline) {
+         * already drawn with the empty square need redrawing. Skipped for
+         * an image only the picker asked for: "Load images" can bring
+         * dozens, and each would otherwise rebuild the visible tiles. */
+        if (e->inToots && app->tootTimeline) {
             SetAttrs(app->tootTimeline, TTIMELINE_InvalidateImages, TRUE, TAG_DONE);
             FS3EApp_RefreshTimeline();
         }
     } else {
         e->state = CE_FAILED;
     }
+    /* Its picker cell, if shown, changes either way (image or "?"). */
+    FS3EEmojiBoxWindow_ImageArrived(&app->emojiBoxWindow, e->urlHash);
     if (msg->fs3em_Result == FS3ENETR_OK && r->fs3enf_IsTemp && r->fs3enf_LocalPath)
         DeleteFile((STRPTR)r->fs3enf_LocalPath);
     return TRUE;

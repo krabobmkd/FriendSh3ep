@@ -61,7 +61,7 @@
 /* Search bar (Part C: searchBarRow, child of mainlayout in VIEWMODE_Search only) */
 #define GID_SEARCH_WORD_EDITOR       90
 #define GID_SEARCH_WORD_TYPE_CHOOSER 91  /* "Word" / "People" / "Server" mode picker, right of the editor */
-#define GID_TITLEBAR_BACK            92  /* title bar row 2, left of accounts: momentary, FS3EApp_SearchGoBack (history back) */
+#define GID_TITLEBAR_BACK            92  /* title bar row 2, left of accounts: momentary, FS3EApp_HistoryBack (history back) */
 
 
 /* The whole Toot TimeLine (part C) */
@@ -136,5 +136,11 @@
 #define GID_EMOJIBOX_GRID       401  /* private grid gadget: click a cell to pick */
 #define GID_EMOJIBOX_HEXEDITOR  402  /* string.gadget: Unicode hex codepoint */
 #define GID_EMOJIBOX_HEXBUTTON  403  /* UniButton: preview of the hex field, click to insert */
+/* ... its server custom emoji section (account's own server catalog) */
+#define GID_EMOJIBOX_SRV_LABEL    404  /* read-only button: "<server> emojis:" */
+#define GID_EMOJIBOX_SRV_CHOOSER  405  /* server emoji category chooser */
+#define GID_EMOJIBOX_SRV_LOAD     406  /* "Load images": fetch the visible ones */
+#define GID_EMOJIBOX_SRV_GRID     407  /* private table gadget: click inserts :name: */
+#define GID_EMOJIBOX_SRV_SCROLLER 408  /* scroller.gadget for the table */
 
 #endif /* FS3EGADGETID_H */

@@ -50,6 +50,12 @@ typedef struct FS3EMastodonAccount
     char  *fma_Note;            /* bio, HTML-stripped */
     ULONG  fma_FollowersCount;
     ULONG  fma_FollowingCount;
+
+    /* Custom emojis usable in fma_DisplayName/fma_Note (the account's own
+     * "emojis" array), packed like FS3ENetStatus.fmas_Emojis:
+     * "shortcode\0static_url\0...\0". NULL if none or not fetched --
+     * filled only by FS3EMastodon_LookupAccount and the accounts lists. */
+    char  *fma_Emojis;
 } FS3EMastodonAccount;
 
 /* Frees each individually-AllocVec'd string field. Only call this on an
@@ -288,10 +294,14 @@ BOOL FS3EMastodon_EditStatus(const char *apiBaseUrl, const char *accessToken,
  * and returns TRUE. Reading it back from the response (rather than just
  * trusting the request's own `note` text) matters because Mastodon may
  * normalize it (e.g. collapsing blank lines) server-side.
+ * *outEmojis (if outEmojis non-NULL) gets an AllocVec'd packed emoji table
+ * of the returned account (see FS3EMastodon_PackEmojis), the custom emojis
+ * usable in that note, or NULL if none; caller FreeVec()s it.
  */
 BOOL FS3EMastodon_UpdateBio(const char *apiBaseUrl, const char *accessToken,
                             const char *note,
-                            char *outNote, ULONG outNoteSize);
+                            char *outNote, ULONG outNoteSize,
+                            char **outEmojis);
 
 /*
  * DELETE /api/v1/statuses/:id -- deletes an existing status (own toots
@@ -564,6 +574,18 @@ BOOL FS3EMastodon_GetInstanceInfo(const char *apiBaseUrl, ULONG *outMaxChars,
  * Can be large on emoji-heavy servers (thousands of entries, ~1 MB).
  */
 BOOL FS3EMastodon_GetCustomEmojis(const char *apiBaseUrl, cJSON **outJson);
+
+/* Most custom emojis kept in one packed table (FS3EMastodon_PackEmojis). */
+#define FS3EMASTODON_MAX_EMOJIS 32
+
+/*
+ * Packs the {shortcode, static_url} pairs of the Mastodon "emojis" arrays
+ * arr1 then arr2 (either may be NULL) as "shortcode\0url\0...\0", ended by
+ * an empty shortcode. out NULL = size pass. At most FS3EMASTODON_MAX_EMOJIS,
+ * first one wins on a repeated shortcode. Returns the bytes used, final
+ * '\0' included (1 = no emoji).
+ */
+ULONG FS3EMastodon_PackEmojis(const cJSON *arr1, const cJSON *arr2, char *out);
 
 /* Max rules kept by FS3EMastodon_GetInstanceDetails() below -- mirrored as
  * FS3ENET_MAX_INSTANCE_RULES in fs3enet.h (that header can't include this

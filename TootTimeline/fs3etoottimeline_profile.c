@@ -552,12 +552,17 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
         textX = (WORD)(6 + 35 + 6);
     }
 
-    /* No avatar/@acct hot-spot here, unlike a toot's -- both would just
-     * re-open the exact profile already being shown, which isn't a
-     * useful click (unlike a toot's avatar, which always points at a
-     * DIFFERENT profile than whatever's currently on screen). @mentions
-     * inside the bio still open THEIR OWN (different) profile via
-     * ttl_scan_span_tokens below, same as always. */
+    /* The avatar shows the icon at full size (TTL_HOT_AVATAR_FULL) instead
+     * of opening a profile like a toot's avatar does: this IS that profile
+     * already. Same rect .render draws it in. No @acct hot-spot either, for
+     * the same reason. @mentions inside the bio still open THEIR OWN
+     * (different) profile via ttl_scan_span_tokens below, same as always. */
+    if (post->avatarURL && post->avatarURL[0]) {
+        WORD as = (inst->style && inst->style->avatarSize > 0) ? inst->style->avatarSize : 35;
+        WORD ax = (inst->style && inst->style->avatarSize > 0) ? inst->style->postPadLeft : 6;
+        ttl_hs_add(post, TTL_HOT_AVATAR_FULL, ax, TTL_POST_PAD_TOP, as, as,
+                   post->avatarURL, (ULONG)strlen(post->avatarURL));
+    }
     for (sp = (TTLTextSpan *)post->textSpans.mlh_Head;
          sp->node.mln_Succ && post->hotSpotCount < TTL_HOTSPOT_MAX_PER_TOOT;
          sp = (TTLTextSpan *)sp->node.mln_Succ)

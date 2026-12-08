@@ -104,6 +104,80 @@ static char *FS3EMastodon_DupJsonString(const cJSON *obj, const char *key)
     return dup;
 }
 
+/* Appends the {shortcode, url} pairs of one "emojis" array to out (NULL =
+ * just count bytes), skipping invalid entries and, on the fill pass,
+ * shortcodes already written since start. Returns the bytes added. */
+static ULONG FS3EMastodon_PackEmojiArray(const cJSON *arr, char *out, ULONG *count,
+                                    const char *start)
+{
+    const cJSON *e;
+    ULONG added = 0;
+
+    if (!arr || !cJSON_IsArray(arr)) return 0;
+    cJSON_ArrayForEach(e, arr) {
+        const cJSON *sc, *u;
+        const char  *name, *url;
+        ULONG        nlen, ulen;
+
+        if (*count >= FS3EMASTODON_MAX_EMOJIS) break;
+        sc = cJSON_GetObjectItemCaseSensitive(e, "shortcode");
+        u  = cJSON_GetObjectItemCaseSensitive(e, "static_url");
+        if (!u || !cJSON_IsString(u) || !u->valuestring || !u->valuestring[0])
+            u = cJSON_GetObjectItemCaseSensitive(e, "url");
+        if (!sc || !cJSON_IsString(sc) || !sc->valuestring || !sc->valuestring[0]) continue;
+        if (!u  || !cJSON_IsString(u)  || !u->valuestring  || !u->valuestring[0])  continue;
+        name = sc->valuestring;
+        url  = u->valuestring;
+        nlen = (ULONG)strlen(name);
+        ulen = (ULONG)strlen(url);
+        if (nlen > 64 || ulen > 512) continue;
+
+        if (out) {
+            /* duplicate shortcode? (only checkable on the fill pass; the
+             * size pass then just over-reserves a little) */
+            const char *q = start;
+            BOOL dup = FALSE;
+            while (q < out + added && *q) {
+                if (strcmp(q, name) == 0) { dup = TRUE; break; }
+                q += strlen(q) + 1;   /* shortcode */
+                q += strlen(q) + 1;   /* url */
+            }
+            /* still counted: both passes must walk the same entries, so
+             * the fill pass never writes more than the size pass reserved */
+            if (dup) { (*count)++; continue; }
+            memcpy(out + added, name, nlen + 1);
+            memcpy(out + added + nlen + 1, url, ulen + 1);
+        }
+        added += nlen + 1 + ulen + 1;
+        (*count)++;
+    }
+    return added;
+}
+
+/* See fs3enet_mastodon.h. */
+ULONG FS3EMastodon_PackEmojis(const cJSON *arr1, const cJSON *arr2, char *out)
+{
+    ULONG count = 0, used = 0;
+
+    used += FS3EMastodon_PackEmojiArray(arr1, out ? out + used : NULL, &count, out);
+    used += FS3EMastodon_PackEmojiArray(arr2, out ? out + used : NULL, &count, out);
+    if (out) out[used] = '\0';
+    return used + 1;
+}
+
+/* AllocVec'd packed emoji table of an account object, or NULL. */
+static char *FS3EMastodon_DupAccountEmojis(const cJSON *account)
+{
+    const cJSON *arr = cJSON_GetObjectItemCaseSensitive(account, "emojis");
+    ULONG n = FS3EMastodon_PackEmojis(arr, NULL, NULL);
+    char *out;
+
+    if (n <= 1) return NULL; /* no emoji */
+    out = (char *)AllocVec(n, MEMF_ANY);
+    if (out) FS3EMastodon_PackEmojis(arr, NULL, out);
+    return out;
+}
+
 void FS3EMastodonAccount_Free(FS3EMastodonAccount *acc)
 {
     if (!acc) return;
@@ -113,6 +187,7 @@ void FS3EMastodonAccount_Free(FS3EMastodonAccount *acc)
     if (acc->fma_DisplayName) { FreeVec(acc->fma_DisplayName); acc->fma_DisplayName = NULL; }
     if (acc->fma_AvatarURL)   { FreeVec(acc->fma_AvatarURL);   acc->fma_AvatarURL   = NULL; }
     if (acc->fma_Note)        { FreeVec(acc->fma_Note);        acc->fma_Note        = NULL; }
+    if (acc->fma_Emojis)      { FreeVec(acc->fma_Emojis);      acc->fma_Emojis      = NULL; }
 }
 
 static void FS3EMastodon_BuildAuthHeader(char *dst, ULONG dstSize, const char *accessToken)
@@ -1050,8 +1125,11 @@ BOOL FS3EMastodon_EditStatus(const char *apiBaseUrl, const char *accessToken,
 
 BOOL FS3EMastodon_UpdateBio(const char *apiBaseUrl, const char *accessToken,
                             const char *note,
-                            char *outNote, ULONG outNoteSize)
+                            char *outNote, ULONG outNoteSize,
+                            char **outEmojis)
 {
+    if (outEmojis) *outEmojis = NULL;
+
     char url[300];
     char authHeader[300];
     FS3EHttpHeader headers[2];
@@ -1086,6 +1164,7 @@ BOOL FS3EMastodon_UpdateBio(const char *apiBaseUrl, const char *accessToken,
             json = cJSON_Parse((char *)resp.fhr_Body);
             if (json) {
                 FS3EMastodon_CopyJsonString(json, "note", outNote, outNoteSize);
+                if (outEmojis) *outEmojis = FS3EMastodon_DupAccountEmojis(json);
                 ok = TRUE;
                 cJSON_Delete(json);
             }
@@ -1507,6 +1586,7 @@ BOOL FS3EMastodon_LookupAccount(const char *apiBaseUrl, const char *accessToken,
         outAccount->fma_DisplayName = FS3EMastodon_DupJsonString(json, "display_name");
         outAccount->fma_AvatarURL   = FS3EMastodon_DupJsonString(json, "avatar");
         outAccount->fma_Note        = FS3EMastodon_DupJsonString(json, "note"); /* raw HTML, see header comment */
+        outAccount->fma_Emojis      = FS3EMastodon_DupAccountEmojis(json);
 
         v = cJSON_GetObjectItemCaseSensitive(json, "followers_count");
         outAccount->fma_FollowersCount = (v && cJSON_IsNumber(v)) ? (ULONG)v->valueint : 0;

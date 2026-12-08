@@ -473,196 +473,279 @@ void FS3EApp_FetchTimelinePage(ULONG viewMode, ULONG direction)
         *inFlightMask |= bit;
 }
 
-/* ---- Search back-navigation stack (see App.searchStack/searchStackDepth
- * in friendsh3ep.h and FS3EApp_SearchGoBack() below) --------------------
+/* ---- Back history (see App.history/historyDepth in friendsh3ep.h) ------
  *
- * Set around FS3EApp_SearchGoBack's own re-invocation of one of the 6
- * entry points below, so restoring a popped state doesn't immediately
- * push it right back onto the stack it was just popped from. */
-static BOOL s_searchBackInProgress = FALSE;
+ * Every page move pushes the page being left: a view mode change (pushed
+ * centrally by fs3e_setViewMode) or a new page inside the Search channel
+ * (pushed by each Search entry point below, which then switch with
+ * fs3e_setViewModeEx(VIEWMODE_Search, FALSE) so the same move isn't
+ * pushed twice). Back pops the newest entry and reopens it.
+ *
+ * Set while FS3EApp_HistoryBack re-invokes a Search entry point, so the
+ * page being restored isn't pushed right back onto the history. */
+static BOOL s_historyBackInProgress = FALSE;
 
-/* Frees one stack slot's owned strings (does NOT touch depth/array
- * shape -- callers reposition/overwrite the slot themselves). */
-static void searchStackFreeEntry(FS3ESearchStackEntry *e)
+static void historyFreeEntry(FS3EHistoryEntry *e)
 {
-    if (e->profileAcct)        { FreeVec(e->profileAcct);        e->profileAcct        = NULL; }
-    if (e->profileAccountId)   { FreeVec(e->profileAccountId);   e->profileAccountId   = NULL; }
-    if (e->discussionStatusId) { FreeVec(e->discussionStatusId); e->discussionStatusId = NULL; }
-    if (e->queryText)          { FreeVec(e->queryText);          e->queryText          = NULL; }
+    if (e->profileAcct)      { FreeVec(e->profileAcct);      e->profileAcct      = NULL; }
+    if (e->profileAccountId) { FreeVec(e->profileAccountId); e->profileAccountId = NULL; }
+    if (e->statusId)         { FreeVec(e->statusId);         e->statusId         = NULL; }
+    if (e->queryText)        { FreeVec(e->queryText);        e->queryText        = NULL; }
 }
 
-/* Snapshots the CURRENT (about-to-be-left) app->search* state onto the
- * stack, called from the top of every FS3EApp_OpenProfile/OpenDiscussion/
- * SearchWord/SearchAccount/ShowAccountsList, before any of them free/
- * overwrite the fields being captured here. A no-op if there's nothing
- * meaningful to save (FS3ESEARCH_NONE, i.e. Search hasn't shown anything
- * yet) or if this push is itself part of FS3EApp_SearchGoBack restoring a
- * previously popped entry (see s_searchBackInProgress above). */
-static void searchStackPush(void)
+/* NULL-safe string equality (two NULLs are equal). */
+static BOOL historyStrEq(const char *a, const char *b)
 {
-    FS3ESearchStackEntry entry;
+    if (!a || !b) return (BOOL)(a == b);
+    return (BOOL)(strcmp(a, b) == 0);
+}
 
-    if (s_searchBackInProgress || app->searchMode == FS3ESEARCH_NONE) return;
-
-    memset(&entry, 0, sizeof(entry));
-    entry.mode = app->searchMode;
+/* Fills e with the Search channel's current page parameters. */
+static void historySnapshotSearch(FS3EHistoryEntry *e)
+{
+    e->searchMode = app->searchMode;
 
     switch (app->searchMode) {
         case FS3ESEARCH_USER_PROFILE:
         case FS3ESEARCH_FOLLOWERS:
         case FS3ESEARCH_FOLLOWING:
-            /* FOLLOWERS/FOLLOWING share USER_PROFILE's identity fields --
-             * FS3EApp_ShowAccountsList deliberately never clears them
-             * (see its own comment), so they're still valid here too. */
-            entry.profileAcct      = NetStrDup(app->searchProfileAcct);
-            entry.profileAccountId = NetStrDup(app->searchProfileAccountId);
+            /* FOLLOWERS/FOLLOWING keep the profile's identity fields
+             * (FS3EApp_ShowAccountsList never clears them). */
+            e->profileAcct      = NetStrDup(app->searchProfileAcct);
+            e->profileAccountId = NetStrDup(app->searchProfileAccountId);
             break;
         case FS3ESEARCH_DISCUSSION:
-            entry.discussionStatusId = NetStrDup(app->searchDiscussionStatusId);
+            e->statusId     = NetStrDup(app->searchDiscussionStatusId);
+            e->discussionUp = (UBYTE)(app->searchDiscussionUp ? 1 : 0);
+            break;
+        case FS3ESEARCH_FAVOURITED_BY:
+        case FS3ESEARCH_REBLOGGED_BY:
+            e->statusId = NetStrDup(app->searchInteractedStatusId);
             break;
         case FS3ESEARCH_WORD:
         case FS3ESEARCH_ACCOUNT:
         case FS3ESEARCH_INSTANCE:
-            /* app->searchLastQueryText, NOT a live read of searchWordEditor
-             * -- see that field's own comment in friendsh3ep.h for why the
-             * gadget can't be trusted here (it already shows the NEW query
-             * by the time this push runs, when re-searching within the
-             * same mode). Chooser selection is implied by the mode itself,
-             * not stored/read separately. FS3ESEARCH_INSTANCE reuses these
-             * same two fields (the domain/URL typed, and the chooser
-             * position) rather than adding its own -- same shape of state
-             * as a word/account query. */
-            entry.queryText    = NetStrDup(app->searchLastQueryText);
-            entry.queryChooser = (app->searchMode == FS3ESEARCH_ACCOUNT)  ? FS3ESEARCHTYPE_PEOPLE
-                                : (app->searchMode == FS3ESEARCH_INSTANCE) ? FS3ESEARCHTYPE_SERVER
-                                : FS3ESEARCHTYPE_WORD;
+            /* searchLastQueryText, NOT the live searchWordEditor -- it may
+             * already show the NEW query (see that field's comment). */
+            e->queryText    = NetStrDup(app->searchLastQueryText);
+            e->queryChooser = (app->searchMode == FS3ESEARCH_ACCOUNT)  ? FS3ESEARCHTYPE_PEOPLE
+                            : (app->searchMode == FS3ESEARCH_INSTANCE) ? FS3ESEARCHTYPE_SERVER
+                            : FS3ESEARCHTYPE_WORD;
             break;
         default:
             break;
     }
+}
+
+/* TRUE if the Search channel still shows exactly the page e describes
+ * (nothing navigated inside Search since e was pushed), so going back to
+ * it is a plain view switch: no re-fetch, scroll restored right away. */
+static BOOL historySearchPageIsCurrent(const FS3EHistoryEntry *e)
+{
+    if (e->searchMode != app->searchMode) return FALSE;
+
+    switch (e->searchMode) {
+        case FS3ESEARCH_USER_PROFILE:
+        case FS3ESEARCH_FOLLOWERS:
+        case FS3ESEARCH_FOLLOWING:
+            return historyStrEq(e->profileAcct, app->searchProfileAcct);
+        case FS3ESEARCH_DISCUSSION:
+            return (BOOL)(historyStrEq(e->statusId, app->searchDiscussionStatusId) &&
+                          e->discussionUp == (UBYTE)(app->searchDiscussionUp ? 1 : 0));
+        case FS3ESEARCH_FAVOURITED_BY:
+        case FS3ESEARCH_REBLOGGED_BY:
+            return historyStrEq(e->statusId, app->searchInteractedStatusId);
+        case FS3ESEARCH_WORD:
+        case FS3ESEARCH_ACCOUNT:
+        case FS3ESEARCH_INSTANCE:
+            return historyStrEq(e->queryText, app->searchLastQueryText);
+        default:
+            return TRUE; /* NONE, BLOCKED_USERS/SERVERS: no parameters */
+    }
+}
+
+void FS3EApp_HistoryPush(void)
+{
+    FS3EHistoryEntry entry;
+
+    if (s_historyBackInProgress) return;
+
+    /* A real new navigation cancels any scroll restore still waiting for
+     * a previous Back's replies. */
+    app->historyPendingScrollY  = -1;
+    app->historyPendingReplies  = 0;
+
+    memset(&entry, 0, sizeof(entry));
+    entry.viewMode = app->viewMode;
+    if (entry.viewMode == VIEWMODE_Search)
+        historySnapshotSearch(&entry);
 
     entry.scrollY = 0;
     if (app->tootTimeline)
         GetAttr(TTIMELINE_ScrollY, app->tootTimeline, (ULONG *)&entry.scrollY);
 
-    if (app->searchStackDepth >= FS3E_SEARCH_STACK_MAX) {
-        /* Full: drop the oldest (slot 0), shift the rest down, write the
-         * new entry at the top (index MAX-1). Plain shift, not a ring
-         * buffer -- simpler than modulo index math for only 4 slots. */
-        searchStackFreeEntry(&app->searchStack[0]);
-        memmove(&app->searchStack[0], &app->searchStack[1],
-                sizeof(FS3ESearchStackEntry) * (FS3E_SEARCH_STACK_MAX - 1));
-        app->searchStack[FS3E_SEARCH_STACK_MAX - 1] = entry;
+    if (app->historyDepth >= FS3E_HISTORY_MAX) {
+        /* Full: drop the oldest (slot 0), shift the rest down. */
+        historyFreeEntry(&app->history[0]);
+        memmove(&app->history[0], &app->history[1],
+                sizeof(FS3EHistoryEntry) * (FS3E_HISTORY_MAX - 1));
+        app->history[FS3E_HISTORY_MAX - 1] = entry;
     } else {
-        app->searchStack[app->searchStackDepth++] = entry;
+        app->history[app->historyDepth++] = entry;
     }
 }
 
-/* Frees every stack slot's strings and resets depth to empty -- same
- * lifetime as searchProfileAcct/searchDiscussionStatusId (called
- * alongside their own frees on account switch and app shutdown). */
-void FS3EApp_SearchStackClear(void)
+void FS3EApp_HistoryClear(void)
 {
     UBYTE i;
-    for (i = 0; i < app->searchStackDepth; i++)
-        searchStackFreeEntry(&app->searchStack[i]);
-    app->searchStackDepth    = 0;
-    app->searchPendingScrollY = -1;
+    for (i = 0; i < app->historyDepth; i++)
+        historyFreeEntry(&app->history[i]);
+    app->historyDepth          = 0;
+    app->historyPendingScrollY = -1;
+    app->historyPendingReplies = 0;
 }
 
-/* Applies a pending Back-restore scroll position once the Search channel
- * actually has content to scroll into -- see the FS3ENETQ_ACCOUNT_LOOKUP/
- * ACCOUNTS_LIST/TIMELINE reply handlers below for the call sites.
- * Best-effort by design (see FS3EApp_SearchGoBack's own comment): applied
- * as soon as SOME content lands, not necessarily everything a multi-
- * request mode like USER_PROFILE eventually fetches. */
-static void searchApplyPendingScroll(void)
+/* Applies a pending Back-restore scroll position once viewMode's channel
+ * has (more) content -- called from the reply handlers that populate a
+ * re-fetched page. countsAsReply FALSE for a partial step that is always
+ * followed by an FS3ENETQ_TIMELINE reply (the profile header, before the
+ * profile's toots): re-applied, not consumed. Otherwise one expected
+ * reply is consumed; the pending value is dropped after the last one. */
+static void historyApplyPendingScroll(ULONG viewMode, BOOL countsAsReply)
 {
-    if (app->searchPendingScrollY < 0) return;
+    if (app->historyPendingScrollY < 0) return;
+    if (app->historyPendingViewMode != viewMode) return;
+
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ScrollY,
-                 (ULONG)app->searchPendingScrollY, TAG_DONE);
-    app->searchPendingScrollY = -1;
+                 (ULONG)app->historyPendingScrollY, TAG_DONE);
+
+    if (!countsAsReply) return;
+    if (app->historyPendingReplies > 0) app->historyPendingReplies--;
+    if (app->historyPendingReplies == 0)
+        app->historyPendingScrollY = -1;
 }
 
-/* Delete key (the search row's back button is gone for now) -- pops the most
- * recently pushed search configuration and re-enters it by calling
- * straight back into whichever of the 6 entry points below made it, so
- * all the usual clearing/fetching/view-mode logic runs unchanged. Once the
- * stack itself is exhausted, falls back to leaving Search entirely for
- * whichever channel (Home/Local/Fed/Notifs/Bookmarks/News/User) was active
- * right before Search was last entered -- see searchOriginViewMode's own
- * doc comment in friendsh3ep.h. That channel already has its own
- * previously-fetched content (fs3e_setViewMode's normal "fetch once per
- * session" logic), so this is a plain view switch, no re-fetch. A true
- * no-op only if even that isn't available (searchOriginViewMode somehow
- * still Search itself, e.g. never captured this session). Scroll
- * restoration for the popped-stack case is best-effort -- see
- * searchApplyPendingScroll's comment -- "possibly, nearly the same"
- * position, not a guarantee; the origin-channel fallback restores no
- * scroll position at all, same as any other plain tab switch. */
-void FS3EApp_SearchGoBack(void)
+/* Rebuilds a Search page by calling back into the entry point that made
+ * it (all the usual clearing/fetching runs unchanged); returns the number
+ * of FS3ENETQ_TIMELINE-or-equivalent replies its content arrives in, for
+ * historyApplyPendingScroll. e's strings may be handed over (set NULL). */
+static UBYTE historyReopenSearchPage(FS3EHistoryEntry *e)
 {
-    FS3ESearchStackEntry popped;
-
-    if (app->searchStackDepth == 0) {
-        if (app->searchOriginViewMode != VIEWMODE_Search)
-            fs3e_setViewMode(app->searchOriginViewMode);
-        return;
-    }
-    popped = app->searchStack[--app->searchStackDepth];
-
-    app->searchPendingScrollY = popped.scrollY;
-    s_searchBackInProgress    = TRUE;
-
-    switch (popped.mode) {
+    switch (e->searchMode) {
         case FS3ESEARCH_USER_PROFILE:
-            FS3EApp_OpenProfile(popped.profileAcct);
-            break;
+            FS3EApp_OpenProfile(e->profileAcct);
+            return 1; /* header (not counted) + one toot page */
         case FS3ESEARCH_DISCUSSION:
-            /* Always restores in "down" (descendants-only) mode -- the
-             * stack doesn't currently remember whether the discussion was
-             * originally opened via TTL_HOT_THREAD or TTL_HOT_THREAD_UP;
-             * a reasonable simplification, not a correctness issue (the
-             * up/down choice is still one click away again). */
-            FS3EApp_OpenDiscussion(popped.discussionStatusId, FALSE);
-            break;
+            FS3EApp_OpenDiscussion(e->statusId, (BOOL)e->discussionUp);
+            return (UBYTE)(e->discussionUp ? 3 : 2);
         case FS3ESEARCH_WORD:
         case FS3ESEARCH_ACCOUNT:
         case FS3ESEARCH_INSTANCE:
             if (app->searchWordEditor)
-                FS3EApp_SetSearchBarAttrs(app->searchWordEditor, UTED_Text, (ULONG)popped.queryText, TAG_END);
+                FS3EApp_SetSearchBarAttrs(app->searchWordEditor, UTED_Text, (ULONG)e->queryText, TAG_END);
             if (app->searchWordTypeChooser)
-                FS3EApp_SetSearchBarAttrs(app->searchWordTypeChooser, CHOOSER_Active, popped.queryChooser, TAG_END);
-            if (popped.mode == FS3ESEARCH_ACCOUNT)
-                FS3EApp_SearchAccount(popped.queryText);
-            else if (popped.mode == FS3ESEARCH_INSTANCE)
-                FS3EApp_SearchInstance(popped.queryText);
-            else
-                FS3EApp_SearchWord(popped.queryText);
-            break;
+                FS3EApp_SetSearchBarAttrs(app->searchWordTypeChooser, CHOOSER_Active, e->queryChooser, TAG_END);
+            if (e->searchMode == FS3ESEARCH_ACCOUNT)       FS3EApp_SearchAccount(e->queryText);
+            else if (e->searchMode == FS3ESEARCH_INSTANCE) FS3EApp_SearchInstance(e->queryText);
+            else                                           FS3EApp_SearchWord(e->queryText);
+            return 1;
         case FS3ESEARCH_FOLLOWERS:
         case FS3ESEARCH_FOLLOWING:
-            /* ShowFollowers/ShowFollowing take no parameters -- they read
-             * app->searchProfileAcct/AccountId directly (see
-             * FS3EApp_ShowAccountsList's own comment), so those fields
-             * must already hold the popped identity before calling
-             * either. Transfer (not copy) the popped strings' ownership
-             * straight into app-> so they aren't freed twice below. */
+            /* ShowFollowers/ShowFollowing read app->searchProfileAcct/
+             * AccountId directly: hand the saved identity over first. */
             if (app->searchProfileAcct)      FreeVec(app->searchProfileAcct);
             if (app->searchProfileAccountId) FreeVec(app->searchProfileAccountId);
-            app->searchProfileAcct      = popped.profileAcct;
-            app->searchProfileAccountId = popped.profileAccountId;
-            popped.profileAcct = popped.profileAccountId = NULL;
-            if (popped.mode == FS3ESEARCH_FOLLOWERS) FS3EApp_ShowFollowers();
+            app->searchProfileAcct      = e->profileAcct;
+            app->searchProfileAccountId = e->profileAccountId;
+            e->profileAcct = e->profileAccountId = NULL;
+            if (e->searchMode == FS3ESEARCH_FOLLOWERS) FS3EApp_ShowFollowers();
             else                                       FS3EApp_ShowFollowing();
-            break;
+            return 1;
+        case FS3ESEARCH_FAVOURITED_BY:
+            FS3EApp_ShowFavouritedBy(e->statusId);
+            return 1;
+        case FS3ESEARCH_REBLOGGED_BY:
+            FS3EApp_ShowRebloggedBy(e->statusId);
+            return 1;
+        case FS3ESEARCH_BLOCKED_USERS:
+            FS3EApp_ShowBlockedUsers();
+            return 1;
+        case FS3ESEARCH_BLOCKED_SERVERS:
+            FS3EApp_ShowBlockedServers();
+            return 1;
         default:
-            break;
+            /* FS3ESEARCH_NONE: the empty Search tab (before any search this
+             * session) -- nothing to fetch, but the channel now holds a
+             * later page, so empty it to really show that page again. */
+            app->searchMode = FS3ESEARCH_NONE;
+            fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
+            if (app->tootTimeline)
+                SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
+            FS3EApp_CheckConnectionState();
+            return 0;
+    }
+}
+
+/* Back button / Delete key. Pops the newest history entry and reopens
+ * that page at the scroll position it was left at:
+ *  - a non-Search channel keeps its own content, so it's a plain view
+ *    switch plus an immediate scroll (Bookmarks reloads on entry, so its
+ *    scroll waits for the reload's reply instead);
+ *  - a Search page still on screen in the Search channel (e.g. Search ->
+ *    Home -> Back) is likewise just switched to;
+ *  - any other Search page is rebuilt from its saved parameters, and the
+ *    scroll is applied as its content arrives -- best effort, the content
+ *    may have changed on the server meanwhile. */
+void FS3EApp_HistoryBack(void)
+{
+    FS3EHistoryEntry e;
+    BOOL immediate;
+
+    if (app->historyDepth == 0) return;
+    e = app->history[--app->historyDepth];
+
+    app->historyPendingScrollY = -1;
+    app->historyPendingReplies = 0;
+    s_historyBackInProgress    = TRUE;
+
+    if (e.viewMode == VIEWMODE_Search) {
+        immediate = historySearchPageIsCurrent(&e);
+        if (immediate) {
+            fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
+        } else {
+            UBYTE replies;
+            /* Set before reopening: a reply can't land before we return to
+             * the event loop, but keep the order obvious. */
+            app->historyPendingViewMode = VIEWMODE_Search;
+            app->historyPendingScrollY  = e.scrollY;
+            app->historyPendingReplies  = 1;
+            replies = historyReopenSearchPage(&e);
+            if (replies == 0) {
+                app->historyPendingScrollY = -1;
+                immediate = TRUE;
+            } else {
+                app->historyPendingReplies = replies;
+            }
+        }
+    } else if (e.viewMode == VIEWMODE_Bookmarks) {
+        app->historyPendingViewMode = VIEWMODE_Bookmarks;
+        app->historyPendingScrollY  = e.scrollY;
+        app->historyPendingReplies  = 1;
+        immediate = FALSE;
+        fs3e_setViewModeEx(VIEWMODE_Bookmarks, FALSE);
+    } else {
+        immediate = TRUE;
+        fs3e_setViewModeEx(e.viewMode, FALSE);
     }
 
-    s_searchBackInProgress = FALSE;
-    searchStackFreeEntry(&popped);
+    if (immediate && app->tootTimeline) {
+        SetAttrs(app->tootTimeline, TTIMELINE_ScrollY, (ULONG)e.scrollY, TAG_DONE);
+        FS3EApp_RefreshTimeline();
+    }
+
+    s_historyBackInProgress = FALSE;
+    historyFreeEntry(&e);
 }
 
 /* Repeating FS3ETimer driving FS3EApp_PollNotifications -- see
@@ -732,14 +815,14 @@ void FS3EApp_OpenProfile(const char *acctOrHandle)
     if (!acct[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     if (app->searchProfileAcct)      { FreeVec(app->searchProfileAcct);      app->searchProfileAcct      = NULL; }
     if (app->searchProfileAccountId) { FreeVec(app->searchProfileAccountId); app->searchProfileAccountId = NULL; }
     app->searchProfileAcct = NetStrDup(acct);
     app->searchMode        = FS3ESEARCH_USER_PROFILE;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     /* Mirror the opened profile into the search editor as "user@server" --
      * Mastodon's own "acct" field already has "@server" for remote users,
@@ -847,13 +930,14 @@ void FS3EApp_OpenDiscussion(const char *statusId, BOOL includeAncestors)
     if (!statusId || !statusId[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     if (app->searchDiscussionStatusId) { FreeVec(app->searchDiscussionStatusId); app->searchDiscussionStatusId = NULL; }
     app->searchDiscussionStatusId = NetStrDup(statusId);
+    app->searchDiscussionUp       = includeAncestors;
     app->searchMode = FS3ESEARCH_DISCUSSION;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1020,7 +1104,7 @@ void FS3EApp_SearchWord(const char *query)
     if (!query || !query[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     if (app->searchProfileAcct)        { FreeVec(app->searchProfileAcct);        app->searchProfileAcct        = NULL; }
     if (app->searchProfileAccountId)   { FreeVec(app->searchProfileAccountId);   app->searchProfileAccountId   = NULL; }
@@ -1031,7 +1115,7 @@ void FS3EApp_SearchWord(const char *query)
     app->searchLastQueryText = NetStrDup(query);
     app->searchMode = FS3ESEARCH_WORD;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1066,7 +1150,7 @@ void FS3EApp_SearchAccount(const char *query)
     if (!query || !query[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     if (app->searchProfileAcct)        { FreeVec(app->searchProfileAcct);        app->searchProfileAcct        = NULL; }
     if (app->searchProfileAccountId)   { FreeVec(app->searchProfileAccountId);   app->searchProfileAccountId   = NULL; }
@@ -1077,7 +1161,7 @@ void FS3EApp_SearchAccount(const char *query)
     app->searchLastQueryText = NetStrDup(query);
     app->searchMode = FS3ESEARCH_ACCOUNT;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1257,7 +1341,7 @@ void FS3EApp_SearchInstance(const char *domainOrUrl)
     FS3EInstance_NormalizeUrl(domainOrUrl, apiBaseUrl, sizeof(apiBaseUrl));
     if (!apiBaseUrl[0]) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     if (app->searchProfileAcct)        { FreeVec(app->searchProfileAcct);        app->searchProfileAcct        = NULL; }
     if (app->searchProfileAccountId)   { FreeVec(app->searchProfileAccountId);   app->searchProfileAccountId   = NULL; }
@@ -1268,7 +1352,7 @@ void FS3EApp_SearchInstance(const char *domainOrUrl)
     app->searchLastQueryText = NetStrDup(domainOrUrl);
     app->searchMode = FS3ESEARCH_INSTANCE;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1310,11 +1394,11 @@ static void FS3EApp_ShowAccountsList(ULONG kind, ULONG searchMode)
     }
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     app->searchMode = searchMode;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1357,11 +1441,11 @@ void FS3EApp_ShowBlockedServers(void)
     if (!app->accountAccessToken || !app->accountAccessToken[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
     app->searchMode = FS3ESEARCH_BLOCKED_SERVERS;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1398,11 +1482,18 @@ static void FS3EApp_ShowInteractedBy(ULONG kind, ULONG searchMode, const char *s
     if (!statusId || !statusId[0]) return;
     if (!app->accountApiBaseUrl) return;
 
-    searchStackPush();
+    FS3EApp_HistoryPush();
 
+    /* statusId may point into the history entry being restored (see
+     * FS3EApp_HistoryBack), so copy before freeing the old one. */
+    {
+        char *copy = NetStrDup(statusId);
+        if (app->searchInteractedStatusId) FreeVec(app->searchInteractedStatusId);
+        app->searchInteractedStatusId = copy;
+    }
     app->searchMode = searchMode;
 
-    fs3e_setViewMode(VIEWMODE_Search);
+    fs3e_setViewModeEx(VIEWMODE_Search, FALSE);
 
     if (app->tootTimeline)
         SetAttrs(app->tootTimeline, TTIMELINE_ClearPosts, TRUE, TAG_DONE);
@@ -1497,8 +1588,10 @@ void FS3EApp_ConnectAnonymously(void)
     FS3ELoginView_Close(&app->loginView);
 
     /* Home would just show "No account." forever under an anonymous
-     * token -- Local is the channel that actually works with one. */
-    fs3e_setViewMode(VIEWMODE_Local);
+     * token -- Local is the channel that actually works with one. No
+     * history push: the page being left belonged to the previous account
+     * (its history was just cleared by FS3EApp_ResetPerAccountState). */
+    fs3e_setViewModeEx(VIEWMODE_Local, FALSE);
 }
 
 /* GID_LOGIN_SUBMIT_CODE_BUTTON -- exchange the pasted OOB code for an access
@@ -1533,18 +1626,59 @@ void FS3EApp_LoginSubmitCode(void)
  * post->viewModeBits (neither is a property of the status itself) -- and,
  * for a REFRESH reply, for overriding post->postId afterward (see
  * FS3ENetTimelineReply.fs3et_RefreshPostId's doc comment in fs3enet.h). */
+/* ---- Custom emoji substitution for mapped posts -------------------------
+ *
+ * Every user-written text shown in the timeline (toot body, display names
+ * of the author / booster / quoted author / notification actor, profile
+ * bio) gets its ":shortcode:" replaced by private codepoints (see
+ * fs3ecustomemoji.h), each with the emoji table of the JSON object it came
+ * from -- shortcodes are per server, and a booster or a quoted author may
+ * be on another server than the toot.
+ *
+ * TootTimeline copies every string of a TTLPostSetup / TTLProfileHeaderSetup
+ * when it's applied, which every caller does before mapping the next one:
+ * so the substituted copies only live until the next emojiScratchReset(),
+ * called at the start of each mapping. */
+#define FS3E_EMOJI_SCRATCH_MAX 8
+static char *s_emojiScratch[FS3E_EMOJI_SCRATCH_MAX];
+
+static void emojiScratchReset(void)
+{
+    int i;
+    for (i = 0; i < FS3E_EMOJI_SCRATCH_MAX; i++) {
+        if (s_emojiScratch[i]) { FreeVec(s_emojiScratch[i]); s_emojiScratch[i] = NULL; }
+    }
+}
+
+/* text with its custom emojis from table (packed "shortcode\0url\0...")
+ * substituted, or text itself if there's nothing to substitute (or no free
+ * scratch slot). Valid until the next emojiScratchReset(). */
+static const char *emojiSub(const char *text, const char *table)
+{
+    int   i;
+    char *r;
+
+    if (!text || !text[0] || !table || !table[0]) return text;
+    for (i = 0; i < FS3E_EMOJI_SCRATCH_MAX && s_emojiScratch[i]; i++) ;
+    if (i >= FS3E_EMOJI_SCRATCH_MAX) return text;
+
+    r = FS3ECustomEmoji_Substitute(text, table);
+    if (!r) return text;
+    s_emojiScratch[i] = r;
+    return r;
+}
+
+/* See fs3erequests.h. */
+void FS3EApp_FreeEmojiScratch(void)
+{
+    emojiScratchReset();
+}
+
 static void FS3EApp_MapStatusToPostSetup(TTLPostSetup *post, const FS3ENetStatus *st)
 {
-    /* Custom emoji versions of the body and display name (private
-     * codepoints, see fs3ecustomemoji.h). TootTimeline copies every string
-     * of a TTLPostSetup when it's applied, which each caller does before
-     * mapping the next status: so they only have to live until the next
-     * call here, which frees them. */
-    static char *emojiBody = NULL, *emojiName = NULL;
     ULONG mi;
 
-    if (emojiBody) { FreeVec(emojiBody); emojiBody = NULL; }
-    if (emojiName) { FreeVec(emojiName); emojiName = NULL; }
+    emojiScratchReset();
 
     post->username = st->fmas_DisplayName[0] ? st->fmas_DisplayName : st->fmas_Acct;
     post->acct     = st->fmas_Acct;
@@ -1553,17 +1687,11 @@ static void FS3EApp_MapStatusToPostSetup(TTLPostSetup *post, const FS3ENetStatus
      * Modify/Delete on it. See TTLPostSetup.isOwn. */
     post->isOwn       = (st->fmas_Acct && app->accountAcct &&
                           !strcmp(st->fmas_Acct, app->accountAcct));
-    post->body        = st->fmas_Content;
-    if (st->fmas_Emojis && st->fmas_Emojis[0]) {
-        emojiBody = FS3ECustomEmoji_Substitute(st->fmas_Content, st->fmas_Emojis);
-        if (emojiBody) post->body = emojiBody;
-        if (st->fmas_DisplayName[0]) {
-            emojiName = FS3ECustomEmoji_Substitute(st->fmas_DisplayName, st->fmas_Emojis);
-            if (emojiName) post->username = emojiName;
-        }
-    }
+    post->body        = emojiSub(st->fmas_Content, st->fmas_Emojis);
+    if (st->fmas_DisplayName[0])
+        post->username = emojiSub(st->fmas_DisplayName, st->fmas_Emojis);
     post->timestamp   = st->fmas_CreatedAt;
-    post->boostBy     = st->fmas_BoostBy;
+    post->boostBy     = emojiSub(st->fmas_BoostBy, st->fmas_BoostByEmojis);
     post->boostByAcct = st->fmas_BoostByAcct;
     post->avatarURL   = st->fmas_AvatarURL;
     post->postId      = st->fmas_Id;
@@ -1598,10 +1726,10 @@ static void FS3EApp_MapStatusToPostSetup(TTLPostSetup *post, const FS3ENetStatus
 
     post->hasQuote        = st->fmas_HasQuote;
     post->quoteId         = st->fmas_QuoteId;
-    post->quoteAuthorName = st->fmas_QuoteAuthorName;
+    post->quoteAuthorName = emojiSub(st->fmas_QuoteAuthorName, st->fmas_QuoteEmojis);
     post->quoteAuthorAcct = st->fmas_QuoteAuthorAcct;
     post->quoteAvatarURL  = st->fmas_QuoteAvatarURL;
-    post->quoteBody       = st->fmas_QuoteContent;
+    post->quoteBody       = emojiSub(st->fmas_QuoteContent, st->fmas_QuoteEmojis);
     post->quoteTimestamp  = st->fmas_QuoteCreatedAt;
 
     for (mi = 0; mi < st->fmas_MediaCount && mi < TTL_POST_MAX_MEDIA; mi++) {
@@ -2052,6 +2180,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 if (app->customEmojis) FS3EEmojiCat_Free(app->customEmojis);
                 app->customEmojis = cat;
                 msg->fs3em_Data = NULL;  /* ownership taken */
+                /* emoji box open: new categories (nothing there
+                 * points into the old block, already freed) */
+                FS3EEmojiBoxWindow_CatalogChanged(&app->emojiBoxWindow);
             }
         }
         break;
@@ -2109,10 +2240,8 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
 
             SetAttrs(app->tootTimeline, TTIMELINE_ShowInstanceInfo, (ULONG)&setup, TAG_DONE);
 
-            /* Back-restore scroll position -- see FS3EApp_SearchGoBack;
-             * same best-effort "apply as soon as the header exists" timing
-             * FS3ENETQ_ACCOUNT_LOOKUP's own Search branch already uses. */
-            searchApplyPendingScroll();
+            /* Back-restore scroll position -- see FS3EApp_HistoryBack. */
+            historyApplyPendingScroll(VIEWMODE_Search, TRUE);
 
             /* Resolve the actual Block/Unblock button state, same "fire the
              * relationship-style check right after the header goes up"
@@ -2321,15 +2450,15 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
              * happened to be after AddHead's "scrollY stays fixed"
              * behavior -- only for the very first page, pagination must
              * never move the user's scroll position. */
-            if (reply->fs3et_PageDirection == FS3ENETPAGE_INITIAL) {
+            if (reply->fs3et_PageDirection == FS3ENETPAGE_INITIAL)
                 SetAttrs(app->tootTimeline, TTIMELINE_ScrollToNewest, TRUE, TAG_DONE);
-                /* Back-restore scroll position -- see FS3EApp_SearchGoBack.
-                 * Guarded to Search only so a concurrent INITIAL fetch on
-                 * another channel (e.g. Home) can never consume a pending
-                 * value meant for Search. */
-                if (reply->fs3et_ViewModeBit == VIEWMODE_Search)
-                    searchApplyPendingScroll();
-            }
+
+            /* Back-restore scroll position -- see FS3EApp_HistoryBack.
+             * Any page direction: a discussion's replies and a profile's
+             * toots arrive as OLDER pages. Only for the channel the
+             * restore is pending on, so a concurrent fetch on another
+             * channel can't consume it. */
+            historyApplyPendingScroll(reply->fs3et_ViewModeBit, TRUE);
 
             FS3EApp_RefreshTimeline();
         } else if (msg->fs3em_Result != FS3ENETR_OK) {
@@ -2414,6 +2543,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 FS3ENetNotification *n = &notifs[idx];
                 TTLPostSetup post;
                 memset(&post, 0, sizeof(post));
+                emojiScratchReset(); /* see emojiSub */
 
                 switch (n->fen_Type) {
                     case FS3ENOTIF_MENTION:        post.notifType = TTL_NOTIF_MENTION;        break;
@@ -2437,16 +2567,20 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 post.postId = n->fen_Id;
 
                 if (!n->fen_HasStatus) {
-                    post.username  = n->fen_ActorDisplayName[0] ? n->fen_ActorDisplayName : n->fen_ActorAcct;
+                    post.username  = n->fen_ActorDisplayName[0]
+                                   ? emojiSub(n->fen_ActorDisplayName, n->fen_ActorEmojis)
+                                   : n->fen_ActorAcct;
                     post.acct      = n->fen_ActorAcct;
                     post.avatarURL = n->fen_ActorAvatarURL;
                 } else {
                     FS3ENetStatus *st = &n->fen_Status;
-                    post.username = st->fmas_DisplayName[0] ? st->fmas_DisplayName : st->fmas_Acct;
+                    post.username = st->fmas_DisplayName[0]
+                                  ? emojiSub(st->fmas_DisplayName, st->fmas_Emojis)
+                                  : st->fmas_Acct;
                     post.acct      = st->fmas_Acct;
                     post.isOwn     = (st->fmas_Acct && app->accountAcct &&
                                        !strcmp(st->fmas_Acct, app->accountAcct));
-                    post.body      = st->fmas_Content;
+                    post.body      = emojiSub(st->fmas_Content, st->fmas_Emojis);
                     post.timestamp = st->fmas_CreatedAt;
                     post.avatarURL = st->fmas_AvatarURL;
                     post.repliesCount    = st->fmas_RepliesCount;
@@ -2460,12 +2594,12 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                     post.targetId        = st->fmas_TargetId;
                     post.hasQuote        = st->fmas_HasQuote;
                     post.quoteId         = st->fmas_QuoteId;
-                    post.quoteAuthorName = st->fmas_QuoteAuthorName;
+                    post.quoteAuthorName = emojiSub(st->fmas_QuoteAuthorName, st->fmas_QuoteEmojis);
                     post.quoteAuthorAcct = st->fmas_QuoteAuthorAcct;
                     post.quoteAvatarURL  = st->fmas_QuoteAvatarURL;
-                    post.quoteBody       = st->fmas_QuoteContent;
+                    post.quoteBody       = emojiSub(st->fmas_QuoteContent, st->fmas_QuoteEmojis);
                     post.quoteTimestamp  = st->fmas_QuoteCreatedAt;
-                    post.notifActorName  = n->fen_ActorDisplayName;
+                    post.notifActorName  = emojiSub(n->fen_ActorDisplayName, n->fen_ActorEmojis);
                     post.notifActorAcct  = n->fen_ActorAcct;
                     post.notifStatusId   = st->fmas_Id;
                     {
@@ -2794,9 +2928,11 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 ULONG idx = reply->fs3eal_Count - 1 - i;
                 TTLPostSetup post;
                 memset(&post, 0, sizeof(post));
+                emojiScratchReset(); /* see emojiSub */
                 post.isAccountRow = TRUE;
                 post.username = accounts[idx].fma_DisplayName[0]
-                              ? accounts[idx].fma_DisplayName : accounts[idx].fma_Acct;
+                              ? emojiSub(accounts[idx].fma_DisplayName, accounts[idx].fma_Emojis)
+                              : accounts[idx].fma_Acct;
                 post.acct     = accounts[idx].fma_Acct;
                 post.postId   = accounts[idx].fma_Id;
                 post.viewModeBits = bit;
@@ -2848,7 +2984,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
             }
 
             SetAttrs(app->tootTimeline, TTIMELINE_ScrollToNewest, TRUE, TAG_DONE);
-            searchApplyPendingScroll();
+            historyApplyPendingScroll(VIEWMODE_Search, TRUE);
 
             /* Batch-fetch following/followed-by state for every row just
              * added, so TTLAccountRow_Class can show a "Follows you"
@@ -2941,7 +3077,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
             }
 
             SetAttrs(app->tootTimeline, TTIMELINE_ScrollToNewest, TRUE, TAG_DONE);
-            searchApplyPendingScroll();
+            historyApplyPendingScroll(VIEWMODE_Search, TRUE);
 
             FS3EApp_RefreshTimeline();
         } else if (msg->fs3em_Result != FS3ENETR_OK) {
@@ -2967,8 +3103,12 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                            strcmp(reply->fs3enf_Subdir, FS3E_CACHE_SUBDIR_THUMBNAILS) == 0;
             BOOL isCard  = reply && reply->fs3enf_Subdir &&
                            strcmp(reply->fs3enf_Subdir, FS3E_CACHE_SUBDIR_CARDIMAGES) == 0;
+            /* Full-size user icon for the media viewer: no thumbnail to
+             * make, and the viewer owns (and deletes) the RAM:T file --
+             * the thumbnail process must not get it too. */
             BOOL isAudio = reply && reply->fs3enf_Subdir &&
-                           strcmp(reply->fs3enf_Subdir, FS3E_CACHE_SUBDIR_AUDIO) == 0;
+                           (strcmp(reply->fs3enf_Subdir, FS3E_CACHE_SUBDIR_AUDIO) == 0 ||
+                            strcmp(reply->fs3enf_Subdir, FS3E_CACHE_SUBDIR_AVATARFULL) == 0);
             /* fs3enf_ExactLocalPath downloads (fs3emanageurl.c's archive
              * download, via FS3ENetFetchImageReq_AllocDownload) always come
              * back with an empty fs3enf_CachePath -- see FS3ENet_
@@ -3217,6 +3357,11 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
             const char *newBio = (reply && reply->fs3eub_Note) ? reply->fs3eub_Note : "";
             TTLProfileBioUpdate upd;
 
+            /* custom :shortcode: emojis, same as the header's first bio
+             * (see emojiSub); copied by TTIMELINE_UpdateProfileBio */
+            emojiScratchReset();
+            if (reply) newBio = emojiSub(newBio, reply->fs3eub_Emojis);
+
             upd.accountId = app->accountId;
             upd.bio       = newBio;
 
@@ -3237,6 +3382,11 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
         break;
 
     case FS3ENETQ_UPLOAD_MEDIA:
+        /* Cancelled meanwhile -- the connection changed to another
+         * account/server (see FS3EApp_FlushComposeState in fs3eaccounts.c):
+         * this upload belongs to the old server, never submit or chain it. */
+        if (!app->tootUploadPending) break;
+
         if (msg->fs3em_Result == FS3ENETR_OK) {
             FS3ENetUploadMediaReply *reply = (FS3ENetUploadMediaReply *)msg->fs3em_Data;
             const char *mediaId = (reply && reply->fs3eum_MediaId) ? reply->fs3eum_MediaId : NULL;
@@ -3511,10 +3661,13 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                     memset(&setup, 0, sizeof(setup));
                     setup.channel        = VIEWMODE_User;
                     setup.accountId      = acc->fma_Id;
-                    setup.username       = acc->fma_DisplayName[0] ? acc->fma_DisplayName : acc->fma_Acct;
+                    emojiScratchReset(); /* see emojiSub */
+                    setup.username       = acc->fma_DisplayName[0]
+                                         ? emojiSub(acc->fma_DisplayName, acc->fma_Emojis)
+                                         : acc->fma_Acct;
                     setup.acct           = acc->fma_Acct;
                     setup.avatarURL      = acc->fma_AvatarURL;
-                    setup.bio            = acc->fma_Note;
+                    setup.bio            = emojiSub(acc->fma_Note, acc->fma_Emojis);
                     setup.followersCount = acc->fma_FollowersCount;
                     setup.followingCount = acc->fma_FollowingCount;
                     setup.following      = FALSE;
@@ -3567,10 +3720,13 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 memset(&setup, 0, sizeof(setup));
                 setup.channel        = TTL_SEARCH_CHANNEL;
                 setup.accountId      = acc->fma_Id;
-                setup.username       = acc->fma_DisplayName[0] ? acc->fma_DisplayName : acc->fma_Acct;
+                emojiScratchReset(); /* see emojiSub */
+                setup.username       = acc->fma_DisplayName[0]
+                                     ? emojiSub(acc->fma_DisplayName, acc->fma_Emojis)
+                                     : acc->fma_Acct;
                 setup.acct           = acc->fma_Acct;
                 setup.avatarURL      = acc->fma_AvatarURL;
-                setup.bio            = acc->fma_Note;
+                setup.bio            = emojiSub(acc->fma_Note, acc->fma_Emojis);
                 setup.followersCount = acc->fma_FollowersCount;
                 setup.followingCount = acc->fma_FollowingCount;
                 setup.following      = FALSE; /* unknown until the FS3ENETQ_RELATIONSHIP reply */
@@ -3579,14 +3735,11 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 setup.isSelf         = isSelf;
 
                 SetAttrs(app->tootTimeline, TTIMELINE_ShowProfile, (ULONG)&setup, TAG_DONE);
-                /* Back-restore scroll position -- see FS3EApp_SearchGoBack.
-                 * Best-effort: applied as soon as the header exists, not
-                 * once the profile's own (separately fetched, OLDER-page)
-                 * first toot page has also landed -- that request never
-                 * touches scroll position anyway (see the "pagination must
-                 * never move scroll" comment in the FS3ENETQ_TIMELINE
-                 * handler), so there's nothing to wait for. */
-                searchApplyPendingScroll();
+                /* Back-restore scroll position -- see FS3EApp_HistoryBack.
+                 * Not consumed here: the profile's toots (requested just
+                 * below) land in a later FS3ENETQ_TIMELINE reply, which
+                 * re-applies it once the content is actually tall enough. */
+                historyApplyPendingScroll(VIEWMODE_Search, FALSE);
 
                 /* Avatar fetch -- same cache/pipeline as a toot's own
                  * avatar, mirrors FS3EApp_SetAccount's own-avatar fetch

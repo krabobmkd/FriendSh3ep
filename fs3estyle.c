@@ -925,11 +925,13 @@ BOOL FS3EStyle_LoadThemeImages(FS3EStyle *st, struct Screen *scr)
         }
     }
 
-    /* btdeck.iff: NetworkLed/ScrollUp/PlayMode row-2 title bar buttons --
-     * same "2 columns (unselected | selected) x N rows" sheet convention
-     * as tbbuttons.iff above, just FS3ESTYLE_BTDECK_COUNT rows instead of
-     * FS3ESTYLE_TBBUTTON_COUNT, and no built-in-glyph fallback tier (see
-     * FS3EStyle_SyncTitleBarDeckButtons). Same "don't build images over an
+    /* btdeck.iff: PlayMode/ScrollUp/NetworkLed/Back row-2 title bar
+     * buttons -- same "2 columns (unselected | selected) x N rows" sheet
+     * convention as tbbuttons.iff above, one row per FS3ESTYLE_BTDECK_*
+     * slot. "titlebar.btdeck.rows" (default FS3ESTYLE_BTDECK_COUNT) lets an
+     * older 3-row sheet (no Back row) slice correctly; slots past the
+     * sheet's rows stay NULL and fall back to the built-in glyphs in
+     * FS3EStyle_SyncTitleBarDeckButtons. Same "don't build images over an
      * unloaded bitmap" reasoning as tbImages[] above. */
     snprintf(path, sizeof(path), "%s/%s", st->themePath,
              StyleFile_GetString(&sf, "titlebar.btdeck", "btdeck.iff"));
@@ -938,16 +940,20 @@ BOOL FS3EStyle_LoadThemeImages(FS3EStyle *st, struct Screen *scr)
     BmImage_Load(&st->btDeck, scr);
 
     if (BmImage_IsLoaded(&st->btDeck)) {
+        LONG rows = StyleFile_GetInt(&sf, "titlebar.btdeck.rows", FS3ESTYLE_BTDECK_COUNT);
+        if (rows < 1) rows = 1;
+        if (rows > FS3ESTYLE_BTDECK_COUNT) rows = FS3ESTYLE_BTDECK_COUNT;
+
         bm = st->btDeck.bitmap;
 
         cellW = (WORD)(st->btDeck.width  / 2);
-        cellH = (WORD)(st->btDeck.height / FS3ESTYLE_BTDECK_COUNT);
+        cellH = (WORD)(st->btDeck.height / rows);
         if (cellW < 1) cellW = 1;
         if (cellH < 1) cellH = 1;
         st->tbDeckButtonWidth  = cellW;
         st->tbDeckButtonHeight = cellH;
 
-        for (i = 0; i < FS3ESTYLE_BTDECK_COUNT; i++) {
+        for (i = 0; i < rows; i++) {
             st->btDeckImages[i] = (struct Image *)NewObject(BITMAP_GetClass(), NULL,
                 BITMAP_BitMap,          (ULONG)bm,
                 BITMAP_Width,           cellW,
@@ -1102,125 +1108,64 @@ void FS3EStyle_CreateDefaultButtonImages(FS3EStyle *st, struct Screen *scr)
     FS3ETBDefaultBtn_CreateDeck(st, scr);
 }
 
-/* Always acts, whether or not st->tbImages[N] is currently loaded --
- * unlike an earlier version of this function, which only ever attached an
- * image and left a button's GA_Image/BUTTON_Transparent/BUTTON_BevelStyle
- * untouched when there wasn't one. That left a button holding GA_Image
- * pointing at whatever FS3EStyle_UnloadThemeImages() had just disposed
- * the moment "no theme" was selected (see FS3EApp_LoadTheme in
- * friendsh3ep.c) -- a live dangling pointer on an already-open gadget.
- * When tbImages[N] is NULL, this now falls back to tbDefaultImages[N]
- * instead of a literal NULL GA_Image -- button.gadget does not tolerate
- * going from a real image back to NULL on an already-live gadget (see
- * fs3etbdefaultbtn.h). Only when tbDefaultImages[N] itself hasn't been
- * built yet (FS3EStyle_CreateDefaultButtonImages not called yet, or
- * images/penmap.image unavailable) does this fall all the way back to a
- * plain BVS_BUTTON bevel with no image, matching how these buttons render
- * before any image is ever attached (see their creation in friendsh3ep.c:
- * no GA_Image, no GA_Text). */
-void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
-                                    Object *closeBtn, Object *iconifyBtn,
-                                    Object *altposBtn, Object *depthBtn)
+/* Shared by both title bar rows: theme image, else the built-in default.
+ * When neither exists GA_Image is left as it is -- never set to NULL:
+ * button.gadget does not tolerate going from a real image back to NULL on
+ * a live gadget (see fs3etbdefaultbtn.h). The buttons are created with no
+ * image (friendsh3ep.c), so "nothing at all yet" is just their initial
+ * plain-bevel state. defaultsOnly ignores the theme image -- see
+ * FS3EMain_DetachThemeImagesFromWidgets. */
+static void sync_image_button(Object *btn, struct Image *themeImg,
+                              struct Image *defaultImg, BOOL defaultsOnly)
 {
     struct Image *img;
 
-    if (!st) return;
+    if (!btn) return;
 
-    if (closeBtn) {
-        img = st->tbImages[0] ? st->tbImages[0] : st->tbDefaultImages[0];
-        SetGdAttrs(closeBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
+    img = defaultsOnly ? NULL : themeImg;
+    if (!img) img = defaultImg;
+    if (!img) return;
 
-    if (iconifyBtn) {
-        img = st->tbImages[1] ? st->tbImages[1] : st->tbDefaultImages[1];
-        SetGdAttrs(iconifyBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
-
-    if (altposBtn) {
-        img = st->tbImages[2] ? st->tbImages[2] : st->tbDefaultImages[2];
-        SetGdAttrs(altposBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
-
-    if (depthBtn) {
-        img = st->tbImages[3] ? st->tbImages[3] : st->tbDefaultImages[3];
-        SetGdAttrs(depthBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
+    SetGdAttrs(btn,
+        GA_Image,           (ULONG)img,
+        BUTTON_BevelStyle,  BVS_NONE,
+        BUTTON_Transparent, TRUE,
+        TAG_DONE);
 }
 
-/* Same "always act, never leave a dangling GA_Image" reasoning as
- * FS3EStyle_SyncTitleBarButtons above, and the same tbDefaultImages[]-style
- * fallback tier too: btDeckImages[N] unset falls back to
- * btDeckDefaultImages[N] (see FS3ESTYLE_BTDECK_* in fs3estyle.h and
- * fs3etbdefaultbtn.h for why a real fallback image is required here, not a
- * literal NULL GA_Image, once one of these buttons has ever held a real
- * theme image). Only when btDeckDefaultImages[N] itself hasn't been built
- * yet (FS3EStyle_CreateDefaultButtonImages not called yet, or PenMapBase
- * unavailable) does this fall all the way back to a plain BVS_BUTTON bevel
- * with no image, matching how these buttons render before any image is
- * ever attached (see their creation in friendsh3ep.c: no GA_Image). */
+/* See fs3estyle.h. Always (re)points every button, so after a theme
+ * unload/reload no button keeps a disposed image. */
+void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
+                                    Object *closeBtn, Object *iconifyBtn,
+                                    Object *altposBtn, Object *depthBtn,
+                                    BOOL defaultsOnly)
+{
+    if (!st) return;
+
+    sync_image_button(closeBtn,   st->tbImages[0], st->tbDefaultImages[0], defaultsOnly);
+    sync_image_button(iconifyBtn, st->tbImages[1], st->tbDefaultImages[1], defaultsOnly);
+    sync_image_button(altposBtn,  st->tbImages[2], st->tbDefaultImages[2], defaultsOnly);
+    sync_image_button(depthBtn,   st->tbImages[3], st->tbDefaultImages[3], defaultsOnly);
+}
+
+/* See fs3estyle.h -- same rule, one btdeck.iff row per button. */
 void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *networkLedBtn,
                                         Object *scrollUpBtn,
                                         Object *playModeBtn,
-                                        Object *backBtn)
+                                        Object *backBtn,
+                                        BOOL defaultsOnly)
 {
-    struct Image *img;
-
     if (!st) return;
 
-    if (networkLedBtn) {
-        img = st->btDeckImages[FS3ESTYLE_BTDECK_NETWORKLED]
-            ? st->btDeckImages[FS3ESTYLE_BTDECK_NETWORKLED]
-            : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_NETWORKLED];
-        SetGdAttrs(networkLedBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
-
-    if (scrollUpBtn) {
-        img = st->btDeckImages[FS3ESTYLE_BTDECK_SCROLLUP]
-            ? st->btDeckImages[FS3ESTYLE_BTDECK_SCROLLUP]
-            : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_SCROLLUP];
-        SetGdAttrs(scrollUpBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
-
-    if (playModeBtn) {
-        img = st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
-            ? st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
-            : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE];
-        SetGdAttrs(playModeBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
-
-    /* TEMPORARY: no back image in btdeck.iff yet -- borrow the play-mode
-     * cell (normal/selected states) until the skin format gets one. */
-    if (backBtn) {
-        img = st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
-            ? st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE]
-            : st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE];
-        SetGdAttrs(backBtn,
-            GA_Image, (ULONG)img,
-            BUTTON_BevelStyle, (ULONG)(img ? BVS_NONE : BVS_BUTTON),
-            BUTTON_Transparent, (ULONG)(img ? TRUE : FALSE), TAG_DONE);
-    }
+    sync_image_button(networkLedBtn, st->btDeckImages[FS3ESTYLE_BTDECK_NETWORKLED],
+                      st->btDeckDefaultImages[FS3ESTYLE_BTDECK_NETWORKLED], defaultsOnly);
+    sync_image_button(scrollUpBtn, st->btDeckImages[FS3ESTYLE_BTDECK_SCROLLUP],
+                      st->btDeckDefaultImages[FS3ESTYLE_BTDECK_SCROLLUP], defaultsOnly);
+    sync_image_button(playModeBtn, st->btDeckImages[FS3ESTYLE_BTDECK_PLAYMODE],
+                      st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE], defaultsOnly);
+    sync_image_button(backBtn, st->btDeckImages[FS3ESTYLE_BTDECK_BACK],
+                      st->btDeckDefaultImages[FS3ESTYLE_BTDECK_BACK], defaultsOnly);
 }
 
 /* Push UBTP9_Patch9 onto accountBtn (FS3ESTYLE_PATCH9_BT1) and newtootBtn
