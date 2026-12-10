@@ -11,8 +11,9 @@
  * ScalePixelArrayBilinear() is a drop-in analog of cybergraphics.library's
  * own ScalePixelArray(), with two differences:
  *
- *   - srcRect is always tightly-packed 3-bytes-per-pixel RGB (R,G,B); there
- *     is no SrcFormat parameter, ARGB/4-byte sources are not supported.
+ *   - the source is always an RgbImage (tightly-packed 3-bytes-per-pixel
+ *     RGB, R,G,B); there is no SrcFormat parameter, ARGB/4-byte sources
+ *     are not supported.
  *
  *   - every destination pixel is a true bilinear interpolation of the 4
  *     nearest source pixels (2x2 box), not nearest-neighbor -- and unlike
@@ -47,21 +48,27 @@
 
 #include <exec/types.h>
 #include <graphics/rastport.h>
+#include "rgbimage.h"
 
 /*
- * srcRect  - tightly-packed RGB24 source pixels (3 bytes/pixel), top-down.
- * srcW/srcH- source dimensions in pixels.
- * srcMod   - bytes per source row (>= srcW*3; lets callers pass a sub-
- *            rectangle of a larger buffer without copying).
+ * img      - source image: img->pixels is tightly-packed RGB24 (3 bytes/
+ *            pixel, rows of img->width*3 bytes), top-down. Declared const
+ *            because the pixels are never modified, but img's private
+ *            scale-map cache (scaleMaps & co, see rgbimage.h) is updated:
+ *            the per-axis {p0,p1,w0,w1} tables are kept across calls and
+ *            only rebuilt when the source or destination size differs from
+ *            the cached one. img must therefore not live in read-only
+ *            memory. If the cache is in use by another task, or can't be
+ *            (re)allocated, a temporary map is used for that call instead.
  * rp       - destination RastPort; rp->BitMap must be CyberGraphX-lockable.
  * destX/destY/destW/destH - destination rectangle, RastPort-relative
  *            (same coordinate convention as ScalePixelArray()/WritePixelArray()).
  *
- * Returns TRUE on success, FALSE if srcRect/rp is NULL, srcW/srcH/destW/
- * destH is 0, rp has no BitMap, LockBitMapTags() fails, or the locked
- * BitMap's pixel format is PIXFMT_LUT8.
+ * Returns TRUE on success, FALSE if img/img->pixels/rp is NULL, a source or
+ * destination dimension is 0, rp has no BitMap, map allocation fails,
+ * LockBitMapTags() fails, or the locked BitMap's pixel format is PIXFMT_LUT8.
  */
-BOOL ScalePixelArrayBilinear(CONST APTR srcRect, UWORD srcW, UWORD srcH, UWORD srcMod,
+BOOL ScalePixelArrayBilinear(const RgbImage *img,
                               struct RastPort *rp,
                               WORD destX, WORD destY, UWORD destW, UWORD destH);
 

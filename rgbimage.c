@@ -25,6 +25,8 @@
 #include <graphics/gfx.h>
 #include <cybergraphics/cybergraphics.h>
 
+#include <string.h>
+
 #define RGBIMAGE_BMP_HEADER_SIZE 54  /* BITMAPFILEHEADER(14) + BITMAPINFOHEADER(40) */
 
 static ULONG rgbimage_get_u32le(const UBYTE *p)
@@ -41,9 +43,8 @@ void RgbImage_Free(RgbImage *img)
 {
     if (!img) return;
     if (img->pixels) FreeVec(img->pixels);
-    img->pixels = NULL;
-    img->width  = 0;
-    img->height = 0;
+    if (img->scaleMaps) FreeVec(img->scaleMaps);
+    memset(img, 0, sizeof(*img));
 }
 
 BOOL RgbImage_IsLoaded(const RgbImage *img)
@@ -174,9 +175,7 @@ void RgbImage_DrawScaled(const RgbImage *img, struct RastPort *rp,
 
     if (depth > 8) {
         if (app->settings.rgbDrawFunction == FS3E_RGBDRAW_INTERNAL_BILINEAR) {
-            ScalePixelArrayBilinear((APTR)img->pixels, img->width, img->height,
-                                     (UWORD)(img->width * 3), rp,
-                                     destX, destY, destW, destH);
+            ScalePixelArrayBilinear(img, rp, destX, destY, destW, destH);
         } else {
             ScalePixelArray((APTR)img->pixels, img->width, img->height,
                              (UWORD)(img->width * 3), rp,

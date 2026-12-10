@@ -132,6 +132,7 @@
 #include "UniButtonP9/unibuttonp9.h"
 #include "UniButtonBGBM/unibuttonbgbm.h"
 #include "TitleBarLayout/fs3etitlebar.h"
+#include "TitleBarLayout/fs3etbusericon.h"
 #include "NavBarLayout/fs3enavbar.h"
 #include "TootTimeline/fs3etoottimeline.h"
 
@@ -1468,6 +1469,7 @@ int main(int argc, char **argv)
     if (!UniButtonP9_Init())    cleanexit("Can't init UniButtonP9 class");
     if (!UniButtonBGBM_Init())  cleanexit("Can't init UniButtonBGBM class");
     if (!TitleBarLayout_Init()) cleanexit("Can't init TitleBarLayout class");
+    if (!TBUserIcon_Init())     cleanexit("Can't init TBUserIcon class");
     if (!NavBarLayout_Init())   cleanexit("Can't init NavBarLayout class");
     if (!TootTimeline_Init())   cleanexit("Can't init TootTimeline class");
 
@@ -1666,6 +1668,21 @@ int main(int argc, char **argv)
         !app->titlebar_playModeBtn || !app->titlebar_backBtn)
         cleanexit("Can't create title bar deck gadgets");
 
+    /* Row-2 user icon: private button drawing the RgbImage avatar (see
+     * fs3etbusericon.h). accountAcct may already be non-NULL here
+     * (FS3EApp_LoadAccount() ran earlier in main() and calls
+     * FS3EApp_SetAccount(), which also SetAttrs's TBUI_AccountAcct -- but
+     * this gadget didn't exist yet then). Momentary, fires on release via
+     * WMHI_GADGETUP -> GID_TITLEBAR_USERICON. */
+    app->titlebar_userIconBtn = (Object *)NewObject(TBUserIconClass, NULL,
+        GA_ID,             GID_TITLEBAR_USERICON,
+        GA_RelVerify,      TRUE,
+        TBUI_Style,        (ULONG)&app->style,
+        TBUI_AvatarImages, (ULONG)app->avatarImages,
+        TBUI_AccountAcct,  (ULONG)app->accountAcct,
+        TAG_DONE);
+    if (!app->titlebar_userIconBtn) cleanexit("Can't create title bar user icon");
+
     /* titlebar_postsLabel and titlebar_newPostsLabel disabled */
     /*
     app->titlebar_postsLabel    = makeLabel("Posts:0", dpiH);
@@ -1688,13 +1705,6 @@ int main(int argc, char **argv)
         LAYOUT_BackFill,    (ULONG)&app->style.tbBgHook,
         TBLAYOUT_DpiHeight, (ULONG)dpiH,
         TBLAYOUT_Style,     (ULONG)&app->style,
-        /* Row-2 user icon -- drawn directly by TitleBarLayout_OnRender(),
-         * not a child gadget (see fs3etitlebar.c). accountAcct may
-         * already be non-NULL here (FS3EApp_LoadAccount() ran earlier in
-         * main() and calls FS3EApp_SetAccount(), which also SetAttrs's
-         * this same tag -- but titleBarLayout didn't exist yet then). */
-        TBLAYOUT_AvatarImages, (ULONG)app->avatarImages,
-        TBLAYOUT_AccountAcct,  (ULONG)app->accountAcct,
         /* children in required order (see fs3etitlebar.h) */
         LAYOUT_AddChild, (ULONG)app->titlebar_closeBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_iconifyBtn,
@@ -1708,6 +1718,7 @@ int main(int argc, char **argv)
         LAYOUT_AddChild, (ULONG)app->titlebar_backBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_accountBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_newtootBtn,
+        LAYOUT_AddChild, (ULONG)app->titlebar_userIconBtn,
         /* titlebar_postsLabel and titlebar_newPostsLabel disabled */
         TAG_END);
     if (!app->titleBarLayout) cleanexit("Can't create title bar layout");
@@ -2496,6 +2507,14 @@ int main(int argc, char **argv)
                             ptag = FindTagItem(GA_Selected, msg);
                             if (ptag && ptag->ti_Data == 0)
                                 Action_TimelineTop(app);
+                            break;
+
+                        case GID_TITLEBAR_USERICON:
+                            /* Momentary, fire on release: user view,
+                             * same as F1 / the menu's FS3EACTION_VIEW_USER. */
+                            ptag = FindTagItem(GA_Selected, msg);
+                            if (ptag && ptag->ti_Data == 0)
+                                Action_ViewUser(app);
                             break;
 
                         case GID_TITLEBAR_BACK:
@@ -3914,6 +3933,7 @@ void exitclose(void)
         TootTimeline_Exit();
         NavBarLayout_Exit();
         TitleBarLayout_Exit();
+        TBUserIcon_Exit();
         UniButtonP9_Exit();
         UniButtonBGBM_Exit();
         /* Release shared DCs after all gadgets using them are disposed. */

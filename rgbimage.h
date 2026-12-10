@@ -28,6 +28,22 @@ typedef struct RgbImage {
                      * packed rows (no padding); NULL if not loaded */
     UWORD  width;
     UWORD  height;
+
+    /* Private bilinear-scale cache, owned by scalepixelarraybilinear.c
+     * (only used for FS3E_RGBDRAW_INTERNAL_BILINEAR on truecolor
+     * RastPorts): one AllocVec'd block holding the x then y axis maps
+     * for the last (scaleSrcW x scaleSrcH) -> (scaleDstW x scaleDstH)
+     * draw, rebuilt only when a draw asks for another size (e.g. font/DPI
+     * change). scaleMapsCap is the block's capacity in map entries, so a
+     * smaller size reuses it without reallocating. scaleMapsBusy guards
+     * against two tasks (app task vs Intuition-context GM_RENDER) using
+     * the same image's cache at once -- the loser falls back to a
+     * temporary map. All zero when unused; freed by RgbImage_Free(). */
+    APTR   scaleMaps;
+    ULONG  scaleMapsCap;
+    UWORD  scaleSrcW, scaleSrcH;
+    UWORD  scaleDstW, scaleDstH;
+    UBYTE  scaleMapsBusy;
 } RgbImage;
 
 /*
@@ -67,7 +83,7 @@ BOOL RgbImage_LoadViaDatatype(RgbImage *img, const char *path);
  */
 void RgbImage_AdoptBuffer(RgbImage *img, UBYTE *pixels, UWORD width, UWORD height);
 
-/* Frees img->pixels (if any) and zeroes the struct. */
+/* Frees img->pixels and the bilinear-scale cache (if any) and zeroes the struct. */
 void RgbImage_Free(RgbImage *img);
 
 /* TRUE once RgbImage_LoadBmp() has succeeded and not been Free()'d since. */

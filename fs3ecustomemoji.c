@@ -94,11 +94,8 @@ static BOOL CE_Fetch(const CEEntry *e)
     /* key = the URL itself, echoed back in the reply */
     req = FS3ENetFetchImageReq_Alloc(e->url, e->url, FS3E_CACHE_SUBDIR_EMOJIS, TRUE, FALSE);
     if (!req) return FALSE;
-    if (!FS3EApp_NetSend(FS3ENETQ_FETCH_IMAGE, req, size)) {
-        FreeVec(req);
-        return FALSE;
-    }
-    return TRUE;
+    /* On failure FS3EApp_NetSend() has already freed req. */
+    return FS3EApp_NetSend(FS3ENETQ_FETCH_IMAGE, req, size);
 }
 
 static CEEntry *CE_FindByUrl(const char *url, ULONG hash)

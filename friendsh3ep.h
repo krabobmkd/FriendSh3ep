@@ -202,9 +202,12 @@ struct App {
     Object *titlebar_iconifyBtn;     /* GID_TITLEBAR_ICONIFY */
     Object *titlebar_altposBtn;      /* GID_TITLEBAR_ALTPOS  */
     Object *titlebar_depthBtn;       /* GID_TITLEBAR_DEPTH   */
-    /* Row-2 user icon is drawn directly by TitleBarLayout_OnRender() from
-     * TBLAYOUT_AvatarImages/TBLAYOUT_AccountAcct -- no gadget/image object
-     * of its own anymore (see fs3etitlebar.c's file header comment). */
+    /* Row-2 user icon (GID_TITLEBAR_USERICON): private TBUserIconClass
+     * button (TitleBarLayout/fs3etbusericon.h), child 10 of titleBarLayout.
+     * Draws app->accountAcct's avatar from app->avatarImages (plain colour
+     * when not connected); set TBUI_AccountAcct on it when the account
+     * changes, then refresh titleBarLayout. Click = user view (F1). */
+    Object *titlebar_userIconBtn;      /* GID_TITLEBAR_USERICON */
 //olde    Object *titlebar_settingsBtn;       /*  */
     Object *titlebar_accountBtn;       /*  */
     Object *titlebar_newtootBtn;       /*  */

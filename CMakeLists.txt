@@ -95,6 +95,7 @@ set(FRIENDSH3EP_SOURCES
     UniButtonBGBM/unibuttonbgbm_input.c
     UniButtonBGBM/offscreenbm.c
     TitleBarLayout/fs3etitlebar.c
+    TitleBarLayout/fs3etbusericon.c
     NavBarLayout/fs3enavbar.c
     TootTimeline/fs3etoottimeline.c
     TootTimeline/fs3etoottimeline_attribs.c
@@ -144,6 +145,7 @@ set(FRIENDSH3EP_HEADERS
     UniButtonP9/unibuttonp9.h
     UniButtonBGBM/unibuttonbgbm.h
     TitleBarLayout/fs3etitlebar.h
+    TitleBarLayout/fs3etbusericon.h
     NavBarLayout/fs3enavbar.h
     TootTimeline/fs3etoottimeline.h
     TootTimeline/fs3etoottimeline_private.h

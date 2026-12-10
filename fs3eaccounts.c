@@ -28,6 +28,7 @@
 #include "avatarimages.h"
 
 #include "TitleBarLayout/fs3etitlebar.h"
+#include "TitleBarLayout/fs3etbusericon.h"
 #include "TootTimeline/fs3etoottimeline.h"
 
 #include "network_fs3e/fs3enet.h"
@@ -307,19 +308,20 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
         FS3EApp_RequestCustomEmojis();
     }
 
-    /* Tell the title bar which account to draw the row-2 icon for -- see
-     * TBLAYOUT_AccountAcct. Safe to call before titleBarLayout exists
-     * (SetAttrs on a NULL object is a no-op) -- FS3EApp_LoadAccount()
-     * runs before window creation, which passes app->accountAcct again
-     * as an initial NewObject tag at that point (see main()). A redraw
+    /* Tell the title bar's user icon gadget which account to draw -- see
+     * TBUI_AccountAcct. Skipped before the gadget exists --
+     * FS3EApp_LoadAccount() runs before window creation, which passes
+     * app->accountAcct as an initial NewObject tag at that point (see
+     * main()). The whole title bar is refreshed (not just the icon) so its
+     * themed backfill repaints around a non-square avatar. A redraw
      * right away shows the (likely blank/placeholder) icon promptly on a
      * fresh login or re-login rather than waiting for some unrelated
      * event to repaint the title bar; FS3EApp_UpdateUserIcon() covers the
      * separate "the avatar bitmap itself just finished loading" redraw. */
-    if (app->titleBarLayout) {
-        SetAttrs(app->titleBarLayout, TBLAYOUT_AccountAcct,
+    if (app->titlebar_userIconBtn) {
+        SetAttrs(app->titlebar_userIconBtn, TBUI_AccountAcct,
                  (ULONG)app->accountAcct, TAG_DONE);
-        if (CurrentMainWindow)
+        if (CurrentMainWindow && app->titleBarLayout)
             RefreshGList((struct Gadget *)app->titleBarLayout, CurrentMainWindow, NULL, 1);
     }
 
@@ -330,8 +332,8 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
      * once the reply arrives. (Previously disabled: the trashed/garbage
      * image data this used to show was the titlebar_userIcon
      * button.gadget's images/bitmap.image wrapper going stale, not this
-     * fetch -- see TitleBarLayout_OnRender, which now draws the avatar
-     * directly instead.) */
+     * fetch -- the TBUserIconClass gadget, fs3etbusericon.c, now draws
+     * the RgbImage avatar itself instead.) */
     if (app->avatarImages && app->accountAcct &&
         app->accountAvatarURL && app->accountAvatarURL[0] &&
         !AvatarImages_IsRequested(app->avatarImages, app->accountAcct))

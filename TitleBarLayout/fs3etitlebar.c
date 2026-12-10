@@ -30,22 +30,16 @@
  *   fs3estyle.c), same "theme image cell size, else dpiH x dpiH square"
  *   fallback rule row 1's buttons already use.
  *
- *   The user icon is NOT a child gadget -- it used to be a button.gadget
- *   wrapping an images/bitmap.image (BITMAP_BitMap/BITMAP_MaskPlane
- *   captured by value at NewObject() time), which needed a fresh wrapper
- *   object rebuilt and swapped in every time the underlying avatar bitmap
- *   changed (new download, font/DPI rescale, ...) -- consistently buggy
- *   (see git history) and just an unnecessary layer of BOOPSI object
- *   lifecycle on top of what TootTimeline already does directly. Instead,
- *   TitleBarLayout_OnRender() draws the avatar straight into the RastPort
- *   with RgbImage_DrawScaled(), reading fresh from TBLAYOUT_AvatarImages/
- *   TBLAYOUT_AccountAcct on every render -- same mechanism, same avatar
- *   cache, as toot avatars in TootTimeline. GM_LAYOUT still computes and
- *   stores the icon's rect (avatarRectX/Y/Size) exactly where the button
- *   used to sit, for GM_RENDER to draw into. It's not click-targetable --
- *   same as the button it replaces, which had no GA_ID/click handling
- *   wired up either -- clicks there now just start a window drag like the
- *   rest of the empty title bar strip (see TitleBarLayout_OnHitTest).
+ *   The user icon is child 10, a private TBUserIconClass button
+ *   (fs3etbusericon.c): a stock button.gadget can't draw an RgbImage
+ *   avatar. It reads the avatar fresh from its own TBUI_AvatarImages/
+ *   TBUI_AccountAcct on every render (plain colour when not connected),
+ *   so there's no image object to rebuild when the avatar changes -- just
+ *   refresh this layout, whose GM_RENDER erases the bar with the themed
+ *   backfill before rendering the children. GM_LAYOUT gives it the
+ *   iconSz x iconSz rect the directly-drawn avatar used to occupy. A
+ *   click on it reaches the main loop as WMHI_GADGETUP
+ *   (GID_TITLEBAR_USERICON, opens the user view like F1).
  *
  * Total minimum/maximum height = row1Height + row2Height (fixed — no
  * vertical stretch). Caller must DoMethod(window_obj, WM_RETHINK) after
@@ -168,14 +162,6 @@ typedef struct {
     UWORD      dpiHeight;
     FS3EStyle *style;
 
-    /* Row-2 user icon: not a child gadget -- drawn directly in
-     * TitleBarLayout_OnRender() (see the file header comment). Rect
-     * computed in GM_LAYOUT; avatarImages/accountAcct set via
-     * TBLAYOUT_AvatarImages/TBLAYOUT_AccountAcct. */
-    struct AvatarImages *avatarImages;   /* not owned */
-    char                 *accountAcct;   /* AllocVec'd copy; NULL = no account */
-    WORD                  avatarX, avatarY, avatarSize;
-
     struct Task *allowedTask;
 
 
@@ -183,20 +169,6 @@ typedef struct {
     void    *backfillHook;
 
 } TitleBarLayoutData;
-
-/* AllocVec'd copy of s, or NULL for NULL/"" (matches dup_str() elsewhere
- * in this codebase, kept local since this file doesn't share a header
- * with TootTimeline's copy). */
-static char *tbl_dup_str(const char *s)
-{
-    ULONG len;
-    char *copy;
-    if (!s || !s[0]) return NULL;
-    len  = (ULONG)strlen(s);
-    copy = (char *)AllocVec(len + 1, MEMF_ANY);
-    if (copy) CopyMem((APTR)s, copy, len + 1);
-    return copy;
-}
 
 ULONG ASM SAVEDS TitleBarLayout_Dispatch(
     REG(a0, Class  *cl),
@@ -230,20 +202,12 @@ static ULONG TitleBarLayout_OnNew(Class *cl, Object *o, struct opSet *msg)
     inst->childCount   = 0;
     inst->dpiHeight    = 14;
     inst->style        = NULL;
-    inst->avatarImages = NULL;
-    inst->accountAcct  = NULL;
 
     tag = FindTagItem(TBLAYOUT_DpiHeight, msg->ops_AttrList);
     if (tag) inst->dpiHeight = (UWORD)tag->ti_Data;
 
     tag = FindTagItem(TBLAYOUT_Style, msg->ops_AttrList);
     if (tag) inst->style = (FS3EStyle *)tag->ti_Data;
-
-    tag = FindTagItem(TBLAYOUT_AvatarImages, msg->ops_AttrList);
-    if (tag) inst->avatarImages = (struct AvatarImages *)tag->ti_Data;
-
-    tag = FindTagItem(TBLAYOUT_AccountAcct, msg->ops_AttrList);
-    if (tag) inst->accountAcct = tbl_dup_str((const char *)tag->ti_Data);
 
     state = msg->ops_AttrList;
     while ((tag = NextTagItem(&state)) != NULL) {
@@ -272,13 +236,6 @@ static ULONG TitleBarLayout_OnSet(Class *cl, Object *o, struct opSet *msg)
 
     while ((tag = NextTagItem(&tstate)) != NULL) {
         switch (tag->ti_Tag) {
-            case TBLAYOUT_AvatarImages:
-                inst->avatarImages = (struct AvatarImages *)tag->ti_Data;
-                break;
-            case TBLAYOUT_AccountAcct:
-                if (inst->accountAcct) { FreeVec(inst->accountAcct); inst->accountAcct = NULL; }
-                inst->accountAcct = tbl_dup_str((const char *)tag->ti_Data);
-                break;
             case GA_BackFill:
                 /* should  be managed by supercall, OS3.9 troubles */
                 inst->backfillHook = (void*)tag->ti_Data;
@@ -296,8 +253,7 @@ static ULONG TitleBarLayout_OnSet(Class *cl, Object *o, struct opSet *msg)
 
 static ULONG TitleBarLayout_OnDispose(Class *cl, Object *o, Msg msg)
 {
-    TitleBarLayoutData *inst = (TitleBarLayoutData *)INST_DATA(cl, o);
-    if (inst->accountAcct) { FreeVec(inst->accountAcct); inst->accountAcct = NULL; }
+    /* Children (user icon included) are disposed by layout.gadget. */
     return DoSuperMethodA(cl, o, (APTR)msg);
 }
 
@@ -395,14 +351,12 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         setBounds(inst->children[1], left + w - btnW*3 - gap*3,           y1, btnW, btnH);
 
     /* Row 2 -------------------------------------------------------- */
-    /* User icon: iconSz × iconSz, avatarGap padding on the left, raised
-     * by TBLAYOUT_ICON_RAISE from row 1's bottom + avatarGap (see
-     * tbl_total_height for the matching height reduction). Not a child
-     * gadget -- just remember where TitleBarLayout_OnRender should draw
-     * it (see the file header comment). */
-    inst->avatarX    = left + avGap*2;
-    inst->avatarY    = y2   + avGap - TBLAYOUT_ICON_RAISE;
-    inst->avatarSize = iconSz;
+    /* children[10] = user icon: iconSz × iconSz, avatarGap padding on the
+     * left, raised by TBLAYOUT_ICON_RAISE from row 1's bottom + avatarGap
+     * (see tbl_total_height for the matching height reduction). */
+    if (inst->childCount > 10)
+        setBounds(inst->children[10], left + avGap*2,
+                  y2 + avGap - TBLAYOUT_ICON_RAISE, iconSz, iconSz);
 
     /* Row 2 right cluster: new-toot (rightmost), accounts, back,
      * play-mode, scroll-up, network-led -- packed right-to-left, avatarGap between
@@ -607,47 +561,8 @@ static ULONG TitleBarLayout_OnRender(Class *cl, Object *o, struct gpRender *msg)
 
 
 
-    /* Row-2 user icon: drawn directly, not a child gadget (see the file
-     * header comment) -- same cache, same box-fit-and-centre rule, same
-     * RgbImage_DrawScaled() call TootTimeline uses for toot avatars, read
-     * fresh every render so there's no stale-image lifecycle to manage. */
-    if (inst->accountAcct && inst->avatarSize > 0) {
-
-        RgbImage *avImg = inst->avatarImages
-                         ? AvatarImages_Get(inst->avatarImages, inst->accountAcct)
-                         : NULL;
-        WORD ax = inst->avatarX, ay = inst->avatarY, as = inst->avatarSize;
-
-        if (avImg && screen && inst->style) {
-            ULONG dw, dh;
-            WORD  bx, by;
-
-            if (avImg->width >= avImg->height) {
-                dw = as;
-                dh = ((ULONG)avImg->height * (ULONG)as) / avImg->width;
-            } else {
-                dh = as;
-                dw = ((ULONG)avImg->width * (ULONG)as) / avImg->height;
-            }
-            if (dw < 1) dw = 1;
-            if (dh < 1) dh = 1;
-
-            bx = (WORD)(ax + (as - (WORD)dw) / 2);
-            by = (WORD)(ay + (as - (WORD)dh) / 2);
-
-            RgbImage_DrawScaled(avImg, rp, screen, inst->style->dcNormal,
-                                 bx, by, (UWORD)dw, (UWORD)dh);
-        } else if (inst->style) {
-            /* Not loaded yet -- plain placeholder box. Title bar
-             * background is a tiled image (see tbBgHook), not a flat
-             * pen, so there's no "bg" colour to draw a contrasting cross
-             * against the way TootTimeline's avatar placeholder does. */
-            SetAPen(rp, (LONG)FS3E_PEN(inst->style, FS3E_COLOR_ACCENT));
-            RectFill(rp, ax, ay, ax + as - 1, ay + as - 1);
-        }
-    }
-
-
+    /* Row-2 user icon: child 10 (TBUserIconClass), rendered with the
+     * other children below. */
 
     /* Title bar title/logo image (titlebar.title in style.txt), masked on
      * color 0 -- NOT drawn here anymore. It's conceptually part of the

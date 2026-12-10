@@ -8,6 +8,12 @@
  * See scalepixelarraybilinear.h for the public contract. Implementation
  * notes:
  *
+ *   - Map cache: the x/y axis maps live in the source RgbImage
+ *     (scaleMaps, see rgbimage.h) and are rebuilt only when the source or
+ *     destination size changes -- avatars are drawn at one fixed size
+ *     until the next font/DPI change, so most calls skip map building
+ *     and allocation entirely (SPAB_AcquireMaps()).
+ *
  *   - Fixed point: SPAB_BuildAxisMap() computes one 8.8 fixed-point DDA
  *     step per axis (one DivuW() call each, see fastdiv68k.h), then
  *     walks it with plain adds to fill an array of {p0,p1,w0,w1} per
@@ -358,34 +364,98 @@ static void SPAB_ClipHookFunc(REG(a0, struct Hook          *h),
  * Public entry point
  * ========================================================================= */
 
-BOOL ScalePixelArrayBilinear(CONST APTR srcRect, UWORD srcW, UWORD srcH, UWORD srcMod,
+/*
+ * Returns the x map (destW entries) immediately followed by the y map
+ * (destH entries) for img at destW x destH, from img's cache when possible.
+ * *usedCache tells the caller whether to SPAB_ReleaseMaps() the cache or
+ * FreeVec() a temporary block. The busy test-and-set runs under Forbid()
+ * since the same RgbImage can be drawn from the app task and from an
+ * Intuition-context GM_RENDER (e.g. the user's avatar in the title bar and
+ * in the timeline) -- the loser of that race just gets a temporary map.
+ */
+static SPABAxisMap *SPAB_AcquireMaps(RgbImage *img, UWORD destW, UWORD destH,
+                                      BOOL *usedCache)
+{
+    ULONG        need = (ULONG)destW + (ULONG)destH;
+    SPABAxisMap *maps;
+    BOOL         gotCache;
+
+    Forbid();
+    gotCache = (BOOL)!img->scaleMapsBusy;
+    if (gotCache) img->scaleMapsBusy = 1;
+    Permit();
+
+    if (gotCache) {
+        if (img->scaleMaps &&
+            img->scaleDstW == destW && img->scaleDstH == destH &&
+            img->scaleSrcW == img->width && img->scaleSrcH == img->height) {
+            *usedCache = TRUE;
+            return (SPABAxisMap *)img->scaleMaps;   /* hit: nothing to build */
+        }
+
+        if (!img->scaleMaps || img->scaleMapsCap < need) {
+            if (img->scaleMaps) FreeVec(img->scaleMaps);
+            img->scaleMapsCap = 0;
+            img->scaleMaps = AllocVec(need * sizeof(SPABAxisMap), MEMF_ANY);
+            if (img->scaleMaps) img->scaleMapsCap = need;
+        }
+
+        if (img->scaleMaps) {
+            maps = (SPABAxisMap *)img->scaleMaps;
+            SPAB_BuildAxisMap(maps,          destW, img->width);
+            SPAB_BuildAxisMap(maps + destW,  destH, img->height);
+            img->scaleSrcW = img->width;
+            img->scaleSrcH = img->height;
+            img->scaleDstW = destW;
+            img->scaleDstH = destH;
+            *usedCache = TRUE;
+            return maps;
+        }
+
+        img->scaleMapsBusy = 0;   /* alloc failed: try a temp block below */
+    }
+
+    *usedCache = FALSE;
+    maps = (SPABAxisMap *)AllocVec(need * sizeof(SPABAxisMap), MEMF_ANY);
+    if (!maps) return NULL;
+    SPAB_BuildAxisMap(maps,         destW, img->width);
+    SPAB_BuildAxisMap(maps + destW, destH, img->height);
+    return maps;
+}
+
+static void SPAB_ReleaseMaps(RgbImage *img, SPABAxisMap *maps, BOOL usedCache)
+{
+    if (usedCache) img->scaleMapsBusy = 0;
+    else           FreeVec(maps);
+}
+
+BOOL ScalePixelArrayBilinear(const RgbImage *cimg,
                               struct RastPort *rp,
                               WORD destX, WORD destY, UWORD destW, UWORD destH)
 {
-    SPABAxisMap         *xMap, *yMap;
+    /* Pixels are read-only; only the private map cache is written (see
+     * scalepixelarraybilinear.h). */
+    RgbImage            *img = (RgbImage *)cimg;
+    SPABAxisMap         *maps;
+    BOOL                 usedCache;
     struct SPABBlitArgs  proto;
     BOOL                 result = FALSE;
 
-    if (!srcRect || !rp || !rp->BitMap) return FALSE;
-    if (srcW < 1 || srcH < 1 || destW < 1 || destH < 1) return FALSE;
+    if (!img || !img->pixels || !rp || !rp->BitMap) return FALSE;
+    if (img->width < 1 || img->height < 1 || destW < 1 || destH < 1) return FALSE;
 
-    xMap = (SPABAxisMap *)AllocVec((ULONG)destW * sizeof(SPABAxisMap), MEMF_ANY);
-    if (!xMap) return FALSE;
-    yMap = (SPABAxisMap *)AllocVec((ULONG)destH * sizeof(SPABAxisMap), MEMF_ANY);
-    if (!yMap) { FreeVec(xMap); return FALSE; }
-
-    SPAB_BuildAxisMap(xMap, destW, srcW);
-    SPAB_BuildAxisMap(yMap, destH, srcH);
+    maps = SPAB_AcquireMaps(img, destW, destH, &usedCache);
+    if (!maps) return FALSE;
 
     proto.base    = NULL;
     proto.bpr     = 0;
     proto.bx1     = proto.by1 = proto.bx2 = proto.by2 = 0;
     proto.destX   = destX;
     proto.destY   = destY;
-    proto.xMap    = xMap;
-    proto.yMap    = yMap;
-    proto.srcRect = (const UBYTE *)srcRect;
-    proto.srcMod  = srcMod;
+    proto.xMap    = maps;
+    proto.yMap    = maps + destW;
+    proto.srcRect = img->pixels;
+    proto.srcMod  = (ULONG)img->width * 3;
 
     if (rp->Layer) {
         struct SPABClipHook hd;
@@ -422,7 +492,6 @@ BOOL ScalePixelArrayBilinear(CONST APTR srcRect, UWORD srcW, UWORD srcH, UWORD s
         }
     }
 
-    FreeVec(xMap);
-    FreeVec(yMap);
+    SPAB_ReleaseMaps(img, maps, usedCache);
     return result;
 }

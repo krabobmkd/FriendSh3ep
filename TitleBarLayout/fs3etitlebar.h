@@ -23,36 +23,31 @@
  *   7  back button          (row 2, right cluster, deck-button size)
  *   8  accounts button      (row 2, right cluster)
  *   9  new-toot button      (row 2, right cluster, rightmost)
+ *  10  user icon            (row 2, far left: TBUserIconClass, see
+ *                            fs3etbusericon.h)
  *
  * The row 2 right cluster is packed right-to-left: new-toot sits at the
  * far right, then accounts, then back/play-mode/scroll-up/network-led (in
  * that order) continuing leftward -- see TitleBarLayout_OnLayout.
  *
- * The row-2 user icon is NOT a child gadget: it's drawn directly by
- * TitleBarLayout_OnRender() from TBLAYOUT_AvatarImages/TBLAYOUT_AccountAcct,
- * the same way TootTimeline draws toot avatars (RgbImage_DrawScaled) --
- * see the file header comment in fs3etitlebar.c for why a button.gadget
- * wrapping an images/bitmap.image was dropped.
+ * The row-2 user icon (child 10) is a private TBUserIconClass button: it
+ * draws the connected account's RgbImage avatar itself (or a plain colour
+ * when not connected) and reports clicks as WMHI_GADGETUP. Its account /
+ * avatar cache are set on that gadget directly (TBUI_AccountAcct/
+ * TBUI_AvatarImages), not on this layout.
  */
 
 #include <exec/types.h>
 #include <intuition/classusr.h>
 #include "../fs3estyle.h"
 
-#define TBLAYOUT_NUMCHILDREN  10
+#define TBLAYOUT_NUMCHILDREN  11
 
 #define TBLAYOUT_Base         (TAG_USER | 0x53510UL)
 #define TBLAYOUT_DpiHeight    (TBLAYOUT_Base + 0)  /* UWORD: row height in pixels */
 #define TBLAYOUT_Style        (TBLAYOUT_Base + 1)  /* FS3EStyle *: layout metrics + colors */
-/* [IS] struct AvatarImages*: avatar bitmap cache; gadget reads from it
- * during render, does not own it (same convention as
- * TTIMELINE_AvatarImages). */
-#define TBLAYOUT_AvatarImages (TBLAYOUT_Base + 2)
-/* [IS] STRPTR: connected account's @user@instance, used as the
- * AvatarImages cache key for the row-2 user icon. Gadget copies the
- * string (unlike AvatarImages, this can legitimately change/clear across
- * a re-login). NULL/"" draws no icon. */
-#define TBLAYOUT_AccountAcct  (TBLAYOUT_Base + 3)
+/* TBLAYOUT_Base + 2/+3 (AvatarImages/AccountAcct) are retired: the user
+ * icon gadget owns them now (TBUI_*, fs3etbusericon.h). */
 
 extern Class *TitleBarLayoutClass;
 
