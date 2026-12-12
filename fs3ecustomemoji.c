@@ -21,13 +21,10 @@
 #include "network_fs3e/fs3enet_cache.h"
 #include "TootTimeline/fs3etoottimeline.h"
 #include "fs3eemojibox.h"
+#include "fs3ethumb.h"
 
 extern struct Library *URPBase;
 
-/* Largest image file read for decoding (Mastodon caps emojis at 256 KB). */
-#define CE_MAX_FILE      (1024UL * 1024UL)
-/* Largest side fitted into a square canvas (non-square images only). */
-#define CE_MAX_SQUARE    512
 #define CE_HASH          256
 #define CE_MAX_SHORTCODE 64
 
@@ -41,6 +38,8 @@ typedef struct CEEntry {
     UBYTE  inToots;             /* met in a toot: its arrival redraws the timeline */
     char  *shortcode;           /* first shortcode seen for it, for ToText() */
     char  *url;
+    UBYTE *argb;                /* CE_LOADED: the original image, AllocVec'd; the
+                                 * glyph set reads it, see CE_LinkImage() */
     /* strings follow in the same block */
 } CEEntry;
 
@@ -69,12 +68,31 @@ void FS3ECustomEmoji_Init(void)
         ce.gs = URPGS_Create();
 }
 
+/* Gives entry index idx its image. The library links argb, it doesn't copy
+ * it: argb must stay allocated until another image is linked or the glyph
+ * is removed. URPIMF_SQUARE: whatever its proportions, every image has the
+ * placeholder's metrics, the ones the text was laid out with. */
+static BOOL CE_LinkImage(ULONG idx, const UBYTE *argb, ULONG w, ULONG h)
+{
+    struct URPImage im;
+    im.argb        = argb;
+    im.width       = w;
+    im.height      = h;
+    im.bytesPerRow = 0;
+    im.flags       = URPIMF_SQUARE;
+    return URPGS_SetGlyph(ce.gs, URP_PUA_FIRST + idx, &im);
+}
+
 void FS3ECustomEmoji_Cleanup(void)
 {
     ULONG i;
-    for (i = 0; i < ce.count; i++)
-        if (ce.byIndex[i]) FreeVec(ce.byIndex[i]);
-    if (ce.gs) URPGS_Release(ce.gs);  /* DCs still attached keep their own ref */
+    for (i = 0; i < ce.count; i++) {
+        /* Unlink before freeing: a DC still attached keeps the set alive. */
+        URPGS_RemoveGlyph(ce.gs, URP_PUA_FIRST + i);
+        FreeVec(ce.byIndex[i]->argb);
+        FreeVec(ce.byIndex[i]);
+    }
+    if (ce.gs) URPGS_Release(ce.gs);
     memset(&ce, 0, sizeof(ce));
 }
 
@@ -138,8 +156,8 @@ static ULONG CE_CodepointFor(const char *shortcode, ULONG scLen, const char *url
     idx = ce.count;
     e->index = (UWORD)idx;
     /* Placeholder first: a 1x1 transparent image is drawn as an empty
-     * square, the exact size the real image will take (see Fit below). */
-    if (!URPGS_SetGlyph(ce.gs, URP_PUA_FIRST + idx, transparent, 1, 1, 0)) {
+     * square, the exact size the real image will take (see CE_LinkImage). */
+    if (!CE_LinkImage(idx, transparent, 1, 1)) {
         FreeVec(e);
         return 0;
     }
@@ -310,59 +328,11 @@ char *FS3ECustomEmoji_ToText(const char *text)
     return out;
 }
 
-/* Reads a whole (small) file. AllocVec'd, *len set; NULL on failure. */
-static UBYTE *CE_ReadFile(const char *path, ULONG *len)
+/* e's image won't come: its picker cell, if shown, turns into "?". */
+static void CE_Fail(CEEntry *e)
 {
-    BPTR   fh;
-    LONG   size;
-    UBYTE *buf = NULL;
-
-    *len = 0;
-    fh = Open((STRPTR)path, MODE_OLDFILE);
-    if (!fh) return NULL;
-    Seek(fh, 0, OFFSET_END);
-    size = Seek(fh, 0, OFFSET_BEGINNING);
-    if (size > 0 && (ULONG)size <= CE_MAX_FILE) {
-        buf = (UBYTE *)AllocVec((ULONG)size, MEMF_ANY);
-        if (buf && Read(fh, buf, size) != size) { FreeVec(buf); buf = NULL; }
-        if (buf) *len = (ULONG)size;
-    }
-    Close(fh);
-    return buf;
-}
-
-/* Decodes path and swaps it in for entry index idx. TRUE on success. */
-static BOOL CE_LoadImage(ULONG idx, const char *path)
-{
-    ULONG  dataLen, w, h;
-    UBYTE *data, *rgba;
-    BOOL   ok = FALSE;
-
-    data = CE_ReadFile(path, &dataLen);
-    if (!data) return FALSE;
-    rgba = URP_DecodePNG(data, dataLen, &w, &h);
-    FreeVec(data);
-    if (!rgba) return FALSE;  /* not a PNG (some servers' GIF): stays empty */
-
-    if (w == h) {
-        ok = URPGS_SetGlyph(ce.gs, URP_PUA_FIRST + idx, rgba, w, h, 0);
-    } else {
-        /* Fit into a transparent square, centered, so the glyph keeps the
-         * placeholder's square metrics the text was laid out with. */
-        ULONG side = (w > h) ? w : h;
-        if (side <= CE_MAX_SQUARE) {
-            UBYTE *sq = (UBYTE *)AllocVec(side * side * 4, MEMF_ANY | MEMF_CLEAR);
-            if (sq) {
-                ULONG y, ox = (side - w) / 2, oy = (side - h) / 2;
-                for (y = 0; y < h; y++)
-                    memcpy(sq + ((oy + y) * side + ox) * 4, rgba + y * w * 4, w * 4);
-                ok = URPGS_SetGlyph(ce.gs, URP_PUA_FIRST + idx, sq, side, side, 0);
-                FreeVec(sq);
-            }
-        }
-    }
-    URP_FreePixels(rgba);
-    return ok;
+    if (e->state != CE_LOADED) e->state = CE_FAILED;
+    FS3EEmojiBoxWindow_ImageArrived(&app->emojiBoxWindow, e->urlHash);
 }
 
 BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg)
@@ -380,23 +350,45 @@ BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg)
     e = CE_FindByUrl(r->fs3enf_Key, FS3ECache_HashUrl(r->fs3enf_Key));
     if (!e) return TRUE;
 
-    if (msg->fs3em_Result == FS3ENETR_OK && r->fs3enf_LocalPath &&
-        CE_LoadImage(e->index, r->fs3enf_LocalPath)) {
-        e->state = CE_LOADED;
-        /* Same metrics as the placeholder: no relayout, only the tiles
-         * already drawn with the empty square need redrawing. Skipped for
-         * an image only the picker asked for: "Load images" can bring
-         * dozens, and each would otherwise rebuild the visible tiles. */
-        if (e->inToots && app->tootTimeline) {
-            SetAttrs(app->tootTimeline, TTIMELINE_InvalidateImages, TRUE, TAG_DONE);
-            FS3EApp_RefreshTimeline();
-        }
-    } else {
-        e->state = CE_FAILED;
+    if (msg->fs3em_Result != FS3ENETR_OK || !r->fs3enf_LocalPath) {
+        CE_Fail(e);
+        return TRUE;
     }
-    /* Its picker cell, if shown, changes either way (image or "?"). */
+    /* Decoded by the thumbnail process (which also deletes a temporary
+     * file); still CE_PENDING until FS3ECustomEmoji_OnDecoded(). */
+    if (!app->thumbRequestPort || !app->thumbReplyPort ||
+        !FS3EThumb_Request(app->thumbRequestPort, app->thumbReplyPort,
+                           r->fs3enf_LocalPath, e->url, FS3ETHUMB_KIND_EMOJI,
+                           NULL, r->fs3enf_IsTemp, 0, 0, TRUE))
+    {
+        if (r->fs3enf_IsTemp) DeleteFile((STRPTR)r->fs3enf_LocalPath);
+        CE_Fail(e);
+    }
+    return TRUE;
+}
+
+BOOL FS3ECustomEmoji_OnDecoded(const char *url, UBYTE *argb, UWORD width, UWORD height)
+{
+    CEEntry *e = ce.gs ? CE_FindByUrl(url, FS3ECache_HashUrl(url)) : NULL;
+    UBYTE   *old;
+
+    if (!e || !argb || !CE_LinkImage(e->index, argb, width, height)) {
+        FreeVec(argb);
+        if (e) CE_Fail(e);
+        return FALSE;
+    }
+    old      = e->argb;   /* no longer read by the library from here on */
+    e->argb  = argb;
+    e->state = CE_LOADED;
+    FreeVec(old);
+
     FS3EEmojiBoxWindow_ImageArrived(&app->emojiBoxWindow, e->urlHash);
-    if (msg->fs3em_Result == FS3ENETR_OK && r->fs3enf_IsTemp && r->fs3enf_LocalPath)
-        DeleteFile((STRPTR)r->fs3enf_LocalPath);
+
+    /* Same metrics as the placeholder: no relayout, only the tiles already
+     * drawn with the empty square need redrawing. Skipped for an image only
+     * the picker asked for: "Load images" can bring dozens, and each would
+     * otherwise rebuild the visible tiles. */
+    if (!e->inToots || !app->tootTimeline) return FALSE;
+    SetAttrs(app->tootTimeline, TTIMELINE_InvalidateImages, TRUE, TAG_DONE);
     return TRUE;
 }

@@ -237,17 +237,24 @@ static Object *makeGetFileGadget(ULONG gadId, const char *initialPath)
         TAG_END);
 }
 
-static void syncCheckboxes(FS3EThemeView *tv)
+static const ULONG emojiQualityMsgIds[FS3E_EMOJIQ_COUNT] = {
+    MSG_THEMEV_EMOJIQ_LOW,
+    MSG_THEMEV_EMOJIQ_SCALING,
+    MSG_THEMEV_EMOJIQ_FULLBLEND,
+};
+
+/* Shows the current antialias/emojiQuality settings in their gadgets. */
+static void syncOptions(FS3EThemeView *tv)
 {
     if (!tv->window) return;
     SetAttrs((struct Gadget *)tv->antialiasCheck,
              GA_Selected, (ULONG)(app->settings.antialias ? 1 : 0),
              TAG_END);
-    SetAttrs((struct Gadget *)tv->emojiQualityCheck,
-             GA_Selected, (ULONG)(app->settings.emojiQuality ? 1 : 0),
+    SetGadgetAttrs((struct Gadget *)tv->emojiQualityChooser, tv->window, NULL,
+             CHOOSER_Active, (ULONG)app->settings.emojiQuality,
              TAG_END);
     RefreshGList((struct Gadget *)tv->antialiasCheck,   tv->window, NULL, 1);
-    RefreshGList((struct Gadget *)tv->emojiQualityCheck, tv->window, NULL, 1);
+    RefreshGList((struct Gadget *)tv->emojiQualityChooser, tv->window, NULL, 1);
 }
 
 static void syncFontPaths(FS3EThemeView *tv)
@@ -308,6 +315,7 @@ BOOL FS3EThemeView_Create(FS3EThemeView *tv, const char *title)
     Object *emojiFontLabel;
     Object *colorEmojiFontLabel;
     Object *themeLabel;
+    int i;
 
     {
         LONG sl = tv->left, st = tv->top, sw = tv->width, sh = tv->height;
@@ -315,7 +323,7 @@ BOOL FS3EThemeView_Create(FS3EThemeView *tv, const char *title)
         tv->left = sl; tv->top = st; tv->width = sw; tv->height = sh;
     }
 
-    /* --- Checkboxes (options group) --- */
+    /* --- Options group --- */
     tv->antialiasCheck = NewObject(CHECKBOX_GetClass(), NULL,
         GA_ID,        GID_THEMEV_ANTIALIAS,
         GA_RelVerify, TRUE,
@@ -327,12 +335,23 @@ BOOL FS3EThemeView_Create(FS3EThemeView *tv, const char *title)
         LABEL_Text, (ULONG)LOC(MSG_THEMEV_ANTIALIAS),
         TAG_END);
 
-    tv->emojiQualityCheck = NewObject(CHECKBOX_GetClass(), NULL,
-        GA_ID,        GID_THEMEV_EMOJIQUALITY,
-        GA_RelVerify, TRUE,
-        GA_Selected,  (ULONG)app->settings.emojiQuality,
+    NewList(&tv->emojiQualityList);
+    for (i = 0; i < FS3E_EMOJIQ_COUNT; i++) {
+        struct Node *node = NULL;
+        if (ChooserBase)
+            node = AllocChooserNode(CNA_Text, (ULONG)LOC(emojiQualityMsgIds[i]), TAG_END);
+        tv->emojiQualityNodes[i] = node;
+        if (node) AddTail(&tv->emojiQualityList, node);
+    }
+
+    tv->emojiQualityChooser = NewObject(CHOOSER_GetClass(), NULL,
+        GA_ID,          GID_THEMEV_EMOJIQUALITY,
+        GA_RelVerify,   TRUE,
+        CHOOSER_PopUp,  TRUE,
+        CHOOSER_Labels, (ULONG)&tv->emojiQualityList,
+        CHOOSER_Active, (ULONG)app->settings.emojiQuality,
         TAG_END);
-    if (!tv->emojiQualityCheck) return FALSE;
+    if (!tv->emojiQualityChooser) return FALSE;
 
     emojiQualityLabel = NewObject(LABEL_GetClass(), NULL,
         LABEL_Text, (ULONG)LOC(MSG_THEMEV_EMOJIQUALITY),
@@ -349,7 +368,7 @@ BOOL FS3EThemeView_Create(FS3EThemeView *tv, const char *title)
         CHILD_WeightedWidth,  1,
         CHILD_WeightedHeight, 0,
         CHILD_Label,          (ULONG)antialiasLabel,
-        LAYOUT_AddChild,      (ULONG)tv->emojiQualityCheck,
+        LAYOUT_AddChild,      (ULONG)tv->emojiQualityChooser,
         CHILD_WeightedWidth,  1,
         CHILD_WeightedHeight, 0,
         CHILD_Label,          (ULONG)emojiQualityLabel,
@@ -627,6 +646,12 @@ void FS3EThemeView_Dispose(FS3EThemeView *tv)
     }
 
     if (ChooserBase) {
+        for (i = 0; i < FS3E_EMOJIQ_COUNT; i++) {
+            if (tv->emojiQualityNodes[i]) {
+                FreeChooserNode(tv->emojiQualityNodes[i]);
+                tv->emojiQualityNodes[i] = NULL;
+            }
+        }
         for (i = 0; i < tv->themeCount; i++) {
             if (tv->themeNodes[i]) {
                 FreeChooserNode(tv->themeNodes[i]);
@@ -730,10 +755,12 @@ BOOL FS3EThemeView_HandleInput(FS3EThemeView *tv)
                     FS3EApp_ApplyFontSettings();
 
                 } else if (gadId == GID_THEMEV_EMOJIQUALITY) {
-                    ULONG checked = 0;
-                    GetAttr(GA_Selected, tv->emojiQualityCheck, &checked);
-                    app->settings.emojiQuality = checked ? TRUE : FALSE;
-                    FS3EApp_ApplyFontSettings();
+                    ULONG active = 0;
+                    GetAttr(CHOOSER_Active, tv->emojiQualityChooser, &active);
+                    if (active < FS3E_EMOJIQ_COUNT) {
+                        app->settings.emojiQuality = (int)active;
+                        FS3EApp_ApplyFontSettings();
+                    }
 
                 } else if (gadId == GID_THEMEV_PRIMARY_FONT) {
                     if (gfRequestFile(tv->primaryFontGF, tv->window))
@@ -821,8 +848,8 @@ BOOL FS3EThemeView_HandleInput(FS3EThemeView *tv)
 
                 } else if (gadId == GID_THEMEV_PRESET_LOW) {
                     app->settings.antialias    = FALSE;
-                    app->settings.emojiQuality = FALSE;
-                    syncCheckboxes(tv);
+                    app->settings.emojiQuality = FS3E_EMOJIQ_LOW;
+                    syncOptions(tv);
                     removeAllFonts();
                     app->settings.primaryFontPath    = ThemeStrDup("LiberationSans-Regular.ttf");
                     app->settings.emojiFontPath      = ThemeStrDup("OpenMoji-black-glyf.ttf");
@@ -832,8 +859,8 @@ BOOL FS3EThemeView_HandleInput(FS3EThemeView *tv)
 
                 } else if (gadId == GID_THEMEV_PRESET_HQ) {
                     app->settings.antialias    = TRUE;
-                    app->settings.emojiQuality = TRUE;
-                    syncCheckboxes(tv);
+                    app->settings.emojiQuality = FS3E_EMOJIQ_SCALING;
+                    syncOptions(tv);
                     removeAllFonts();
                     app->settings.primaryFontPath    = ThemeStrDup("LiberationSans-Regular.ttf");
                     /* Wider glyph coverage than primaryFontPath alone (CJK,
@@ -849,8 +876,8 @@ BOOL FS3EThemeView_HandleInput(FS3EThemeView *tv)
 
                 } else if (gadId == GID_THEMEV_PRESET_MONO) {
                     app->settings.antialias    = TRUE;
-                    app->settings.emojiQuality = TRUE;
-                    syncCheckboxes(tv);
+                    app->settings.emojiQuality = FS3E_EMOJIQ_SCALING;
+                    syncOptions(tv);
                     removeAllFonts();
                     app->settings.primaryFontPath    = ThemeStrDup("UbuntuMono-Regular.ttf");
                     /* Same fallback pair as GID_THEMEV_PRESET_HQ above --

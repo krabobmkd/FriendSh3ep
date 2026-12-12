@@ -393,17 +393,16 @@ BOOL FS3EMastodon_Bookmark(const char *apiBaseUrl, const char *accessToken,
                            BOOL *outBookmarked, char **outRawStatusJson);
 
 /*
- * POST /api/v1/polls/:id/votes -- casts a vote. choiceIndex is the 0-based
- * option index; sent as a single-element JSON array ("choices":[N]), since
- * this app's poll UI is single-choice only (see FS3ENetVotePollReq's own
- * doc comment in fs3enet.h). Success = the server responded 200 OK -- the
+ * POST /api/v1/polls/:id/votes -- casts a vote. choiceMask is the set of
+ * chosen options, bit 0 = first option; sent as a JSON array of 0-based
+ * indexes (see FS3ENetVotePollReq's own doc comment in fs3enet.h). Success = the server responded 200 OK -- the
  * returned updated Poll object isn't parsed here at all (the caller
  * re-fetches the whole status instead, see FS3ENetVotePollReply), so
  * unlike Favourite/Reblog/Bookmark above this doesn't need to pull
  * anything out of the response body.
  */
 BOOL FS3EMastodon_VotePoll(const char *apiBaseUrl, const char *accessToken,
-                           const char *pollId, ULONG choiceIndex);
+                           const char *pollId, ULONG choiceMask);
 
 /*
  * GET /api/v1/accounts/lookup?acct=<acct> -- resolves an acct string

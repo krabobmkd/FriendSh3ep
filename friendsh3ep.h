@@ -31,7 +31,7 @@
 #include "fs3esettings.h"
 #include "avatarimages.h"
 
-#define FRIENDSH3EP_VERSION "1.1.338"
+#define FRIENDSH3EP_VERSION "1.2"
 
 /* Login two-phase OAuth state machine */
 typedef enum {
@@ -203,7 +203,7 @@ struct App {
     Object *titlebar_altposBtn;      /* GID_TITLEBAR_ALTPOS  */
     Object *titlebar_depthBtn;       /* GID_TITLEBAR_DEPTH   */
     /* Row-2 user icon (GID_TITLEBAR_USERICON): private TBUserIconClass
-     * button (TitleBarLayout/fs3etbusericon.h), child 10 of titleBarLayout.
+     * button (TitleBarLayout/fs3etbusericon.h), child 11 of titleBarLayout.
      * Draws app->accountAcct's avatar from app->avatarImages (plain colour
      * when not connected); set TBUI_AccountAcct on it when the account
      * changes, then refresh titleBarLayout. Click = user view (F1). */
@@ -222,10 +222,12 @@ struct App {
     Object *titlebar_scrollUpBtn;      /* GID_TITLEBAR_SCROLLUP   */
     Object *titlebar_playModeBtn;      /* GID_TITLEBAR_PLAYMODE   */
     /* History "back" (GID_TITLEBAR_BACK): momentary, same plain
-     * button.gadget family as the 3 above, right after playModeBtn (just
-     * left of accounts). Its images are btdeck.iff's 4th row
+     * button.gadget family as the 3 above, right after playModeBtn. Its images are btdeck.iff's 4th row
      * (FS3ESTYLE_BTDECK_BACK), see FS3EStyle_SyncTitleBarDeckButtons. */
     Object *titlebar_backBtn;          /* GID_TITLEBAR_BACK       */
+    /* "Refresh" (GID_TITLEBAR_REFRESH): momentary, same as F5, between
+     * backBtn and accounts. btdeck.iff's 5th row (FS3ESTYLE_BTDECK_REFRESH). */
+    Object *titlebar_refreshBtn;       /* GID_TITLEBAR_REFRESH    */
 
     /* Part B: navigation bar (NavBarLayoutClass).
      * nav_btns[0..7] correspond to GID_NAV_HOME..GID_NAV_ACCOUNTS. */

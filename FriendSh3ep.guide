@@ -234,7 +234,7 @@ Open it from @{b}Settings > Theme Settings@{ub}.
 @{b}Color emoji font@{ub}: a CBDT/CBLC colour bitmap font (e.g. NotoColorEmoji.ttf) for full-colour emoji in the timeline.@{lindent 2}
 
 @{u}Options@{uu}@{lindent 4}
-@{b}Antialias when possible@{ub} and @{b}Emoji quality scaling@{ub} -- both trade a bit of speed/Chip RAM for smoother-looking text and emoji. In 8 bit mode, antialias can have problems with the background of buttons, so 8 bit indexed palette Workbench users may not want to use it.@{lindent 2}
+@{b}Antialias when possible@{ub} and @{b}Emoji quality@{ub} -- both trade a bit of speed/Chip RAM for smoother-looking text and emoji. Emoji quality can be "Low", "Better scaling" (smoother shrinking), or "Better & Full blend", which also blends emoji edges exactly with the background on 16/24/32 bit screens (needs utf8rastport.library 7, more CPU work). In 8 bit mode, antialias can have problems with the background of buttons, so 8 bit indexed palette Workbench users may not want to use it.@{lindent 2}
 
 @{u}Presets@{uu}@{lindent 4}
 @{b}Low quality@{ub}, @{b}High quality@{ub}, @{b}Monospace@{ub} -- one-click combinations of the options above for common setups (plain AGA screen, fast RTG machine, code-style monospaced reading).@{lindent 2}

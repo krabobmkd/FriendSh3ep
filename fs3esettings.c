@@ -29,7 +29,7 @@
 #define TT_COLOREMOJIFONT "COLOREMOJIFONT" /* path to color emoji font (timeline post rendering)    */
 #define TT_FONTSIZE       "FONTSIZE"       /* point size as decimal, e.g. "12"   */
 #define TT_ANTIALIAS      "ANTIALIAS"      /* "1" or "0"                         */
-#define TT_EMOJIQUALITY   "EMOJIQUALITY"   /* "1" or "0"                         */
+#define TT_EMOJIQUALITY   "EMOJIQUALITY"   /* FS3E_EMOJIQ_*, "0".."2"            */
 #define TT_THEME          "THEME"          /* theme name string                   */
 #define TT_WINDOW         "WINDOW"         /* "left:top:width:height"             */
 #define TT_WINDOWALT      "WINDOWALT"      /* "left:top:width:height" ZipWindow alternate */
@@ -130,9 +130,12 @@ void FS3ESettings_Load(FS3ESettings *s)
     val = ToolTypePrefs_Get(TT_ANTIALIAS);
     if (val) s->antialias = (val[0] != '0');
 
-    s->emojiQuality = TRUE;
+    s->emojiQuality = FS3E_EMOJIQ_SCALING;
     val = ToolTypePrefs_Get(TT_EMOJIQUALITY);
-    if (val) s->emojiQuality = (val[0] != '0');
+    if (val && val[0] != '\0') {
+        int q = atoi(val);
+        if (q >= 0 && q < FS3E_EMOJIQ_COUNT) s->emojiQuality = q;
+    }
 
     /* Theme */
     s->themeName = NULL;
@@ -365,7 +368,8 @@ void FS3ESettings_Save(FS3ESettings *s)
     ToolTypePrefs_Set(TT_FONTSIZE, buf);
 
     ToolTypePrefs_Set(TT_ANTIALIAS,    s->antialias    ? "1" : "0");
-    ToolTypePrefs_Set(TT_EMOJIQUALITY, s->emojiQuality ? "1" : "0");
+    snprintf(buf, sizeof(buf), "%d", s->emojiQuality);
+    ToolTypePrefs_Set(TT_EMOJIQUALITY, buf);
 
     /* Theme */
     if (s->themeName && s->themeName[0] != '\0')

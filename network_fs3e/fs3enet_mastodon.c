@@ -1501,7 +1501,7 @@ BOOL FS3EMastodon_Bookmark(const char *apiBaseUrl, const char *accessToken,
 }
 
 BOOL FS3EMastodon_VotePoll(const char *apiBaseUrl, const char *accessToken,
-                           const char *pollId, ULONG choiceIndex)
+                           const char *pollId, ULONG choiceMask)
 {
     char url[300];
     char authHeader[300];
@@ -1516,7 +1516,10 @@ BOOL FS3EMastodon_VotePoll(const char *apiBaseUrl, const char *accessToken,
 
     arr = cJSON_CreateArray();
     if (arr) {
-        cJSON_AddItemToArray(arr, cJSON_CreateNumberInt((int)choiceIndex));
+        int i;
+        for (i = 0; i < 32; i++)
+            if (choiceMask & (1UL << i))
+                cJSON_AddItemToArray(arr, cJSON_CreateNumberInt(i));
         cJSON_AddItemToObject(reqJson, "choices", arr);
     }
 

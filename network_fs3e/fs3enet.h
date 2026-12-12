@@ -735,9 +735,12 @@ FS3ENetTimelineReq *FS3ENetTimelineReq_Alloc(ULONG viewModeBit,
 #define FS3ENET_MAX_MEDIA 8
 
 /* Max poll options kept per status. Vanilla Mastodon's own default cap is
- * 4, but some instances raise it -- 8 leaves headroom without a real cost
- * (just a handful of extra pointer-sized slots per FS3ENetStatus). */
-#define FS3ENET_MAX_POLL_OPTIONS 8
+ * 4, but some instances raise it (up to 20 seen) and their polls reach
+ * every server by federation. Costs 2 longs per slot in each
+ * FS3ENetStatus. Keep equal to TTL_POST_MAX_POLL_OPTIONS
+ * (TootTimeline/fs3etoottimeline.h). Composing a poll has its own, lower
+ * limit: FS3ETOOT_NUM_POLL_OPTIONS (fs3etootview.h). */
+#define FS3ENET_MAX_POLL_OPTIONS 20
 
 /* Mastodon media_attachments[].type, mapped from the JSON string. Lets
  * the GUI tell an audio attachment apart from an image *before* ever
@@ -1343,13 +1346,11 @@ typedef struct FS3ENetBookmarkReply {
  *
  * fs3evp_PollId is the poll's OWN id (FS3ENetStatus.fmas_PollId /
  * TTLPost.pollId), NOT the status id -- Mastodon's vote endpoint addresses
- * the poll object directly. fs3evp_ChoiceIndex is the 0-based option index
- * (TTL_HOT_POLL_VOTE's hot-spot data is the 1-based option number the GUI
- * shows the user -- friendsh3ep.c subtracts 1 before building this
- * request). Sent as a single-element JSON array ("choices":[N]) -- this
- * app's poll UI only supports single-choice voting (see FS3ETootView's
- * poll compose window, no "multiple choice" option either), so there's
- * never more than one index to send.
+ * the poll object directly. fs3evp_ChoiceMask is the set of
+ * chosen options, bit 0 = first option. Sent as a JSON array of 0-based
+ * indexes ("choices":[0,2]): one for a single-choice poll, one or more for
+ * a multiple-choice one. The server only accepts one vote per user, so all
+ * the choices have to be in the same request.
  *
  * fs3evp_StatusId travels through unchanged, carried only so the reply
  * handler (fs3erequests.c) knows which status to re-fetch on success --
@@ -1365,12 +1366,12 @@ typedef struct FS3ENetVotePollReq {
     char *fs3evp_AccessToken;
     char *fs3evp_PollId;
     char *fs3evp_StatusId;
-    ULONG fs3evp_ChoiceIndex;
+    ULONG fs3evp_ChoiceMask;
 } FS3ENetVotePollReq;
 
 FS3ENetVotePollReq *FS3ENetVotePollReq_Alloc(
     const char *apiBaseUrl, const char *accessToken,
-    const char *pollId, const char *statusId, ULONG choiceIndex);
+    const char *pollId, const char *statusId, ULONG choiceMask);
 
 typedef struct FS3ENetVotePollReply {
     char *fs3evp_StatusId; /* echoed from the request, see above */

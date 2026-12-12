@@ -53,8 +53,12 @@ enum FS3EThumbKind
 {
     FS3ETHUMB_KIND_AVATAR = 0,  /* Key is an @acct */
     FS3ETHUMB_KIND_MEDIA  = 1,  /* Key is the attachment's preview/URL */
+    FS3ETHUMB_KIND_EMOJI  = 3,  /* Key is a server custom emoji's image URL.
+                                 * Always fs3etmr_RawDecode, and the one kind
+                                 * whose raw pixels are ARGB, at their exact
+                                 * original size: see fs3ecustomemoji.h */
     FS3ETHUMB_KIND_CARD   = 2   /* Key is a link preview card's image URL --
-                                 * this process itself never branches on Kind
+                                 * this process itself only branches on KIND_EMOJI
                                  * (width/height are separate explicit args below), it's
                                  * purely an echo the GUI uses to route the reply to the
                                  * right AvatarImages_*ThumbReady pool (see
@@ -88,6 +92,10 @@ enum FS3EThumbKind
  * for the minified path. */
 #define FS3ETHUMB_MEDIA_RAW_MAX_W  1024
 #define FS3ETHUMB_MEDIA_RAW_MAX_H  1024
+
+/* Custom emoji images keep their original size (no halving); one larger
+ * than this on either side is refused. Usual sizes are 32 to 256. */
+#define FS3ETHUMB_EMOJI_MAX_SIDE   1024
 
 /*
  * Header-plus-payload message, same shape network_fs3e/fs3enet.h's
@@ -179,6 +187,8 @@ typedef struct FS3EThumbMakeReply
      *     the decoded-at-native-size (capped) pixels themselves -- see
      *     FS3EThumb_HandleMakeRaw. fs3etmy_ThumbPath is empty in this
      *     case, nothing was ever written to disk.
+     *   - KIND_EMOJI: same, except the buffer is A,R,G,B, 4 bytes/pixel
+     *     (BmImage_ReadSourceArgb), adopted by fs3ecustomemoji.c.
      *   - fs3etmr_RawDecode FALSE (any Kind, the minified path): the
      *     thumbnail process reads its own just-(re)confirmed BMP output
      *     back with RgbImage_LoadBmp() before replying -- see

@@ -39,7 +39,7 @@ typedef struct FS3ESettings {
     /* Font rendering */
     int   fontPointSize;  /* point size loaded into URPDrawContext; default 12 */
     short antialias;      /* TRUE = antialias when possible */
-    short emojiQuality;   /* TRUE = high-quality emoji scaling */
+    int   emojiQuality;   /* FS3E_EMOJIQ_*, default FS3E_EMOJIQ_SCALING */
 
     /* UI theme */
     char *themeName;      /* AllocVec'd theme name, NULL = built-in default */
@@ -165,6 +165,17 @@ typedef struct FS3ESettings {
     short warningDone;
 
 } FS3ESettings;
+
+/* emojiQuality enum -- index matches the combo's CHOOSER_Active order, and
+ * the saved tooltype: 0 and 1 are what it held when this was a checkbox.
+ * See FS3EStyle_EmojiPrefFlags() for what each one turns on. */
+enum {
+    FS3E_EMOJIQ_LOW = 0,      /* nearest pixel scaling */
+    FS3E_EMOJIQ_SCALING,      /* smooth scaling */
+    FS3E_EMOJIQ_FULLBLEND,    /* + exact alpha blending on 16/24/32 bit
+                               * screens (utf8rastport.library v7) */
+    FS3E_EMOJIQ_COUNT
+};
 
 /* scalingQuality enum -- index matches the combo's CHOOSER_Active order */
 enum {

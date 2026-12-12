@@ -598,15 +598,19 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
                              post->node.mln_Succ;
                              post = (TTLPost *)post->node.mln_Succ)
                         {
-                            if (!post->postId ||
-                                strcmp(post->postId, setup->postId) != 0)
+                            /* By targetId too: boosts and notifications
+                             * of that status are other rows, with their own
+                             * postId, possibly several in one channel. */
+                            if ((!post->postId ||
+                                 strcmp(post->postId, setup->postId) != 0) &&
+                                (!post->targetId ||
+                                 strcmp(post->targetId, setup->postId) != 0))
                                 continue;
 
                             ttl_post_refresh_fields(post, setup);
                             post->dirty         = TRUE;
                             post->hotSpotsDirty = TRUE;
                             matched = TRUE;
-                            break; /* unique within this channel's list */
                         }
                     }
 

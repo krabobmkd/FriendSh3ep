@@ -172,6 +172,26 @@ static void release_pens(struct ColorMap *cm, FS3EManagedColor *arr, int count)
 /* Draw context helpers                                                 */
 /* ------------------------------------------------------------------ */
 
+ULONG FS3EStyle_EmojiPrefFlags(int emojiQuality)
+{
+    ULONG flags = 0;
+    if (emojiQuality >= FS3E_EMOJIQ_SCALING)   flags |= URP_PREF_HIGHFILTERING;
+    /* Ignored by utf8rastport.library before v7. */
+    if (emojiQuality >= FS3E_EMOJIQ_FULLBLEND) flags |= URP_PREF_FULL_ARGB_BLEND;
+    return flags;
+}
+
+/* Applies the emoji quality setting to a timeline DC, other flags kept. The
+ * library only flushes the DC's glyph cache if the flags really change. */
+static void set_dc_emoji_quality(struct URPDrawContext *dc, int emojiQuality)
+{
+    if (!dc) return;
+    URPDC_SetPreferenceFlags(dc,
+        (URPDC_GetPreferenceFlags(dc) &
+            ~(URP_PREF_HIGHFILTERING | URP_PREF_FULL_ARGB_BLEND)) |
+        FS3EStyle_EmojiPrefFlags(emojiQuality));
+}
+
 /* Create one DC, add the two standard fonts, return it (or NULL). */
 static struct URPDrawContext *make_dc(const char *label,
                                      LONG bodySize, LONG emojiSize,
@@ -357,6 +377,10 @@ void FS3EStyle_SetFontSize(FS3EStyle *st,FS3ESettings   *settings)
     int fontsChanged;
 
     if (!st) return;
+
+    set_dc_emoji_quality(st->dcNormal,   settings->emojiQuality);
+    set_dc_emoji_quality(st->dcUsername, settings->emojiQuality);
+    set_dc_emoji_quality(st->dcMini,     settings->emojiQuality);
 
     /* pri/emo are already defaulted; fallback1/2/3 compare raw (NULL =
      * absent slot) since resize_dc's font count depends on which of them
@@ -925,11 +949,11 @@ BOOL FS3EStyle_LoadThemeImages(FS3EStyle *st, struct Screen *scr)
         }
     }
 
-    /* btdeck.iff: PlayMode/ScrollUp/NetworkLed/Back row-2 title bar
+    /* btdeck.iff: PlayMode/ScrollUp/NetworkLed/Back/Refresh row-2 title bar
      * buttons -- same "2 columns (unselected | selected) x N rows" sheet
      * convention as tbbuttons.iff above, one row per FS3ESTYLE_BTDECK_*
      * slot. "titlebar.btdeck.rows" (default FS3ESTYLE_BTDECK_COUNT) lets an
-     * older 3-row sheet (no Back row) slice correctly; slots past the
+     * older 4-row sheet (no Refresh row) slice correctly; slots past the
      * sheet's rows stay NULL and fall back to the built-in glyphs in
      * FS3EStyle_SyncTitleBarDeckButtons. Same "don't build images over an
      * unloaded bitmap" reasoning as tbImages[] above. */
@@ -1154,6 +1178,7 @@ void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *scrollUpBtn,
                                         Object *playModeBtn,
                                         Object *backBtn,
+                                        Object *refreshBtn,
                                         BOOL defaultsOnly)
 {
     if (!st) return;
@@ -1166,6 +1191,8 @@ void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                       st->btDeckDefaultImages[FS3ESTYLE_BTDECK_PLAYMODE], defaultsOnly);
     sync_image_button(backBtn, st->btDeckImages[FS3ESTYLE_BTDECK_BACK],
                       st->btDeckDefaultImages[FS3ESTYLE_BTDECK_BACK], defaultsOnly);
+    sync_image_button(refreshBtn, st->btDeckImages[FS3ESTYLE_BTDECK_REFRESH],
+                      st->btDeckDefaultImages[FS3ESTYLE_BTDECK_REFRESH], defaultsOnly);
 }
 
 /* Push UBTP9_Patch9 onto accountBtn (FS3ESTYLE_PATCH9_BT1) and newtootBtn

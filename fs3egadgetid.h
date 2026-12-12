@@ -62,6 +62,7 @@
 #define GID_SEARCH_WORD_EDITOR       90
 #define GID_SEARCH_WORD_TYPE_CHOOSER 91  /* "Word" / "People" / "Server" mode picker, right of the editor */
 #define GID_TITLEBAR_BACK            92  /* title bar row 2, left of accounts: momentary, FS3EApp_HistoryBack (history back) */
+#define GID_TITLEBAR_REFRESH         94  /* title bar row 2, between back and accounts: momentary, Action_Refresh (like F5) */
 #define GID_TITLEBAR_USERICON        93  /* title bar row 2, far left: connected user's avatar (TBUserIconClass), momentary, user view like F1 */
 
 

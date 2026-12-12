@@ -276,8 +276,8 @@ struct ttlpPrepare {
  * FS3EApp_RefreshVisibleToots(), the F5 "refresh what's on screen" feature. */
 #define TTIMELINE_GetVisiblePosts     (TTIMELINE_Base + 33)
 /* [S] TTLPostSetup*: an already-displayed post's data was just re-fetched
- * from the server (F5 refresh) -- every channel's copy of the post with a
- * matching postId is patched from setup's status-derived fields (content,
+ * from the server (F5, edit, poll vote) -- every post of every channel
+ * with that postId or targetId (boosts, notifications) is patched from setup's status-derived fields (content,
  * author display, avatar, media, counts, poll), NOT its notification-
  * specific fields (notifType/notifActorName/notifActorAcct/notifStatusId
  * are left untouched -- a plain status refetch carries none of that) or
@@ -353,7 +353,8 @@ struct TTLHotSpotEvent {
                            * reblog wrapper (TTLPost.targetId, else postId) */
     const char *acct;     /* owning post's original author @user@instance */
     const char *mediaIds; /* comma-joined media_attachments[].id (TTL_HOT_MODIFY) */
-    const char *pollId;   /* the poll's own id (TTL_HOT_POLL_VOTE) */
+    const char *pollId;   /* the poll's own id (TTL_HOT_POLL_VOTE/SUBMIT) */
+    ULONG       pollChoices; /* TTL_HOT_POLL_SUBMIT: checked options, bit 0 = first */
     const char *audioUrl; /* shown attachment's real audio file (TTL_HOT_PLAY_AUDIO;
                            * str is then the cover image) */
     const char *videoUrl; /* shown attachment's real video file (TTL_HOT_IMAGE
@@ -502,7 +503,9 @@ typedef struct TTLPointerQuery {
 #define TTL_MEDIA_KIND_UNKNOWN 4
 
 /* Max poll ("survey") options a post carries (matches
- * FS3ENET_MAX_POLL_OPTIONS / Mastodon's own cap). pollOptionCount==0
+ * FS3ENET_MAX_POLL_OPTIONS). Vanilla Mastodon allows 4, some instances
+ * more. All of them are displayed and can be voted for; this is not the
+ * limit for composing a poll (FS3ETOOT_NUM_POLL_OPTIONS). pollOptionCount==0
  * means the post has no poll. Mastodon disallows a status having both
  * a poll and media_attachments, so mediaCount/pollOptionCount are
  * mutually exclusive in practice -- the layout treats them as
@@ -518,20 +521,15 @@ typedef struct TTLPointerQuery {
  *     per option (no bars/percentages -- Mastodon's own apps hide results
  *     from an un-voted open poll too, so a vote isn't biased by seeing
  *     tallies first), each row a TTL_HOT_POLL_VOTE hot-spot (see that
- *     type's own comment) up to TTL_POST_MAX_POLL_VOTE_HOTSPOTS options;
+ *     type's own comment). A multiple-choice poll (pollMultiple) has check
+ *     boxes instead (TTL_HOT_POLL_CHOICE, a click only toggles the box),
+ *     plus a "Vote" button row (TTL_HOT_POLL_SUBMIT) sending all of them
+ *     at once, since the server only accepts one vote per user;
  *     summary line reads "X left" (no vote count shown yet either).
- * Submitting the actual vote (POST /api/v1/polls/:id/votes) is still
- * future work -- see TTL_HOT_POLL_VOTE's own comment. */
-#define TTL_POST_MAX_POLL_OPTIONS 8
-
-/* How many of a poll's options get their own clickable TTL_HOT_POLL_VOTE
- * row -- matches this app's own compose-side cap (FS3ETootView's four
- * pollOptionEditor rows, fs3etootview.h), not TTL_POST_MAX_POLL_OPTIONS
- * above (which exists to hold whatever a foreign poll from another client/
- * instance carries, display-only past this many). A poll with more than
- * this many options (not creatable from this app, but readable from one
- * that allows it) simply shows its extra options without a vote hot-spot. */
-#define TTL_POST_MAX_POLL_VOTE_HOTSPOTS 4
+ * Submitting the actual vote (POST /api/v1/polls/:id/votes) is the click
+ * handler's job -- see TTL_HOT_POLL_VOTE's own comment. Option sets are
+ * carried as ULONG bit masks, so this can't go over 32. */
+#define TTL_POST_MAX_POLL_OPTIONS 20
 
 /* Parallels network_fs3e/fs3enet.h's enum FS3ENetNotifType. Kept as its
  * own small set of defines rather than a shared header, same reasoning as
@@ -1177,10 +1175,10 @@ typedef struct TTLInstanceBlockedUpdate {
 #define TTL_HOT_POLL_VOTE    28 /* one poll-answer row, open poll not yet voted on (see
                                  * TTL_POST_MAX_POLL_OPTIONS's render-mode comment) -- the
                                  * radio-button glyph + option title together, full row
-                                 * width same as TTL_HOT_THREAD. Up to
-                                 * TTL_POST_MAX_POLL_VOTE_HOTSPOTS of these per post, one per
-                                 * option. data is the 1-based option number as an ASCII
-                                 * digit string ("1".."4", dataLen 1) -- which option this
+                                 * width same as TTL_HOT_THREAD. One per option, up to
+                                 * TTL_POST_MAX_POLL_OPTIONS of these per post.
+                                 * data is the 1-based option number as an ASCII
+                                 * string ("1".."20", dataLen 1 or 2) -- which option this
                                  * row is, since postId/targetId only identifies the toot
                                  * (one poll each, but four+ answers). postId is this post's
                                  * targetId, same convention as every other action hot-spot.
@@ -1236,6 +1234,15 @@ typedef struct TTLInstanceBlockedUpdate {
                                  * owning post's acct (TTLHotSpotEvent.acct) names the
                                  * file for "Save Image...". The click handler
                                  * (friendsh3ep.c) calls FS3EMediaView_ShowAvatarUrl(). */
+
+#define TTL_HOT_POLL_CHOICE  33 /* one check box row of an open multiple-choice poll not yet
+                                 * voted on. Purely local: ttl_toot_activate toggles the
+                                 * box (TTLPost.pollSelMask), external code has nothing to
+                                 * do. data is the option number, as TTL_HOT_POLL_VOTE. */
+#define TTL_HOT_POLL_SUBMIT  34 /* "Vote" button under those rows, only there when at least
+                                 * one box is checked. TTLHotSpotEvent.pollChoices is the
+                                 * set of checked options, postId/pollId as for
+                                 * TTL_HOT_POLL_VOTE. */
 
 /* Opaque handle; cast to TTLHotSpot* from private header if needed */
 typedef struct TTLHotSpot TTLHotSpot;

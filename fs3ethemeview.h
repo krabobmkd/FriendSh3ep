@@ -6,7 +6,7 @@
  *
  * Layout:
  *   Options group (horizontal):
- *     [ ] Antialias when possible    [ ] Emoji quality scaling
+ *     [ ] Antialias when possible    Emoji quality: [chooser]
  *   Fonts group (vertical):
  *     Primary font:    [path display........] [X]
  *     Fallback font 1: [path display........] [X]
@@ -28,6 +28,8 @@
 #include <intuition/classusr.h>
 #include <intuition/intuition.h>
 
+#include "fs3esettings.h"   /* FS3E_EMOJIQ_COUNT */
+
 /* Maximum theme slots for chooser nodes (populated later). */
 #define FS3ETHEMEVIEW_MAX_THEMES  32
 
@@ -41,7 +43,9 @@ typedef struct FS3EThemeView {
 
     /* Options group */
     Object *antialiasCheck;
-    Object *emojiQualityCheck;
+    Object *emojiQualityChooser;        /* index = FS3E_EMOJIQ_* */
+    struct List  emojiQualityList;
+    struct Node *emojiQualityNodes[FS3E_EMOJIQ_COUNT];
 
     /* Font path getfile gadgets */
     Object *primaryFontGF;

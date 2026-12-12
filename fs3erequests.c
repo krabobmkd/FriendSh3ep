@@ -988,6 +988,26 @@ void FS3EApp_OpenDiscussion(const char *statusId, BOOL includeAncestors)
     if (req) FS3EApp_NetSend(FS3ENETQ_TIMELINE, req, sizeof(*req));
 }
 
+/* Re-fetches one status and patches it in place wherever it's displayed
+ * (TTIMELINE_RefreshPost), same request as F5 below. For a change just
+ * accepted by the server (edit, poll vote); no-op if it isn't displayed
+ * anymore when the reply lands. */
+static void FS3EApp_RefreshStatus(const char *statusId)
+{
+    char tl[128];
+    FS3ENetTimelineReq *req;
+
+    if (!statusId || !statusId[0] || !app->tootTimeline || !app->accountApiBaseUrl) return;
+
+    snprintf(tl, sizeof(tl), "statuses/%s", statusId);
+    req = FS3ENetTimelineReq_Alloc(app->viewMode, FS3ENETPAGE_INITIAL,
+              app->accountGeneration, FS3ENET_TLSHAPE_SINGLE_REFRESH,
+              app->accountApiBaseUrl,
+              app->accountAccessToken ? app->accountAccessToken : "",
+              tl, "", statusId, NULL);
+    if (req) FS3EApp_NetSend(FS3ENETQ_TIMELINE, req, sizeof(*req));
+}
+
 /* F5 -- see this function's doc comment in fs3erequests.h. One
  * FS3ENETQ_TIMELINE/SINGLE_REFRESH request per visible toot (Mastodon has
  * no bulk "get statuses by ids" endpoint); each queues at normal priority
@@ -3323,14 +3343,12 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
         break;
 
     case FS3ENETQ_EDIT_STATUS:
-        /* Mirrors POST_STATUS's reply handling exactly -- deliberately not
-         * patching the edited text into the live timeline in place (see
-         * fs3etoottimeline.h's TTLPostUpdate, which only carries
-         * favourited/reblogged today, no body/content field); the edited
-         * text will just show correctly whenever the timeline next
-         * naturally refreshes, same as a freshly-POSTed toot already
-         * behaves (no local insert either). */
+        /* Re-fetch the edited toot so the displayed one changes right
+         * away, rather than patching in the text that was sent: mentions,
+         * links and media come back as the server formatted them. */
         if (msg->fs3em_Result == FS3ENETR_OK) {
+            if (msg->fs3em_Data)
+                FS3EApp_RefreshStatus(((FS3ENetEditStatusReply *)msg->fs3em_Data)->fs3ee_StatusId);
             FS3ETootView_Close(&app->tootView);
         } else {
             FS3ERequester_Show(app->tootView.window, "FriendSh3ep - Toot Error",
@@ -3530,21 +3548,8 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
          * failed toggle. May have scrolled out of every channel by the
          * time this lands -- TIMELINE_RefreshPost is a silent no-op then,
          * same as every other async reply racing a list change. */
-        if (msg->fs3em_Result == FS3ENETR_OK && app->tootTimeline && app->accountApiBaseUrl) {
-            FS3ENetVotePollReply *reply = (FS3ENetVotePollReply *)msg->fs3em_Data;
-            if (reply->fs3evp_StatusId && reply->fs3evp_StatusId[0]) {
-                char tl[128];
-                FS3ENetTimelineReq *req;
-
-                snprintf(tl, sizeof(tl), "statuses/%s", reply->fs3evp_StatusId);
-                req = FS3ENetTimelineReq_Alloc(app->viewMode, FS3ENETPAGE_INITIAL,
-                          app->accountGeneration, FS3ENET_TLSHAPE_SINGLE_REFRESH,
-                          app->accountApiBaseUrl,
-                          app->accountAccessToken ? app->accountAccessToken : "",
-                          tl, "", reply->fs3evp_StatusId, NULL);
-                if (req) FS3EApp_NetSend(FS3ENETQ_TIMELINE, req, sizeof(*req));
-            }
-        }
+        if (msg->fs3em_Result == FS3ENETR_OK && msg->fs3em_Data)
+            FS3EApp_RefreshStatus(((FS3ENetVotePollReply *)msg->fs3em_Data)->fs3evp_StatusId);
         break;
 
     case FS3ENETQ_BOOKMARKS_SYNC:
@@ -3990,6 +3995,15 @@ BOOL FS3EApp_HandleThumbReply(FS3EThumbMessage *msg)
      * "an allocation failure isn't worth failing over" precedent as
      * network_fs3e/fs3enet.c's FS3ENet_SendProgress). */
     if (!reply) return FALSE;
+
+    /* Custom emoji image: ARGB pixels (NULL if decoding failed), not for
+     * the avatar/media pools. The emoji module takes the buffer over. */
+    if (reply->fs3etmy_Kind == FS3ETHUMB_KIND_EMOJI) {
+        UBYTE *argb = reply->fs3etmy_RawPixels;
+        reply->fs3etmy_RawPixels = NULL;
+        return FS3ECustomEmoji_OnDecoded(reply->fs3etmy_Key, argb,
+                                         reply->fs3etmy_RawWidth, reply->fs3etmy_RawHeight);
+    }
 
     /* A raw-decode reply (fs3etmy_RawPixels non-NULL) has an empty
      * fs3etmy_ThumbPath -- nothing was written to disk (see

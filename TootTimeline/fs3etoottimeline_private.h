@@ -131,6 +131,9 @@
  * treatment as the padding constants above. */
 #define TTL_POLL_BAR_H      6
 #define TTL_POLL_ROW_GAP    3
+#define TTL_POLL_VOTE_PADX  10  /* "Vote" button of a multiple-choice poll */
+#define TTL_POLL_VOTE_PADY  3
+#define TTL_POLL_VOTE_LABEL "Vote"
 
 /* Gap in pixels between action-bar buttons (Reply / Boost / Fave) */
 #define TTL_ACTION_GAP            8
@@ -196,8 +199,11 @@ typedef struct {
 /* hotSpotsDirty so a stale pointer never gets read in between.         */
 /* ------------------------------------------------------------------ */
 
-#define TTL_HOTSPOT_MAX_PER_TOOT   32
-#define TTL_HOTSPOT_POOL_TOOTS      8   /* 8 * 32 == 256 total pool slots */
+/* Must leave room for the action bar etc. after a poll's
+ * TTL_POST_MAX_POLL_OPTIONS rows: hot-spots past the max are dropped, and
+ * the buttons are added last. */
+#define TTL_HOTSPOT_MAX_PER_TOOT   48
+#define TTL_HOTSPOT_POOL_TOOTS      8   /* 8 * 48 == 384 total pool slots */
 
 struct TTLHotSpot {
     WORD        x, y, w, h;  /* pixel rect; x/w absolute gadget X, y/h relative to post->timelineY */
@@ -557,6 +563,11 @@ typedef struct TTLPost {
     char  *pollExpiresAt;       /* see TTLPostSetup.pollExpiresAt; NULL/"" = none */
     BOOL   pollVoted;           /* see TTLPostSetup.pollVoted */
     WORD   pollBlockY;
+    WORD   pollVoteRowY;        /* top of the "Vote" button, same "store once"
+                                 * rule as pollBlockY; 0 = no button */
+    ULONG  pollSelMask;         /* checked boxes of an open multiple-choice poll,
+                                 * bit 0 = first option. Local UI state, kept by a
+                                 * refresh as long as it's the same poll. */
 
     /* "N replies" thread-indicator row (vertical bar + "...", see
      * TTL_HOT_THREAD) -- post-relative Y of its top, computed once by
@@ -900,6 +911,14 @@ INLINE BOOL ttl_poll_show_results(const TTLPost *post)
 {
     return (BOOL)(post->pollExpired || post->pollVoted);
 }
+
+/* Size of the "Vote" button, shared by ttl_toot_layout/render/
+ * build_hotspots. */
+INLINE WORD ttl_poll_vote_height(const TTLData *inst)
+{
+    return (WORD)(inst->miniLineHeight + TTL_POLL_VOTE_PADY * 2);
+}
+WORD ttl_poll_vote_width(TTLData *inst);
 
 /* Lowest scrollY a channel may be clamped to. contentTopY is where the
  * *list*'s own content starts (see ttl_rebuild_ypositions) -- with a

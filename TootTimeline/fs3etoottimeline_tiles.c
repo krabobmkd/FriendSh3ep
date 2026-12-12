@@ -450,6 +450,31 @@ static void ttl_format_poll_remaining(const char *expiresAt, LONG clockOffset,
     }
 }
 
+/* Check box of a multiple-choice poll option: size x size at x,y. Drawn
+ * rather than a font glyph so it never depends on the font's coverage. */
+static void ttl_draw_check_box(struct RastPort *rp, WORD x, WORD y, WORD size,
+                               BOOL checked, LONG framePen, LONG markPen)
+{
+    WORD r = (WORD)(x + size - 1), b = (WORD)(y + size - 1);
+
+    SetAPen(rp, framePen);
+    Move(rp, x, y);
+    Draw(rp, r, y);
+    Draw(rp, r, b);
+    Draw(rp, x, b);
+    Draw(rp, x, y);
+    if (checked) {
+        WORD midX = (WORD)(x + (size * 2) / 5);
+        WORD i;
+        SetAPen(rp, markPen);
+        for (i = 0; i < 2; i++) {   /* 2 pixels thick */
+            Move(rp, (WORD)(x + 2 + i), (WORD)(y + size / 2));
+            Draw(rp, (WORD)(midX + i), (WORD)(b - 2));
+            Draw(rp, (WORD)(r - 3 + i), (WORD)(y + 2));
+        }
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* ttl_draw_avatar_placeholder                                          */
 /*                                                                      */
@@ -1286,18 +1311,57 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                          * poll so seeing them can't bias the vote). */
                         for (oi = 0; oi < post->pollOptionCount; oi++) {
                             const char *title = post->pollOptionTitles[oi] ? post->pollOptionTitles[oi] : "";
-                            struct URPTextMetric m;
+                            WORD markW;
 
-                            URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
-                            tile_draw_text(inst, rp, textX, (WORD)(rowY + inst->miniLineAscent),
-                                           "\xE2\x97\x8B" /* U+25CB WHITE CIRCLE */, dcMini);
-                            URPDC_TextSizeUTF8(dcMini, "\xE2\x97\x8B", -1, &m);
+                            if (post->pollMultiple) {
+                                markW = inst->miniLineAscent;
+                                if (markW < 7) markW = 7;
+                                ttl_draw_check_box(rp, textX, rowY, markW,
+                                    (BOOL)((post->pollSelMask >> oi) & 1), dimPen, txtPen);
+                                markW += 2;
+                            } else {
+                                struct URPTextMetric m;
+                                URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
+                                tile_draw_text(inst, rp, textX, (WORD)(rowY + inst->miniLineAscent),
+                                               "\xE2\x97\x8B" /* U+25CB WHITE CIRCLE */, dcMini);
+                                URPDC_TextSizeUTF8(dcMini, "\xE2\x97\x8B", -1, &m);
+                                markW = (WORD)m.width;
+                            }
 
                             URPDC_SetDrawColorFromPen(dcMini, inst->screen, txtPen, bgPen);
-                            tile_draw_text(inst, rp, (WORD)(textX + m.width + TTL_POLL_ROW_GAP),
+                            tile_draw_text(inst, rp, (WORD)(textX + markW + TTL_POLL_ROW_GAP),
                                            (WORD)(rowY + inst->miniLineAscent), title, dcMini);
 
                             rowY = (WORD)(rowY + inst->miniLineHeight + TTL_POLL_ROW_GAP);
+                        }
+
+                        /* "Vote" -- a filled button once a box is checked,
+                         * before that just a dim outline (not clickable,
+                         * see ttl_toot_build_hotspots). */
+                        if (post->pollMultiple && post->pollVoteRowY > 0) {
+                            WORD btnY = (WORD)(drawY + post->pollVoteRowY);
+                            WORD btnR = (WORD)(textX + ttl_poll_vote_width(inst) - 1);
+                            WORD btnB = (WORD)(btnY + ttl_poll_vote_height(inst) - 1);
+
+                            if (post->pollSelMask) {
+                                LONG btnPen = (LONG)FS3E_PEN(inst->style, FS3E_COLOR_BUTTON_BG);
+                                SetAPen(rp, btnPen);
+                                RectFill(rp, textX, btnY, btnR, btnB);
+                                URPDC_SetDrawColorFromPen(dcMini, inst->screen,
+                                    (LONG)FS3E_PEN(inst->style, FS3E_COLOR_ACTION_TEXT), btnPen);
+                            } else {
+                                SetAPen(rp, dimPen);
+                                Move(rp, textX, btnY);
+                                Draw(rp, btnR, btnY);
+                                Draw(rp, btnR, btnB);
+                                Draw(rp, textX, btnB);
+                                Draw(rp, textX, btnY);
+                                URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
+                            }
+                            tile_draw_text(inst, rp, (WORD)(textX + TTL_POLL_VOTE_PADX),
+                                (WORD)(btnY + TTL_POLL_VOTE_PADY + inst->miniLineAscent),
+                                TTL_POLL_VOTE_LABEL, dcMini);
+                            rowY = (WORD)(btnB + 1 + TTL_POLL_ROW_GAP);
                         }
                     }
 
@@ -1748,7 +1812,7 @@ void ttl_notify_hotspot(TTLData *inst, const TTLPost *post,
     const char *postId = NULL, *acct = NULL, *mediaIds = NULL;
     const char *pollId = NULL, *audioUrl = NULL, *videoUrl = NULL;
     ULONG lStr, lPost, lAcct, lMedia, lPoll, lAudio, lVideo;
-    ULONG flags = 0;
+    ULONG flags = 0, pollChoices = 0;
     char *cursor;
 
     if (!inst->target) return;
@@ -1763,6 +1827,7 @@ void ttl_notify_hotspot(TTLData *inst, const TTLPost *post,
         acct     = post->acct;
         mediaIds = post->mediaIdsJoined;
         pollId   = post->pollId;
+        if (hs->type == TTL_HOT_POLL_SUBMIT) pollChoices = post->pollSelMask;
         /* The CURRENTLY-shown attachment's real audio/video file -- can
          * differ from hs->data, which is the cover image / preview frame
          * (see TTLPost.mediaAudioUrls/mediaVideoUrls). */
@@ -1796,6 +1861,7 @@ void ttl_notify_hotspot(TTLData *inst, const TTLPost *post,
 
     ev->type  = (ULONG)hs->type;
     ev->flags = flags;
+    ev->pollChoices = pollChoices;
     cursor = (char *)(ev + 1);
     ttl_hs_pack(&cursor, &ev->str,      hs->data, lStr);
     ttl_hs_pack(&cursor, &ev->postId,   postId,   lPost);

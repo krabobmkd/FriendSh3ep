@@ -635,6 +635,122 @@ BOOL BmImage_ReadSourceRgbCapped(const char *srcPath,
     return ok;
 }
 
+/* Sets the A byte of every pixel of an ARGB buffer from the transparent
+ * colour index of a palette picture (see bmimage_mask_from_planar).
+ * FALSE if path isn't such a picture: argb is left alone. */
+static BOOL bmimage_alpha_from_index(const char *path, UBYTE *argb, ULONG w, ULONG h)
+{
+    Object *dto;
+    UBYTE  *mask;
+    ULONG   x, y, stride = (w + 7) >> 3;
+    BOOL    ok = FALSE;
+
+    mask = (UBYTE *)AllocVec(stride * h, MEMF_ANY | MEMF_CLEAR);
+    if (!mask) return FALSE;
+
+    /* Raw: no screen, no remap, so the original indices are still there. */
+    dto = NewDTObject((APTR)path,
+        DTA_GroupID, GID_PICTURE,
+        PDTA_Remap,  FALSE,
+        TAG_DONE);
+    if (dto) {
+        DoMethod(dto, DTM_PROCLAYOUT, (ULONG)NULL, (ULONG)TRUE);
+        ok = bmimage_mask_from_planar(dto, mask, stride, w, h);
+        DisposeDTObject(dto);
+    }
+    if (ok) {
+        for (y = 0; y < h; y++) {
+            const UBYTE *mrow = mask + y * stride;
+            for (x = 0; x < w; x++, argb += 4)
+                argb[0] = (mrow[x >> 3] & (0x80 >> (x & 7))) ? 255 : 0;
+        }
+    }
+    FreeVec(mask);
+    return ok;
+}
+
+BOOL BmImage_ReadSourceArgb(const char *srcPath, UWORD maxSide,
+                             UBYTE **outBuf, ULONG *outWidth, ULONG *outHeight,
+                             BmImageError *outError)
+{
+    Object              *dto;
+    struct BitMapHeader *bmhd = NULL;
+    UBYTE               *buf, *p, minA = 255, maxA = 0;
+    ULONG                w, h, i, nbpix;
+    UBYTE                masking;
+    BmImageError         err = BMIMAGE_OK;
+
+    if (!srcPath || !srcPath[0] || !outBuf || !outWidth || !outHeight)
+        err = BMIMAGE_ERR_NO_PATH;
+    else if (!DataTypesBase)
+        err = BMIMAGE_ERR_NO_DATATYPES;
+    if (outError) *outError = err;
+    if (err != BMIMAGE_OK) return FALSE;
+
+    dto = NewDTObject((APTR)srcPath,
+        DTA_GroupID,             GID_PICTURE,
+        PDTA_Remap,              FALSE,
+        PDTA_DestMode,           PMODE_V43,
+        PDTA_SubClassRendersAll, TRUE,
+        TAG_DONE);
+    if (!dto) {
+        if (outError) *outError = BMIMAGE_ERR_OPEN_FAILED;
+        return FALSE;
+    }
+
+    GetDTAttrs(dto, PDTA_BitMapHeader, (ULONG)&bmhd, TAG_DONE);
+    if (!bmhd || bmhd->bmh_Width < 1 || bmhd->bmh_Height < 1 ||
+        bmhd->bmh_Width > maxSide || bmhd->bmh_Height > maxSide) {
+        DisposeDTObject(dto);
+        if (outError) *outError = BMIMAGE_ERR_NO_BITMAP;
+        return FALSE;
+    }
+    w       = bmhd->bmh_Width;
+    h       = bmhd->bmh_Height;
+    masking = bmhd->bmh_Masking;
+
+    buf = (UBYTE *)AllocVec(w * h * 4, MEMF_ANY | MEMF_CLEAR);
+    if (!buf) {
+        DisposeDTObject(dto);
+        if (outError) *outError = BMIMAGE_ERR_NO_MEMORY;
+        return FALSE;
+    }
+
+    /* alib's DoMethod() -- DoDTMethod()/DoDTMethodA() freeze for this method. */
+    nbpix = DoMethod(dto, PDTM_READPIXELARRAY,
+                     (ULONG)buf, PBPAFMT_ARGB, w * 4,
+                     0, 0, w, h, TAG_DONE);
+    DisposeDTObject(dto);
+    if (nbpix == 0) {
+        FreeVec(buf);
+        if (outError) *outError = BMIMAGE_ERR_NO_BITMAP;
+        return FALSE;
+    }
+
+    /* What the A byte holds when the picture has no alpha channel depends
+     * on the picture.datatype version (all 0 or all 255), and older ones
+     * don't turn a transparent colour index into alpha. So it is trusted
+     * when it varies; when it is the same everywhere, the transparent
+     * colour decides, else the picture is opaque. An all-0 alpha would be
+     * an invisible image: never meant, whatever the header says. */
+    for (p = buf, i = w * h; i; i--, p += 4) {
+        if (p[0] < minA) minA = p[0];
+        if (p[0] > maxA) maxA = p[0];
+    }
+    if (minA == maxA &&
+        !(masking == mskHasTransparentColor &&
+          bmimage_alpha_from_index(srcPath, buf, w, h)) &&
+        (maxA == 0 || masking != mskHasAlpha))
+    {
+        for (p = buf, i = w * h; i; i--, p += 4) p[0] = 255;
+    }
+
+    *outBuf    = buf;
+    *outWidth  = w;
+    *outHeight = h;
+    return TRUE;
+}
+
 #define BMIMAGE_BMP_HEADER_SIZE 54  /* BITMAPFILEHEADER(14) + BITMAPINFOHEADER(40) */
 
 static void bmimage_put_u16le(UBYTE *p, UWORD v)

@@ -22,15 +22,15 @@
  *   user-icon at far-left, sized (iconSz × iconSz) with TBLAYOUT_Style's
  *   avatarGap as padding on the left, top and bottom (falls back to
  *   TBLAYOUT_ICON_MARGIN with no style); a right-hand cluster packed
- *   right-to-left: new-toot (rightmost), accounts, back, play-mode,
+ *   right-to-left: new-toot (rightmost), accounts, refresh, back, play-mode,
  *   scroll-up, network-led -- each bottom-aligned with avatarGap padding from the
- *   bottom, avatarGap between each pair. The 4 deck buttons (back/
+ *   bottom, avatarGap between each pair. The 5 deck buttons (refresh/back/
  *   play-mode/scroll-up/network-led) are sized from TBLAYOUT_Style's
  *   tbDeckButtonWidth/Height (derived from the theme's btdeck.iff, see
  *   fs3estyle.c), same "theme image cell size, else dpiH x dpiH square"
  *   fallback rule row 1's buttons already use.
  *
- *   The user icon is child 10, a private TBUserIconClass button
+ *   The user icon is child 11, a private TBUserIconClass button
  *   (fs3etbusericon.c): a stock button.gadget can't draw an RgbImage
  *   avatar. It reads the avatar fresh from its own TBUI_AvatarImages/
  *   TBUI_AccountAcct on every render (plain colour when not connected),
@@ -52,7 +52,7 @@
 /* Fallback padding around the icon (top, bottom, left) when no
  * TBLAYOUT_Style is set -- normally TBLAYOUT_Style's avatarGap is used. */
 #define TBLAYOUT_ICON_MARGIN     2
-/* Row 2 is tightened vertically: the user icon (and the 5-button right
+/* Row 2 is tightened vertically: the user icon (and the right
  * cluster with it) is drawn TBLAYOUT_ROW2_RAISE pixels higher than
  * "row 1 bottom + avatarGap", and the margin below them is
  * TBLAYOUT_ROW2_BOTTOM_TRIM pixels smaller than avatarGap -- so the whole
@@ -117,7 +117,7 @@ static void tbl_button_size(UWORD dpiH, FS3EStyle *style, WORD *btnW, WORD *btnH
 }
 
 /* Same fallback rule as tbl_button_size() above, for the row-2 deck
- * buttons (network-led/scroll-up/play-mode) sized from btdeck.iff instead
+ * buttons (network-led/scroll-up/play-mode/back/refresh) sized from btdeck.iff instead
  * of tbbuttons.iff -- see FS3ESTYLE_BTDECK_* in fs3estyle.h. */
 static void tbl_deck_button_size(UWORD dpiH, FS3EStyle *style, WORD *btnW, WORD *btnH)
 {
@@ -351,32 +351,33 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         setBounds(inst->children[1], left + w - btnW*3 - gap*3,           y1, btnW, btnH);
 
     /* Row 2 -------------------------------------------------------- */
-    /* children[10] = user icon: iconSz × iconSz, avatarGap padding on the
+    /* children[11] = user icon: iconSz × iconSz, avatarGap padding on the
      * left, raised by TBLAYOUT_ICON_RAISE from row 1's bottom + avatarGap
      * (see tbl_total_height for the matching height reduction). */
-    if (inst->childCount > 10)
-        setBounds(inst->children[10], left + avGap*2,
+    if (inst->childCount > 11)
+        setBounds(inst->children[11], left + avGap*2,
                   y2 + avGap - TBLAYOUT_ICON_RAISE, iconSz, iconSz);
 
-    /* Row 2 right cluster: new-toot (rightmost), accounts, back,
+    /* Row 2 right cluster: new-toot (rightmost), accounts, refresh, back,
      * play-mode, scroll-up, network-led -- packed right-to-left, avatarGap between
      * each pair, all bottom-aligned with (avatarGap - TBLAYOUT_ROW2_
      * BOTTOM_TRIM) padding from the bottom -- i.e. raised by
      * TBLAYOUT_ROW2_RAISE together with the user icon. accounts/new-toot are UniButtonP9 (auto-sized from their own
-     * GM_DOMAIN, same as before); the 4 deck buttons are plain
+     * GM_DOMAIN, same as before); the 5 deck buttons are plain
      * button.gadget sized directly from TBLAYOUT_Style's
      * tbDeckButtonWidth/Height (see tbl_deck_button_size), same "fixed
      * theme-image cell size" approach row 1's buttons already use --
      * there's no text/image-driven domain to query for a plain bevel
      * button with no image loaded. */
-    if (inst->childCount > 9)
+    if (inst->childCount > 10)
     {
         struct Gadget *gledbt    = (struct Gadget *) inst->children[4];
         struct Gadget *gscrollbt = (struct Gadget *) inst->children[5];
         struct Gadget *gplaybt   = (struct Gadget *) inst->children[6];
         struct Gadget *gbackbt   = (struct Gadget *) inst->children[7];
-        struct Gadget *gaccbt    = (struct Gadget *) inst->children[8];
-        struct Gadget *gnewtbt   = (struct Gadget *) inst->children[9];
+        struct Gadget *grefbt    = (struct Gadget *) inst->children[8];
+        struct Gadget *gaccbt    = (struct Gadget *) inst->children[9];
+        struct Gadget *gnewtbt   = (struct Gadget *) inst->children[10];
         struct gpDomain dmAccountBt, dmntbt;
         WORD deckBtnW, deckBtnH;
         WORD bottomY = G(o)->TopEdge + G(o)->Height
@@ -386,10 +387,10 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         tbl_deck_button_size(inst->dpiHeight, inst->style, &deckBtnW, &deckBtnH);
 
         prepDomain(&dmAccountBt,msg->gpl_GInfo);
-        DoMethodA(inst->children[8], (Msg)&dmAccountBt);
+        DoMethodA((Object *)gaccbt, (Msg)&dmAccountBt);
 
         prepDomain(&dmntbt,msg->gpl_GInfo);
-        DoMethodA(inst->children[9], (Msg)&dmntbt);
+        DoMethodA((Object *)gnewtbt, (Msg)&dmntbt);
 
         gnewtbt->Width = dmntbt.gpd_Domain.Width;
         gnewtbt->Height = dmntbt.gpd_Domain.Height;
@@ -403,6 +404,12 @@ static ULONG TitleBarLayout_OnLayout(Class *cl, Object *o, struct gpLayout *msg)
         gaccbt->TopEdge = bottomY - gaccbt->Height;
         gaccbt->LeftEdge = rightEdge - gaccbt->Width - inst->style->avatarGap;
         rightEdge = gaccbt->LeftEdge;
+
+        grefbt->Width  = deckBtnW;
+        grefbt->Height = deckBtnH;
+        grefbt->TopEdge  = bottomY - deckBtnH;
+        grefbt->LeftEdge = rightEdge - deckBtnW - inst->style->avatarGap;
+        rightEdge = grefbt->LeftEdge;
 
         gbackbt->Width  = deckBtnW;
         gbackbt->Height = deckBtnH;
@@ -561,7 +568,7 @@ static ULONG TitleBarLayout_OnRender(Class *cl, Object *o, struct gpRender *msg)
 
 
 
-    /* Row-2 user icon: child 10 (TBUserIconClass), rendered with the
+    /* Row-2 user icon: child 11 (TBUserIconClass), rendered with the
      * other children below. */
 
     /* Title bar title/logo image (titlebar.title in style.txt), masked on

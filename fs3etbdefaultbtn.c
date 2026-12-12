@@ -337,6 +337,34 @@ static const UBYTE backSelectedData[] = {
     0,0,0,0,1,0,0,0,0,0,
 };
 
+/* refresh: a clockwise circular arrow (same as F5). */
+static const UBYTE refreshNormalData[] = {
+    DECKGLYPH_HDR,
+    0,0,0,1,1,1,1,0,0,1,
+    0,0,1,1,1,1,1,1,1,1,
+    0,1,1,1,0,0,0,1,1,1,
+    1,1,1,0,0,0,1,1,1,1,
+    1,1,0,0,0,0,0,0,0,0,
+    1,1,0,0,0,0,0,0,0,0,
+    1,1,1,0,0,0,0,1,1,1,
+    0,1,1,1,0,0,1,1,1,0,
+    0,0,1,1,1,1,1,1,0,0,
+    0,0,0,1,1,1,1,0,0,0,
+};
+static const UBYTE refreshSelectedData[] = {
+    DECKGLYPH_HDR,
+    0,0,1,1,1,1,1,0,1,1,
+    0,1,2,2,2,2,2,1,2,1,
+    1,2,2,1,1,1,2,2,2,1,
+    1,2,1,0,1,2,2,2,2,1,
+    1,2,1,0,1,1,1,1,1,1,
+    1,2,1,0,0,0,0,0,0,0,
+    1,2,1,0,0,0,1,1,1,0,
+    1,2,2,1,1,1,2,2,1,0,
+    0,1,2,2,2,2,2,1,0,0,
+    0,0,1,1,1,1,1,0,0,0,
+};
+
 /* networkLed: a round LED -- dark when off, red with a dark rim when on
  * (GA_Selected, see FS3EApp's network LED update in friendsh3ep.c) */
 static const UBYTE networkLedNormalData[] = {
@@ -366,13 +394,14 @@ static const UBYTE networkLedSelectedData[] = {
     0,0,0,1,1,1,1,0,0,0,
 };
 
-/* Same order as FS3ESTYLE_BTDECK_PLAYMODE/SCROLLUP/NETWORKLED/BACK -- see
+/* Same order as FS3ESTYLE_BTDECK_PLAYMODE/SCROLLUP/NETWORKLED/BACK/REFRESH -- see
  * FS3ESTYLE_BTDECK_COUNT and FS3EStyle_SyncTitleBarDeckButtons. */
 static const FS3ETBGlyph tbDeckGlyphs[FS3ESTYLE_BTDECK_COUNT] = {
     { playModeNormalData,   playModeSelectedData },
     { scrollUpSelectedData, scrollUpNormalData },   /* inverted: outlined white arrow at rest, dark when pressed */
     { networkLedNormalData, networkLedSelectedData },
     { backSelectedData,     backNormalData },       /* inverted, same as scrollUp */
+    { refreshSelectedData,  refreshNormalData },    /* inverted, same as scrollUp */
 };
 
 /* Sheet layout, same as a theme's btdeck.iff: 2 columns (normal |

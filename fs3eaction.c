@@ -70,6 +70,7 @@ static FS3EAction s_actions[FS3EACTION_COUNT] = {
     /* FS3EACTION_TIMELINE_TOP             */ { Action_TimelineTop,            MSG_TIMELINE_TOP,             NULL },
     /* FS3EACTION_TIMELINE_AUTOSCROLL_PLAY */ { Action_TimelineAutoscrollPlay, MSG_TIMELINE_AUTOSCROLL_PLAY, NULL },
     /* FS3EACTION_TIMELINE_AUTOSCROLL_STOP */ { Action_TimelineAutoscrollStop, MSG_TIMELINE_AUTOSCROLL_STOP, NULL },
+    /* FS3EACTION_TIMELINE_BACK            */ { Action_TimelineBack,           MSG_TIMELINE_BACK,            NULL },
     /* FS3EACTION_TIMELINE_COPY_TEXT       */ { Action_TimelineCopyText,       MSG_TIMELINE_COPY_TEXT,       NULL },
     /* FS3EACTION_TIMELINE_WHO_FAVED       */ { Action_TimelineWhoFaved,       MSG_TIMELINE_WHO_FAVED,       NULL },
     /* FS3EACTION_TIMELINE_WHO_BOOSTED     */ { Action_TimelineWhoBoosted,     MSG_TIMELINE_WHO_BOOSTED,     NULL },
@@ -269,7 +270,8 @@ BOOL Action_ViewNews(struct App *ctx)
     return TRUE;
 }
 /* Menu-triggered counterpart of the F5 key (see friendsh3ep.c's
- * WMHI_RAWKEY handling, key 0x54) -- both converge on the same
+ * WMHI_RAWKEY handling, key 0x54) and of the title bar refresh button
+ * (GID_TITLEBAR_REFRESH) -- all converge on the same
  * FS3EApp_RefreshVisibleToots(), same "thin wrapper around the real
  * app-level call" pattern every other Action_View* above already uses
  * for its own key/menu counterpart. */
@@ -277,6 +279,15 @@ BOOL Action_Refresh(struct App *ctx)
 {
     (void)ctx;
     FS3EApp_RefreshVisibleToots();
+    return TRUE;
+}
+
+/* Menu-triggered counterpart of the Delete key (WMHI_RAWKEY, key 0x46)
+ * and of the title bar back button (GID_TITLEBAR_BACK). */
+BOOL Action_TimelineBack(struct App *ctx)
+{
+    (void)ctx;
+    FS3EApp_HistoryBack();
     return TRUE;
 }
 

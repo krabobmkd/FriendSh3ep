@@ -419,8 +419,6 @@ void ttl_post_refresh_fields(TTLPost *post, const TTLPostSetup *setup)
     if (post->translatedBody) FreeVec(post->translatedBody);
     if (post->language)   FreeVec(post->language);
     if (post->timestamp)  FreeVec(post->timestamp);
-    if (post->boostBy)    FreeVec(post->boostBy);
-    if (post->boostByAcct) FreeVec(post->boostByAcct);
     if (post->avatarURL)  FreeVec(post->avatarURL);
     if (post->mediaIdsJoined) FreeVec(post->mediaIdsJoined);
     if (post->cardUrl)          FreeVec(post->cardUrl);
@@ -440,6 +438,12 @@ void ttl_post_refresh_fields(TTLPost *post, const TTLPostSetup *setup)
         if (post->mediaVideoUrls[mi]) FreeVec(post->mediaVideoUrls[mi]);
         if (post->mediaBlurhash[mi]) FreeVec(post->mediaBlurhash[mi]);
     }
+    /* Keep the boxes the user checked, unless the poll was replaced (an
+     * edited poll gets a new id) or is already voted on. */
+    if (setup->pollVoted || setup->pollExpired ||
+        setup->pollOptionCount != post->pollOptionCount ||
+        !post->pollId || !setup->pollId || strcmp(post->pollId, setup->pollId) != 0)
+        post->pollSelMask = 0;
     for (mi = 0; mi < post->pollOptionCount; mi++)
         if (post->pollOptionTitles[mi]) FreeVec(post->pollOptionTitles[mi]);
     if (post->pollId)        FreeVec(post->pollId);
@@ -459,8 +463,14 @@ void ttl_post_refresh_fields(TTLPost *post, const TTLPostSetup *setup)
     post->canTranslate  = setup->canTranslate;
     post->language      = (setup->language && setup->language[0]) ? dup_str(setup->language) : NULL;
     post->timestamp = dup_str(setup->timestamp);
-    post->boostBy   = (setup->boostBy  && setup->boostBy[0])  ? dup_str(setup->boostBy)  : NULL;
-    post->boostByAcct = (setup->boostByAcct && setup->boostByAcct[0]) ? dup_str(setup->boostByAcct) : NULL;
+    /* A boost's row is refreshed from the ORIGINAL status, which doesn't say
+     * who boosted it: keep the "boosted by" line then. */
+    if (setup->boostBy && setup->boostBy[0]) {
+        if (post->boostBy)     FreeVec(post->boostBy);
+        if (post->boostByAcct) FreeVec(post->boostByAcct);
+        post->boostBy     = dup_str(setup->boostBy);
+        post->boostByAcct = (setup->boostByAcct && setup->boostByAcct[0]) ? dup_str(setup->boostByAcct) : NULL;
+    }
     post->avatarURL = (setup->avatarURL && setup->avatarURL[0]) ? dup_str(setup->avatarURL) : NULL;
     post->isOwn     = setup->isOwn;
 
@@ -936,6 +946,7 @@ static void ttl_toot_layout(TTLData *inst, TTLPost *post)
      * as-is by render/build_hotspots -- never re-derived, same fix as the
      * profile Follow-button-row bug. ---- */
     post->pollBlockY = 0;
+    post->pollVoteRowY = 0;
     if (post->pollOptionCount > 0) {
         ULONG oi;
         BOOL  showResults = ttl_poll_show_results(post);
@@ -946,6 +957,11 @@ static void ttl_toot_layout(TTLData *inst, TTLPost *post)
             if (showResults)
                 curRelY += TTL_POLL_BAR_H;     /* proportional result bar */
             curRelY += TTL_POLL_ROW_GAP;       /* gap before next option */
+        }
+        if (post->pollMultiple && !showResults) {
+            curRelY += TTL_POLL_ROW_GAP;
+            post->pollVoteRowY = (WORD)curRelY;
+            curRelY += ttl_poll_vote_height(inst) + TTL_POLL_ROW_GAP;
         }
         curRelY += inst->miniLineHeight;       /* summary line -- see ttl_toot_render */
     }
@@ -1086,6 +1102,15 @@ void ttl_hs_add(TTLPost *post, UBYTE type, WORD x, WORD y, WORD w, WORD h,
      * every hotspot except a wrapped body token, which overrides this
      * right after this call -- see ttl_scan_span_tokens/TTLHotSpot.visibleLen. */
     hs->visibleLen = hs->dataLen;
+}
+
+WORD ttl_poll_vote_width(TTLData *inst)
+{
+    struct URPTextMetric m;
+
+    if (!inst->style || !inst->style->dcMini) return 60;
+    URPDC_TextSizeUTF8(inst->style->dcMini, TTL_POLL_VOTE_LABEL, -1, &m);
+    return (WORD)(m.width + TTL_POLL_VOTE_PADX * 2);
 }
 
 static BOOL ttl_bytes_match(const unsigned char *p, const unsigned char *end,
@@ -1309,25 +1334,31 @@ static void ttl_toot_build_hotspots(TTLData *inst, TTLPost *post)
      * miniLineHeight/TTL_POLL_ROW_GAP, no bar in this mode) or the
      * clickable rect drifts from what's actually drawn -- see
      * TTLPost.pollBlockY's "store once" comment. data is the 1-based
-     * option number as an ASCII digit -- see TTL_HOT_POLL_VOTE's own
+     * option number as an ASCII string -- see TTL_HOT_POLL_VOTE's own
      * comment in fs3etoottimeline.h for why (postId/targetId alone can't
      * tell which of several answers was clicked). */
     if (post->pollOptionCount > 0 && !ttl_poll_show_results(post) &&
         post->hotSpotCount < TTL_HOTSPOT_MAX_PER_TOOT)
     {
-        static const char *const pollDigits[TTL_POST_MAX_POLL_VOTE_HOTSPOTS] = { "1", "2", "3", "4" };
+        /* Static: hot-spots only borrow their data. */
+        static const char *const pollNumbers[TTL_POST_MAX_POLL_OPTIONS] = {
+            "1",  "2",  "3",  "4",  "5",  "6",  "7",  "8",  "9",  "10",
+            "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"
+        };
         WORD  rowW = (WORD)(inst->gadWidth - textX - TTL_POST_PAD_RIGHT);
         WORD  rowH = (WORD)(inst->miniLineHeight + TTL_POLL_ROW_GAP);
         WORD  rowY = post->pollBlockY;
-        ULONG oi, voteCount = post->pollOptionCount;
+        ULONG oi;
 
-        if (voteCount > TTL_POST_MAX_POLL_VOTE_HOTSPOTS) voteCount = TTL_POST_MAX_POLL_VOTE_HOTSPOTS;
-
-        for (oi = 0; oi < voteCount && post->hotSpotCount < TTL_HOTSPOT_MAX_PER_TOOT; oi++) {
-            ttl_hs_add(post, TTL_HOT_POLL_VOTE, textX, rowY, rowW, inst->miniLineHeight,
-                       pollDigits[oi], 1);
+        for (oi = 0; oi < post->pollOptionCount && post->hotSpotCount < TTL_HOTSPOT_MAX_PER_TOOT; oi++) {
+            ttl_hs_add(post, post->pollMultiple ? TTL_HOT_POLL_CHOICE : TTL_HOT_POLL_VOTE, textX, rowY, rowW, inst->miniLineHeight,
+                       pollNumbers[oi], (ULONG)strlen(pollNumbers[oi]));
             rowY = (WORD)(rowY + rowH);
         }
+        /* Toggling a box marks hotSpotsDirty, so this follows the mask. */
+        if (post->pollMultiple && post->pollVoteRowY > 0 && post->pollSelMask)
+            ttl_hs_add(post, TTL_HOT_POLL_SUBMIT, textX, post->pollVoteRowY,
+                       ttl_poll_vote_width(inst), ttl_poll_vote_height(inst), NULL, 0);
     }
 
     /* "Follow discussion up" row -- see TTLPost.threadUpRowY. Same full-

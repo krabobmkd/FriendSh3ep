@@ -17,11 +17,15 @@
  *
  * LOADING. A new codepoint is registered at once with a transparent square
  * placeholder, so text layout is final from the start, and its image is
- * requested (FETCH_IMAGE, cache subdir FS3E_CACHE_SUBDIR_EMOJIS). When it
- * arrives (FS3ECustomEmoji_OnFetchReply) it is decoded with
- * URP_DecodePNG(), fitted into a square if it isn't one (so it keeps the
- * placeholder's metrics: wide emojis are drawn smaller), and swapped in;
- * the timeline tiles are then invalidated and redrawn.
+ * requested (FETCH_IMAGE, cache subdir FS3E_CACHE_SUBDIR_EMOJIS). The
+ * downloaded file -- PNG, GIF, WebP: anything a datatype is installed for --
+ * is decoded by the thumbnail process (fs3ethumb.h, FS3ETHUMB_KIND_EMOJI)
+ * through picture.datatype, to 32-bit ARGB at its original size. That
+ * buffer is kept here for the session and linked to the glyph set, which
+ * doesn't copy it: each draw context scales and remaps it into its own
+ * glyph cache. Images are fitted in a square cell (URPIMF_SQUARE) to keep
+ * the placeholder's metrics (wide emojis are drawn smaller); the timeline
+ * tiles are then invalidated and redrawn.
  *
  * BACK TO TEXT. Text that leaves the app (clipboard, the editor when
  * modifying an own toot) must carry ":name:" again, never the private
@@ -47,7 +51,8 @@ struct FS3ENetMessage;
  * created. Creates the glyph set if the library is v7+. */
 void FS3ECustomEmoji_Init(void);
 
-/* Drops this module's reference to the glyph set and frees the table.
+/* Unlinks and frees the images, the table, and this module's reference to
+ * the glyph set.
  * Call before closing utf8rastport.library. */
 void FS3ECustomEmoji_Cleanup(void);
 
@@ -95,7 +100,14 @@ ULONG FS3ECustomEmoji_Find(ULONG urlHash, ULONG *state);
 ULONG FS3ECustomEmoji_Request(const char *shortcode, const char *url, BOOL retryFailed);
 
 /* FETCH_IMAGE reply/failure hook: TRUE if msg was one of ours (subdir
- * FS3E_CACHE_SUBDIR_EMOJIS) and has been handled. */
+ * FS3E_CACHE_SUBDIR_EMOJIS) and has been handled: on success the file has
+ * been passed to the thumbnail process for decoding. */
 BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg);
+
+/* Thumbnail process reply hook (FS3ETHUMB_KIND_EMOJI): argb is the decoded
+ * image at url, AllocVec'd, or NULL if decoding failed. Takes ownership of
+ * argb in every case. TRUE if the timeline needs a refresh (left to the
+ * caller, so a burst of images costs one). */
+BOOL FS3ECustomEmoji_OnDecoded(const char *url, UBYTE *argb, UWORD width, UWORD height);
 
 #endif /* FS3ECUSTOMEMOJI_H */

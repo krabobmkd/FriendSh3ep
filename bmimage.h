@@ -224,6 +224,24 @@ BOOL BmImage_ReadSourceRgbCapped(const char *srcPath,
                                    BmImageError *outError);
 
 /*
+ * Like BmImage_ReadSourceRgb() (native size, no scaling, screen-less), but
+ * with transparency: *outBuf is a top-down A,R,G,B buffer (PBPAFMT_ARGB,
+ * 4 bytes/pixel, tightly packed rows, not premultiplied, A 255 = opaque) --
+ * the format utf8rastport.library's struct URPImage takes.
+ *
+ * Alpha comes from the datatype when the picture has an alpha channel, is
+ * rebuilt from the transparent colour index for palette pictures (GIF,
+ * 8-bit PNG), and is fully opaque when the picture declares neither.
+ *
+ * A source wider or higher than maxSide is refused (BMIMAGE_ERR_NO_BITMAP)
+ * before any pixel buffer is allocated. Caller FreeVec()s *outBuf; FALSE
+ * (outBuf untouched) on failure, with the reason in *outError if non-NULL.
+ */
+BOOL BmImage_ReadSourceArgb(const char *srcPath, UWORD maxSide,
+                             UBYTE **outBuf, ULONG *outWidth, ULONG *outHeight,
+                             BmImageError *outError);
+
+/*
  * Read up to the first 16 bytes of path and identify its format from
  * magic bytes/signatures alone, independent of what datatypes happen to
  * be installed. Call this ONLY on a freshly downloaded source file that

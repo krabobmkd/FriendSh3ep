@@ -839,7 +839,7 @@ void FS3EApp_ApplyFontSettings_Delayed(void)
     /* --- Button bar DC (nav bar, title bar) --- */
     prefFlags = URP_PREF_CLUTMODE_NOMASK;
     if (app->settings.antialias)    prefFlags |= URP_PREF_ANTIALIAS;
-    if (app->settings.emojiQuality) prefFlags |= URP_PREF_HIGHFILTERING;
+    prefFlags |= FS3EStyle_EmojiPrefFlags(app->settings.emojiQuality);
     URPDC_SetPreferenceFlags(app->buttonDC, prefFlags);
 
     /* --- Timeline style DCs (dcNormal, dcUsername, dcMini) ---
@@ -1174,6 +1174,7 @@ static void closeExternalViews(void)
     FS3ESettingsView_Close(&app->settingsView);
     FS3ENetworkView_Close(&app->networkView);
     FS3EEmojiBoxWindow_Close(&app->emojiBoxWindow);
+    FS3EMediaView_Close(&app->mediaView);
 }
 
 /* If another FriendSh3ep is already running, ask it to activate itself and
@@ -1321,14 +1322,25 @@ static ULONG FS3EApp_HoverPointerType(struct App *app, WORD mx, WORD my)
         }
     }
 
+    /* Network LED: GA_ReadOnly status display, clicking does nothing --
+     * plain arrow, not the link hand. */
+    if (FS3E_PointInGadget(app->titlebar_networkLedBtn, mx, my))
+        return POINTERTYPE_NORMAL;
+
+    /* User avatar: opens the user view (GID_TITLEBAR_USERICON), but only
+     * meaningful with an account -- plain colour block otherwise. */
+    if (FS3E_PointInGadget(app->titlebar_userIconBtn, mx, my))
+        return (app->accountAcct && app->accountAcct[0]) ? POINTERTYPE_LINK
+                                                     : POINTERTYPE_NORMAL;
+
     if (FS3E_PointInGadget(app->titlebar_closeBtn,      mx, my) ||
         FS3E_PointInGadget(app->titlebar_iconifyBtn,    mx, my) ||
         FS3E_PointInGadget(app->titlebar_altposBtn,     mx, my) ||
         FS3E_PointInGadget(app->titlebar_depthBtn,      mx, my) ||
-        FS3E_PointInGadget(app->titlebar_networkLedBtn, mx, my) ||
         FS3E_PointInGadget(app->titlebar_scrollUpBtn,   mx, my) ||
         FS3E_PointInGadget(app->titlebar_playModeBtn,   mx, my) ||
         FS3E_PointInGadget(app->titlebar_backBtn,       mx, my) ||
+        FS3E_PointInGadget(app->titlebar_refreshBtn,    mx, my) ||
         FS3E_PointInGadget(app->titlebar_accountBtn,    mx, my) ||
         FS3E_PointInGadget(app->titlebar_newtootBtn,    mx, my))
         return POINTERTYPE_LINK;
@@ -1481,7 +1493,7 @@ int main(int argc, char **argv)
     {
         ULONG prefFlags = URP_PREF_CLUTMODE_NOMASK;
         if (app->settings.antialias)    prefFlags |= URP_PREF_ANTIALIAS;
-        if (app->settings.emojiQuality) prefFlags |= URP_PREF_HIGHFILTERING;
+        prefFlags |= FS3EStyle_EmojiPrefFlags(app->settings.emojiQuality);
         URPDC_SetPreferenceFlags(app->buttonDC, prefFlags);
     }
    //olde  FS3EApp_SetButtonFontSize((ULONG)app->settings.fontPointSize);
@@ -1664,8 +1676,15 @@ int main(int argc, char **argv)
         GA_RelVerify,  TRUE,
         TAG_DONE);
 
+    /* Refresh, same as F5 -- momentary too. */
+    app->titlebar_refreshBtn = (Object *)NewObject(BUTTON_GetClass(), NULL,
+        GA_ID,         GID_TITLEBAR_REFRESH,
+        GA_RelVerify,  TRUE,
+        TAG_DONE);
+
     if (!app->titlebar_networkLedBtn || !app->titlebar_scrollUpBtn ||
-        !app->titlebar_playModeBtn || !app->titlebar_backBtn)
+        !app->titlebar_playModeBtn || !app->titlebar_backBtn ||
+        !app->titlebar_refreshBtn)
         cleanexit("Can't create title bar deck gadgets");
 
     /* Row-2 user icon: private button drawing the RgbImage avatar (see
@@ -1716,6 +1735,7 @@ int main(int argc, char **argv)
         LAYOUT_AddChild, (ULONG)app->titlebar_scrollUpBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_playModeBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_backBtn,
+        LAYOUT_AddChild, (ULONG)app->titlebar_refreshBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_accountBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_newtootBtn,
         LAYOUT_AddChild, (ULONG)app->titlebar_userIconBtn,
@@ -2526,6 +2546,13 @@ int main(int argc, char **argv)
                                 FS3EApp_HistoryBack();
                             break;
 
+                        case GID_TITLEBAR_REFRESH:
+                            /* Momentary, fire on release: same as F5. */
+                            ptag = FindTagItem(GA_Selected, msg);
+                            if (ptag && ptag->ti_Data == 0)
+                                Action_Refresh(app);
+                            break;
+
                         case GID_TITLEBAR_PLAYMODE:
                             /* BUTTON_PushButton -- GA_Selected here is the
                              * NEW persisted state after the click, same
@@ -3076,6 +3103,7 @@ int main(int argc, char **argv)
                                     const char *hotSpotAudioUrl  = hsev->audioUrl;
                                     const char *hotSpotVideoUrl  = hsev->videoUrl;
                                     const char *hotSpotPollId    = hsev->pollId;
+                                    ULONG hotSpotPollChoices     = hsev->pollChoices;
                                     BOOL hotSpotFavourited = (hsev->flags & TTLHSF_FAVOURITED) != 0;
                                     BOOL hotSpotFollowing  = (hsev->flags & TTLHSF_FOLLOWING)  != 0;
                                     BOOL hotSpotReblogged  = (hsev->flags & TTLHSF_REBLOGGED)  != 0;
@@ -3695,7 +3723,7 @@ int main(int argc, char **argv)
                                              * vote endpoint, distinct from the
                                              * status id), hotSpotString the
                                              * 1-based option number as an ASCII
-                                             * digit -- see TTL_HOT_POLL_VOTE's
+                                             * string -- see TTL_HOT_POLL_VOTE's
                                              * own comment in fs3etoottimeline.h.
                                              * Confirm first, same "leftmost
                                              * gadget = go ahead" convention as
@@ -3726,12 +3754,52 @@ int main(int argc, char **argv)
                                                      * Mastodon's choices[] is
                                                      * 0-based. */
                                                     ULONG choiceIndex = (ULONG)(atoi(hotSpotString) - 1);
+                                                    ULONG choiceMask  = 1UL << (choiceIndex & 31);
                                                     FS3ENetVotePollReq *req =
                                                         FS3ENetVotePollReq_Alloc(
                                                             app->accountApiBaseUrl,
                                                             app->accountAccessToken,
                                                             hotSpotPollId, hotSpotId,
-                                                            choiceIndex);
+                                                            choiceMask);
+                                                    FS3EApp_NetSend(FS3ENETQ_VOTE_POLL, req, sizeof(*req));
+                                                }
+                                            }
+                                            break;
+
+                                        case TTL_HOT_POLL_SUBMIT:
+                                            /* "Vote" button of a multiple-
+                                             * choice poll: same as above with
+                                             * all the checked options. */
+                                            if (hotSpotId && hotSpotPollId &&
+                                                hotSpotPollChoices &&
+                                                app->accountAccessToken)
+                                            {
+                                                char body[160];
+                                                int  len, oi;
+                                                const char *sep = "";
+                                                LONG choice;
+
+                                                len = snprintf(body, sizeof(body),
+                                                    (hotSpotPollChoices & (hotSpotPollChoices - 1))
+                                                        ? "Vote entries " : "Vote entry ");
+                                                for (oi = 0; oi < 32; oi++) {
+                                                    if (!(hotSpotPollChoices & (1UL << oi))) continue;
+                                                    len += snprintf(body + len, sizeof(body) - len,
+                                                                    "%s%d", sep, oi + 1);
+                                                    sep = ", ";
+                                                }
+                                                snprintf(body + len, sizeof(body) - len, "?");
+                                                choice = FS3ERequester_Show(CurrentMainWindow,
+                                                    "FriendSh3ep - Vote", body,
+                                                    "OK|Cancel", FS3EREQ_QUESTION);
+                                                ExpungeMessages();
+                                                if (choice) {
+                                                    FS3ENetVotePollReq *req =
+                                                        FS3ENetVotePollReq_Alloc(
+                                                            app->accountApiBaseUrl,
+                                                            app->accountAccessToken,
+                                                            hotSpotPollId, hotSpotId,
+                                                            hotSpotPollChoices);
                                                     FS3EApp_NetSend(FS3ENETQ_VOTE_POLL, req, sizeof(*req));
                                                 }
                                             }

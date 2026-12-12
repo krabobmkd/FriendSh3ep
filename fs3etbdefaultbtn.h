@@ -4,8 +4,8 @@
 /*
  * fs3etbdefaultbtn -- the built-in title bar button glyphs used whenever no
  * theme image is loaded for a given slot: 4 for the close/iconify/altpos/
- * depth row (FS3ETBDefaultBtn_Create/Dispose, st->tbDefaultImages[]) and 4
- * for the PlayMode/ScrollUp/NetworkLed/Back "deck" row (FS3ETBDefaultBtn_
+ * depth row (FS3ETBDefaultBtn_Create/Dispose, st->tbDefaultImages[]) and 5
+ * for the PlayMode/ScrollUp/NetworkLed/Back/Refresh "deck" row (FS3ETBDefaultBtn_
  * CreateDeck/DisposeDeck, st->btDeckDefaultImages[]) -- two independent
  * sheets, same as st->tbImages[]/st->btDeckImages[] they fall back for.
  *
@@ -26,7 +26,7 @@
  * from a real GA_Image back to GA_Image=NULL once one has been attached --
  * confirmed glitches/crashes switching from an image theme back to
  * "no theme". So "no theme" now means these default glyphs instead of a
- * literal NULL image, and GA_Image on any of these 8 title bar buttons
+ * literal NULL image, and GA_Image on any of these 9 title bar buttons
  * never goes to NULL again once FS3EStyle_CreateDefaultButtonImages() has
  * run once.
  */
@@ -53,8 +53,8 @@ void FS3ETBDefaultBtn_Create(FS3EStyle *st, struct Screen *scr);
 void FS3ETBDefaultBtn_Dispose(FS3EStyle *st);
 
 /* Same lifetime rules as FS3ETBDefaultBtn_Create/Dispose above, for the
- * 4-slot PlayMode/ScrollUp/NetworkLed/Back "deck" row (st->btDeckDefaultImages[],
- * in FS3ESTYLE_BTDECK_PLAYMODE/SCROLLUP/NETWORKLED order -- see
+ * 5-slot PlayMode/ScrollUp/NetworkLed/Back/Refresh "deck" row (st->btDeckDefaultImages[],
+ * in FS3ESTYLE_BTDECK_PLAYMODE/SCROLLUP/NETWORKLED/BACK/REFRESH order -- see
  * FS3EStyle_SyncTitleBarDeckButtons).
  *
  * These are NOT penmap.image: penmap's PENMAP_MaskBlit builds a single

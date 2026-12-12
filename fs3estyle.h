@@ -132,17 +132,18 @@ typedef enum {
 #define FS3ESTYLE_TBBUTTON_COUNT 4
 
 /* ------------------------------------------------------------------ */
-/* Image theme — btdeck.iff: 2 columns (unselected | selected) x 4 rows */
-/* (PlayMode, ScrollUp, NetworkLed, Back, top to bottom) of row-2      */
+/* Image theme — btdeck.iff: 2 columns (unselected | selected) x 5 rows */
+/* (PlayMode, ScrollUp, NetworkLed, Back, Refresh, top to bottom)      */
+/* of row-2                                                            */
 /* glyphs. Same "single sheet, sliced by coords" mechanism as           */
 /* tbButtons/tbImages above, just a second independent sheet/slot set   */
 /* -- these 3 buttons are plain button.gadget (not UniButtonP9/BGBM),   */
 /* placed in TitleBarLayout's row 2, packed leftward from the           */
 /* accounts/newtoot cluster (see fs3etitlebar.c). Unlike tbImages,      */
 /* btdeck.iff: 2 columns (normal | selected) x FS3ESTYLE_BTDECK_COUNT   */
-/* rows, one row per slot below, in this order (e.g. 36x64 = 18x16       */
-/* cells). Older 3-row sheets (no BACK row) still load: style.txt key   */
-/* "titlebar.btdeck.rows" gives the row count, default 4. A slot the    */
+/* rows, one row per slot below, in this order (e.g. 36x80 = 18x16       */
+/* cells). Older 4-row sheets (no REFRESH row) need style.txt key       */
+/* "titlebar.btdeck.rows = 4" to be sliced correctly, default 5. A slot the */
 /* theme doesn't provide falls back to the built-in glyphs              */
 /* (btDeckDefaultImages[], see fs3etbdefaultbtn.h).                      */
 /* ------------------------------------------------------------------ */
@@ -151,7 +152,8 @@ typedef enum {
 #define FS3ESTYLE_BTDECK_SCROLLUP   1
 #define FS3ESTYLE_BTDECK_NETWORKLED 2
 #define FS3ESTYLE_BTDECK_BACK       3
-#define FS3ESTYLE_BTDECK_COUNT      4
+#define FS3ESTYLE_BTDECK_REFRESH    4
+#define FS3ESTYLE_BTDECK_COUNT      5
 
 /* UniButtonP9 Patch9 skin slots -- each one is a "<prefix>.image" /
  * "<prefix>.cornersize" pair in style.txt (see FS3EStyle_LoadThemeImages'
@@ -275,7 +277,7 @@ typedef struct {
     struct ColorMap *btDeckDefaultCM;
     LONG             btDeckDefaultPens[5];   /* [1..4] = deck palette pens, -1 if none */
 
-    /* Cell size derived from btDeck as (width / 2, height / 3) by
+    /* Cell size derived from btDeck as (width / 2, height / rows) by
      * FS3EStyle_LoadThemeImages. 0 when no theme image is loaded --
      * TitleBarLayout must fall back to its own dpiHeight-based square size
      * in that case (mirrors tbButtonWidth/Height above). */
@@ -424,12 +426,17 @@ void FS3EStyle_ReleaseDrawContexts(FS3EStyle *st);
  *   dcMini     = max(baseSize - 2, 7)  (timestamps, acct — always smaller)
  *
  * Font paths fall back to the InitDefaults hardcoded names when NULL.
- * Style bits (BOLD on dcUsername) and pref flags are preserved from init.
+ * Style bits (BOLD on dcUsername) are preserved from init; the emoji
+ * quality flags follow settings->emojiQuality.
  * Call after changing app->settings.fontPointSize; the caller must then
  * re-set TTIMELINE_Style on the toot-timeline to refresh cached metrics.
  */
  struct FS3ESettings;
  void FS3EStyle_SetFontSize(FS3EStyle *st,struct FS3ESettings   *settings);
+
+/* URP_PREF_* flags for an emojiQuality setting (FS3E_EMOJIQ_*), to be or'ed
+ * with a draw context's other preference flags. */
+ULONG FS3EStyle_EmojiPrefFlags(int emojiQuality);
 
 
 /* ------------------------------------------------------------------ */
@@ -489,7 +496,7 @@ void FS3EStyle_SyncTitleBarButtons(FS3EStyle *st,
                                     BOOL defaultsOnly);
 
 /* Push GA_Image plus BUTTON_Transparent onto the title bar row-2 deck
- * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE/BACK), each from its
+ * buttons (GID_TITLEBAR_NETWORKLED/SCROLLUP/PLAYMODE/BACK/REFRESH), each from its
  * own btdeck.iff row. Per button: the theme image if loaded, else the
  * built-in glyph (btDeckDefaultImages[]). If neither exists the button's
  * GA_Image is left untouched -- never set to NULL (button.gadget can't go
@@ -503,6 +510,7 @@ void FS3EStyle_SyncTitleBarDeckButtons(FS3EStyle *st,
                                         Object *scrollUpBtn,
                                         Object *playModeBtn,
                                         Object *backBtn,
+                                        Object *refreshBtn,
                                         BOOL defaultsOnly);
 
 /* Push UBTP9_Patch9 onto accountBtn/newtootBtn (the two UniButtonP9

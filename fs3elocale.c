@@ -185,6 +185,8 @@ static const char *defaultStrings[MSG_COUNT] = {
     "Autoscroll Play",
     /* MSG_TIMELINE_AUTOSCROLL_STOP */
     "Autoscroll Stop",
+    /* MSG_TIMELINE_BACK */
+    "Back in history",
     /* MSG_TIMELINE_COPY_TEXT */
     "Copy Toot Text (UTF-8)",
     /* MSG_TIMELINE_WHO_FAVED */
@@ -227,7 +229,13 @@ static const char *defaultStrings[MSG_COUNT] = {
     /* MSG_THEMEV_ANTIALIAS */
     "Antialias when possible",
     /* MSG_THEMEV_EMOJIQUALITY */
-    "Emoji quality scaling",
+    "Emoji quality",
+    /* MSG_THEMEV_EMOJIQ_LOW */
+    "Low",
+    /* MSG_THEMEV_EMOJIQ_SCALING */
+    "Better scaling",
+    /* MSG_THEMEV_EMOJIQ_FULLBLEND */
+    "Better & Full blend",
     /* MSG_THEMEV_FONTS_GROUP */
     "Fonts",
     /* MSG_THEMEV_PRIMARY */

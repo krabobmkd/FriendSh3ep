@@ -58,6 +58,7 @@ typedef enum {
     FS3EACTION_TIMELINE_TOP,
     FS3EACTION_TIMELINE_AUTOSCROLL_PLAY,
     FS3EACTION_TIMELINE_AUTOSCROLL_STOP,
+    FS3EACTION_TIMELINE_BACK,
     FS3EACTION_TIMELINE_COPY_TEXT,
     FS3EACTION_TIMELINE_WHO_FAVED,
     FS3EACTION_TIMELINE_WHO_BOOSTED,
@@ -131,6 +132,9 @@ BOOL Action_ViewNotif(struct App *ctx);
 BOOL Action_ViewBookmark(struct App *ctx);
 BOOL Action_ViewNews(struct App *ctx);
 BOOL Action_Refresh(struct App *ctx);
+/* Back in the page history: same as the title bar back button and the
+ * Delete key -- FS3EApp_HistoryBack(), no-op without history. */
+BOOL Action_TimelineBack(struct App *ctx);
 
 /* "About This Server" -- looks up the connected account's own instance the
  * same way FS3EApp_SearchInstance does for a typed domain (rich info

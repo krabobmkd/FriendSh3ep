@@ -513,7 +513,7 @@ FS3ENetBookmarkReq *FS3ENetBookmarkReq_Alloc(
 
 FS3ENetVotePollReq *FS3ENetVotePollReq_Alloc(
     const char *apiBaseUrl, const char *accessToken,
-    const char *pollId, const char *statusId, ULONG choiceIndex)
+    const char *pollId, const char *statusId, ULONG choiceMask)
 {
     ULONG total = sizeof(FS3ENetVotePollReq)
                 + FS3ENet_PackLen(apiBaseUrl)
@@ -530,7 +530,7 @@ FS3ENetVotePollReq *FS3ENetVotePollReq_Alloc(
     FS3ENet_PackStr(&req->fs3evp_AccessToken, &p, accessToken);
     FS3ENet_PackStr(&req->fs3evp_PollId,      &p, pollId);
     FS3ENet_PackStr(&req->fs3evp_StatusId,    &p, statusId);
-    req->fs3evp_ChoiceIndex = choiceIndex;
+    req->fs3evp_ChoiceMask = choiceMask;
     return req;
 }
 
@@ -4278,7 +4278,7 @@ static void FS3ENet_HandleVotePoll(FS3ENetMessage *fs3em)
     }
 
     if (!FS3EMastodon_VotePoll(req->fs3evp_ApiBaseUrl, req->fs3evp_AccessToken,
-            req->fs3evp_PollId, req->fs3evp_ChoiceIndex))
+            req->fs3evp_PollId, req->fs3evp_ChoiceMask))
     {
         fs3em->fs3em_Result = FS3ENETR_HTTP_ERROR;
         return;

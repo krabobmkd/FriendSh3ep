@@ -84,7 +84,8 @@ void FS3EMain_DetachThemeImagesFromWidgets(void)
 
     FS3EStyle_SyncTitleBarDeckButtons(&app->style,
         app->titlebar_networkLedBtn, app->titlebar_scrollUpBtn,
-        app->titlebar_playModeBtn, app->titlebar_backBtn, TRUE);
+        app->titlebar_playModeBtn, app->titlebar_backBtn,
+        app->titlebar_refreshBtn, TRUE);
 }
 
 /* Propagates app->style onto every widget that caches its own rendering
@@ -98,7 +99,8 @@ void FS3EMain_SyncStyleToWidgets(void)
 
     FS3EStyle_SyncTitleBarDeckButtons(&app->style,
         app->titlebar_networkLedBtn, app->titlebar_scrollUpBtn,
-        app->titlebar_playModeBtn, app->titlebar_backBtn, FALSE);
+        app->titlebar_playModeBtn, app->titlebar_backBtn,
+        app->titlebar_refreshBtn, FALSE);
 
     /* Re-derive style's font-size-dependent layout (avatarSize and friends)
      * and push TTIMELINE_Style so the toot timeline re-reads app->style's

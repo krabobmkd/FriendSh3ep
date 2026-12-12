@@ -294,7 +294,7 @@ static void FS3EThumb_BuildReply(FS3EThumbMessage *msg, ULONG kind, const char *
 
 /* FS3ETHUMBQ_MAKE, fs3etmr_RawDecode branch -- decode SrcPath at native
  * size (capped, see FS3ETHUMB_MEDIA_RAW_MAX_W/H) and hand the RGB24
- * pixels straight back, no disk write. This is the "minifyThumbnails
+ * pixels (ARGB, never scaled, for KIND_EMOJI) straight back, no disk write. This is the "minifyThumbnails
  * FALSE" media/card path -- moved here from what used to be a synchronous
  * RgbImage_LoadViaDatatype() call on the GUI task (avatarimages.c). */
 static void FS3EThumb_HandleMakeRaw(FS3EThumbMessage *msg)
@@ -308,9 +308,13 @@ static void FS3EThumb_HandleMakeRaw(FS3EThumbMessage *msg)
     BOOL               ok;
     FS3EThumbMakeReply *reply;
 
-    ok = BmImage_ReadSourceRgbCapped(req->fs3etmr_SrcPath,
-             FS3ETHUMB_MEDIA_RAW_MAX_W, FS3ETHUMB_MEDIA_RAW_MAX_H,
-             &pixels, &w, &h, &err);
+    if (req->fs3etmr_Kind == FS3ETHUMB_KIND_EMOJI)
+        ok = BmImage_ReadSourceArgb(req->fs3etmr_SrcPath, FS3ETHUMB_EMOJI_MAX_SIDE,
+                 &pixels, &w, &h, &err);
+    else
+        ok = BmImage_ReadSourceRgbCapped(req->fs3etmr_SrcPath,
+                 FS3ETHUMB_MEDIA_RAW_MAX_W, FS3ETHUMB_MEDIA_RAW_MAX_H,
+                 &pixels, &w, &h, &err);
 
     /* Same "sniff on open failure only" rule as the minified path below. */
     if (!ok && err == BMIMAGE_ERR_OPEN_FAILED)
