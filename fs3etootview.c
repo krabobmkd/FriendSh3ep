@@ -10,6 +10,7 @@
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
+#include <proto/utility.h>
 
 #include <proto/layout.h>
 #include <gadgets/layout.h>
@@ -340,28 +341,17 @@ static void FormatMaxChars(ULONG maxChars, char *buf, ULONG bufSize)
     }
 }
 
-/* A transparent, read-only button used as a layout spacer. */
-static Object *Spacer(void)
-{
-    return (Object *)NewObject(BUTTON_GetClass(), NULL,
-        GA_ReadOnly,        TRUE,
-        BUTTON_BevelStyle,  BVS_NONE,
-        BUTTON_Transparent, TRUE,
-        TAG_END);
-}
-
 BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
 {
     Object *bottomBar;
-    Object *choosersCol;
+    Object *sendCol;
+    Object *sendRow;
     Object *attachMediaRow;
     Object *attachMediaLabel;
     Object *attachMediaRow2;
     Object *attachMediaLabel2;
     Object *pollExpirationRow;
-    Object *sensitiveLabel;
     Object *languageLabel;
-    Object *sensitiveLanguageCol;
 
     int i;
 
@@ -781,34 +771,47 @@ BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
 
     if (!tv->emojiBtn ) return FALSE;
 
+    /* Writing row, right under bodyEditor (and above the attach-media /
+     * poll-answer slot, whatever the mode): what acts on the text. Smiley
+     * (emoji box), emoji search field + its results, char count. One line
+     * high: every child is about one text line. What the search finds goes
+     * to the last editor typed in, body or poll answer. The field width is
+     * set by FS3EEmojiSearch_UpdateWidth() at each open. */
+    if (!FS3EEmojiSearch_Create(&tv->emojiSearch, textDC,
+                                GID_TOOT_EMOJISEARCH, GID_TOOT_EMOJIRESULTS))
+        return FALSE;
+    tv->emojiSearchLayout = (Object *)NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation,  LAYOUT_ORIENT_HORIZ,
+        LAYOUT_AddChild,     (ULONG)tv->emojiBtn,
+            CHILD_WeightedWidth, 0,
+        LAYOUT_AddChild,     (ULONG)tv->emojiSearch.editor,
+            CHILD_WeightedWidth, 0,
+        LAYOUT_AddChild,     (ULONG)tv->emojiSearch.results,
+            CHILD_WeightedWidth, 1,
+        LAYOUT_AddChild,     (ULONG)tv->charCountLabel,
+            CHILD_WeightedWidth, 0,
+        TAG_END);
+    if (!tv->emojiSearchLayout) {
+        DisposeObject(tv->emojiSearch.editor);
+        DisposeObject(tv->emojiSearch.results);
+        tv->emojiSearch.editor  = NULL;
+        tv->emojiSearch.results = NULL;
+        return FALSE;
+    }
+
     /* "Sensitive content" -- Mastodon's `sensitive` flag applies to the
-     * whole status (see fs3etootview.h's field comment), one checkbox
-     * right before tootBtn. */
+     * whole status (see fs3etootview.h's field comment). Its own text, at
+     * its right, like any Amiga checkbox. */
     tv->sensitiveCheck = (Object *)NewObject(CHECKBOX_GetClass(), NULL,
         GA_ID,        (ULONG)GID_TOOT_SENSITIVE,
         GA_RelVerify, TRUE,
         GA_Selected,  FALSE,
+        GA_Text,      (ULONG)LOC(MSG_TOOT_SENSITIVE),
         TAG_END);
     if (!tv->sensitiveCheck) return FALSE;
 
-    sensitiveLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
-        LABEL_Text, (ULONG)LOC(MSG_TOOT_SENSITIVE), TAG_END);
-
     languageLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
         LABEL_Text, (ULONG)LOC(MSG_TOOT_LANGUAGE), TAG_END);
-
-    /* Language chooser + "Sensitive content" checkbox stacked vertically in
-     * their own sub-column, same "stack instead of widening bottomBar"
-     * reasoning as choosersCol above -- this replaces sensitiveCheck's old
-     * standalone bottomBar slot. */
-    sensitiveLanguageCol = (Object *)NewObject(LAYOUT_GetClass(), NULL,
-        LAYOUT_Orientation,  LAYOUT_ORIENT_VERT,
-        LAYOUT_AddChild,     (ULONG)tv->languageChooser,
-            CHILD_Label,         (ULONG)languageLabel,
-        LAYOUT_AddChild,     (ULONG)tv->sensitiveCheck,
-            CHILD_Label,         (ULONG)sensitiveLabel,
-        TAG_END);
-    if (!sensitiveLanguageCol) return FALSE;
 
     tv->tootBtn = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ID,        (ULONG)GID_TOOT_SEND_BUTTON,
@@ -822,35 +825,42 @@ BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
         TAG_END);
     if (!tv->tootBtn) return FALSE;
 
-    /* visibilityChooser/quotePolicyChooser stacked vertically in their own
-     * sub-layout instead of sitting side by side in bottomBar -- two
-     * Choosers plus the char-count label, emoji button, and toot button
-     * all in one horizontal row forced the window too wide. Stacking the
-     * two Choosers halves the horizontal space they need, at the cost of
-     * bottomBar's row getting a little taller (both Choosers are short
-     * gadgets, so this fits comfortably). */
-    choosersCol = (Object *)NewObject(LAYOUT_GetClass(), NULL,
-        LAYOUT_Orientation,  LAYOUT_ORIENT_VERT,
-        LAYOUT_AddChild,     (ULONG)tv->visibilityChooser,
-        LAYOUT_AddChild,     (ULONG)tv->quotePolicyChooser,
-        TAG_END);
-    if (!choosersCol) return FALSE;
-
+    /* Posting row, under the attach-media / poll-answer slot: the three
+     * choosers of how the toot is posted, on one line, sharing the width.
+     * The checkbox and Toot are not there, to keep the window's minimum
+     * width small: see sendRow. */
     bottomBar = (Object *)NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation,  LAYOUT_ORIENT_HORIZ,
-        LAYOUT_AddChild,     (ULONG)choosersCol,
-            CHILD_WeightedWidth, 0,
-        LAYOUT_AddChild,     (ULONG)tv->charCountLabel,
-            CHILD_WeightedWidth, 0,
-        LAYOUT_AddChild,     (ULONG)tv->emojiBtn,
-            CHILD_WeightedWidth, 0,
-        LAYOUT_AddChild,     (ULONG)Spacer(),
+        LAYOUT_AddChild,     (ULONG)tv->visibilityChooser,
             CHILD_WeightedWidth, 1,
-        LAYOUT_AddChild,     (ULONG)sensitiveLanguageCol,
-            CHILD_WeightedWidth, 0,
+        LAYOUT_AddChild,     (ULONG)tv->quotePolicyChooser,
+            CHILD_WeightedWidth, 1,
+        LAYOUT_AddChild,     (ULONG)tv->languageChooser,
+            CHILD_Label,         (ULONG)languageLabel,
+            CHILD_WeightedWidth, 1,
+        TAG_END);
+    if (!bottomBar) return FALSE;
+
+    /* Last row: the visibility explanation (two lines) on the left, and on
+     * the right the "Sensitive content" checkbox over a big Toot button,
+     * which takes the rest of that column's height and its whole width. */
+    sendCol = (Object *)NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation,  LAYOUT_ORIENT_VERT,
+        LAYOUT_AddChild,     (ULONG)tv->sensitiveCheck,
+            CHILD_WeightedHeight, 0,
         LAYOUT_AddChild,     (ULONG)tv->tootBtn,
+            CHILD_WeightedHeight, 1,
+        TAG_END);
+    if (!sendCol) return FALSE;
+
+    sendRow = (Object *)NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation,  LAYOUT_ORIENT_HORIZ,
+        LAYOUT_AddChild,     (ULONG)tv->visibilityMeaning,
+            CHILD_WeightedWidth, 1,
+        LAYOUT_AddChild,     (ULONG)sendCol,
             CHILD_WeightedWidth, 0,
         TAG_END);
+    if (!sendRow) return FALSE;
 
     /* ------------------------------------------------------------------ */
     /* Outer vertical layout                                              */
@@ -863,11 +873,13 @@ BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
             CHILD_WeightedHeight, 0,
         LAYOUT_AddChild,    (ULONG)tv->bodyEditor,
             CHILD_WeightedHeight, 1,
+        LAYOUT_AddChild,    (ULONG)tv->emojiSearchLayout,
+            CHILD_WeightedHeight, 0,
         LAYOUT_AddChild,    (ULONG)tv->extrasLayout,
             CHILD_WeightedHeight, 0,
         LAYOUT_AddChild,    (ULONG)bottomBar,
             CHILD_WeightedHeight, 0,
-        LAYOUT_AddChild,    (ULONG)tv->visibilityMeaning,
+        LAYOUT_AddChild,    (ULONG)sendRow,
             CHILD_WeightedHeight, 0,
 
         TAG_END);
@@ -900,6 +912,9 @@ void FS3ETootView_Dispose(FS3ETootView *tv)
     int i;
 
     if (!tv) return;
+
+    /* the indexes; its gadgets go with windowObj */
+    FS3EEmojiSearch_Close(&tv->emojiSearch);
 
     if (tv->composePostId) {
         FreeVec(tv->composePostId);
@@ -1060,6 +1075,10 @@ void FS3ETootView_Open(FS3ETootView *tv)
         /* need to be font updated */
         SetAttrs(tv->emojiBtn, GA_Text,(ULONG) "\xF0\x9F\x98\x8A",TAG_END);
     }
+    /* No leftover search from a previous toot; the font size may have
+     * changed since (style settings), so does the width of the field. */
+    FS3EEmojiSearch_Clear(&tv->emojiSearch, NULL);
+    FS3EEmojiSearch_UpdateWidth(&tv->emojiSearch, tv->emojiSearchLayout);
 
     tv->window = (struct Window *)DoMethod(tv->windowObj, WM_OPEN, NULL);
 
@@ -1139,6 +1158,49 @@ Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv)
 }
 
 
+/* Emojis found by the search field go to the last editor that had the
+ * keyboard (body or a poll answer), which gets it back after Return. */
+void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg)
+{
+    struct TagItem *ptag;
+    Object *target = FS3ETootView_GetLastActivatedUTEditor(tv);
+
+    if (!tv || !tv->window) return;
+
+    ptag = FindTagItem(UTED_InternalRawKey_Code, msg);
+    if (ptag) {
+        ULONG qulkey     = ptag->ti_Data;
+        BOOL  isUp       = (BOOL)((qulkey & 0x0080) != 0);
+        UWORD key        = (UWORD)(qulkey & 0x007f);
+        UWORD qualifiers = (UWORD)(qulkey >> 16);
+
+        /* same keys as in the other editors of the window */
+        if (!isUp && key >= 0x50 && key <= 0x59 && target)
+            FS3EEmojiBox_HandleFKey(&app->emojiBoxWindow, target, key,
+                                    qualifiers, tv->window);
+        if (isUp && key == 0x45) {
+            FS3ETootView_Close(tv);
+            return;
+        }
+    }
+
+    if (FS3EEmojiSearch_HandleEditorMessages(&tv->emojiSearch, msg,
+                                             tv->window, target)) {
+        FS3ETootView_UpdateCharCount(tv);
+        /* typing goes on in the toot */
+        tv->reactivateEditor   = 3;
+        tv->editorToReactivate = target;
+    }
+}
+
+void FS3ETootView_HandleEmojiResultsMessages(FS3ETootView *tv, struct TagItem *msg)
+{
+    if (!tv || !tv->window) return;
+    if (FS3EEmojiSearch_HandleResultsMessages(&tv->emojiSearch, msg, tv->window,
+                                    FS3ETootView_GetLastActivatedUTEditor(tv)))
+        FS3ETootView_UpdateCharCount(tv);
+}
+
 BOOL FS3ETootView_HandleInput(FS3ETootView *tv)
 {
     ULONG result;
@@ -1166,6 +1228,8 @@ BOOL FS3ETootView_HandleInput(FS3ETootView *tv)
                  * fs3eloginview.c's urlInstructLabel, same reasoning). */
                 if (tv->bodyEditor)
                     RefreshGList((struct Gadget *)tv->bodyEditor, tv->window, NULL, 1);
+                if (tv->emojiSearch.editor)
+                    RefreshGList((struct Gadget *)tv->emojiSearch.editor, tv->window, NULL, 1);
 
                 if( tv->currentExtras == tv->pollExtrasLayout )
                 {
@@ -1619,7 +1683,9 @@ void FS3ETootView_SetComposeContext(FS3ETootView *tv, FS3ETootKind kind,
         }
     }
 
-    if( kind == FS3ETOOT_KIND_NEW )
+    /* a new toot or a new poll starts empty (the poll answers are
+     * emptied by FS3ETootView_Open) */
+    if( kind == FS3ETOOT_KIND_NEW || kind == FS3ETOOT_KIND_POLL )
     {
         FS3ETootView_ClearText(tv);
     }

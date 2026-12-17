@@ -143,9 +143,9 @@ BOOL Action_NewToot(struct App *ctx)
     if (!ctx) return FALSE;
     if (!FS3EApp_RequireRealAccount()) return TRUE; /* error shown, nothing else to do */
     /* Resets any leftover MODIFY/REPLY compose state from a previous open
-     * (postId, title) -- doesn't touch bodyEditor's text itself, so an
-     * in-progress draft still survives a close/reopen the way it always
-     * has. Mirrors GID_TITLEBAR_NEWTOOT's handling in friendsh3ep.c. */
+     * (postId, title), and empties bodyEditor (see
+     * FS3ETootView_SetComposeContext). Mirrors GID_TITLEBAR_NEWTOOT's
+     * handling in friendsh3ep.c. */
     FS3ETootView_SetComposeContext(&ctx->tootView, FS3ETOOT_KIND_NEW, NULL);
     FS3ETootView_Open(&ctx->tootView);
     return TRUE;
@@ -156,9 +156,10 @@ BOOL Action_NewPoll(struct App *ctx)
     if (!ctx) return FALSE;
     if (!FS3EApp_RequireRealAccount()) return TRUE; /* error shown, nothing else to do */
     /* Same reconfigure-then-open shape as Action_NewToot, just with
-     * FS3ETOOT_KIND_POLL -- swaps tv->extrasLayout's child to the four
-     * poll-answer rows + expiration row instead of the two attach-media
-     * rows (see FS3ETootView_SetComposeContext). */
+     * FS3ETOOT_KIND_POLL -- empties bodyEditor too, and swaps
+     * tv->extrasLayout's child to the four poll-answer rows + expiration
+     * row instead of the two attach-media rows (see
+     * FS3ETootView_SetComposeContext). */
     FS3ETootView_SetComposeContext(&ctx->tootView, FS3ETOOT_KIND_POLL, NULL);
     FS3ETootView_Open(&ctx->tootView);
     return TRUE;

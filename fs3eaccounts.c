@@ -269,6 +269,9 @@ void FS3EApp_SetAccount(const char *apiBaseUrl, const char *accessToken,
              strcmp(FS3EEmojiCat_Server(app->customEmojis), app->accountApiBaseUrl) != 0)) {
             FS3EEmojiCat_Free(app->customEmojis);
             app->customEmojis = NULL;
+            /* no more shortcodes of the old server in the toot window */
+            FS3EEmojiSearch_CatalogChanged(&app->tootView.emojiSearch,
+                                           app->tootView.window);
         }
 
         /* Same "belongs to the account being left" reasoning as

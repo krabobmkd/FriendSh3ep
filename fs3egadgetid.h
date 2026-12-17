@@ -108,6 +108,10 @@
 #define GID_TOOT_POLL_EXPIRATION      228 /* fifth poll row: expiration-time combobox chooser */
 #define GID_TOOT_POLL_TYPE            229 /* same row: single/multiple-choice combobox chooser */
 
+/* Emoji search, right of GID_TOOT_EMOJI_BUTTON (fs3eemojisearch.c) */
+#define GID_TOOT_EMOJISEARCH          230 /* one-line UniTextEditor: the word */
+#define GID_TOOT_EMOJIRESULTS         231 /* FS3EEmojiResults gadget: found emojis */
+
 /* General settings window (fs3esettingsview.c) */
 #define GID_SETTINGSV_CACHE_PATH      300
 #define GID_SETTINGSV_USERDATA_PATH   301

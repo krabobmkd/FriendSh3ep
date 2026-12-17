@@ -13,15 +13,18 @@
  *     is no "subject" concept in Mastodon toots (see FS3ENetPostStatusReq,
  *     which only ever gets an empty spoiler/CW string from this window).
  *   - main body UniTextEditor (multi-line)
- *   - two "Attach Media" rows (attachMediaGF/attachMedia2GF), between
- *     bodyEditor and bottomBar -- most servers accept more than one
- *     attachment per toot.
- *   - bottom bar: visibility chooser, quote-policy chooser, char-count
- *     label, emoji UniButton (emojibox access), "Sensitive content"
- *     checkbox, "Toot" button bottom-right.
- *   - visibilityMeaning: read-only, no-bevel UniButton below the bottom
- *     bar, one line explaining what the currently selected visibility
- *     choice means -- see FS3ETootView_UpdateVisibilityMeaning.
+ *   - writing row: emoji UniButton (emojibox access), emoji search field
+ *     and its results (fs3eemojisearch.h), char-count label.
+ *   - the extras slot: two "Attach Media" rows (attachMediaGF/
+ *     attachMedia2GF) -- most servers accept more than one attachment per
+ *     toot -- or, in poll mode, the four poll answers + expiration row.
+ *   - posting row, one line: visibility, quote-policy and language
+ *     choosers.
+ *   - last row: visibilityMeaning on the left (read-only, no-bevel
+ *     UniButton, two lines explaining what the selected visibility and
+ *     quote policy mean -- see FS3ETootView_UpdateVisibilityMeaning), and
+ *     on the right the "Sensitive content" checkbox over a big "Toot"
+ *     button.
  *
  * Pattern adapted from EmojiGear/egsearchbox.c, see fs3eloginview.h for
  * the analogous login sub-window.
@@ -32,6 +35,9 @@
 #include <intuition/classusr.h>
 #include <intuition/intuition.h>
 #include <libraries/utf8rastport.h>
+#include <utility/tagitem.h>
+
+#include "fs3eemojisearch.h"
 
 /* Public/Unlisted/Private/Direct, matching brutaldon's PRIVACY_CHOICES. */
 #define FS3ETOOT_NUM_VISIBILITIES 4
@@ -261,6 +267,13 @@ typedef struct FS3ETootView {
 
     Object *emojiBtn;
 
+    /* Emoji search field and its results, right of emojiBtn, in the
+     * writing row (emojiSearchLayout: emojiBtn, search, results,
+     * charCountLabel) -- see fs3eemojisearch.h. What is found goes to
+     * FS3ETootView_GetLastActivatedUTEditor(). */
+    FS3EEmojiSearch emojiSearch;
+    Object *emojiSearchLayout;
+
     Object *tootBtn;
 
     /* Window-local GadTools menu ("Toot": Clear/Cut/Copy UTF8/Paste UTF8/
@@ -400,5 +413,9 @@ FS3ETootAttachStatus FS3ETootView_CheckAttachment2(FS3ETootView *tv,
     char *outPath, ULONG outPathSize, const char **outMimeType);
 
 Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv);
+
+/* Delayed messages of GID_TOOT_EMOJISEARCH and GID_TOOT_EMOJIRESULTS */
+void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg);
+void FS3ETootView_HandleEmojiResultsMessages(FS3ETootView *tv, struct TagItem *msg);
 
 #endif /* FS3ETOOTVIEW_H */

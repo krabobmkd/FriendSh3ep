@@ -2203,6 +2203,8 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 /* emoji box open: new categories (nothing there
                  * points into the old block, already freed) */
                 FS3EEmojiBoxWindow_CatalogChanged(&app->emojiBoxWindow);
+                FS3EEmojiSearch_CatalogChanged(&app->tootView.emojiSearch,
+                                               app->tootView.window);
             }
         }
         break;

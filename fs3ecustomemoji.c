@@ -333,6 +333,8 @@ static void CE_Fail(CEEntry *e)
 {
     if (e->state != CE_LOADED) e->state = CE_FAILED;
     FS3EEmojiBoxWindow_ImageArrived(&app->emojiBoxWindow, e->urlHash);
+    FS3EEmojiSearch_ImageArrived(&app->tootView.emojiSearch, app->tootView.window,
+                                 e->urlHash);
 }
 
 BOOL FS3ECustomEmoji_OnFetchReply(struct FS3ENetMessage *msg)
@@ -383,6 +385,8 @@ BOOL FS3ECustomEmoji_OnDecoded(const char *url, UBYTE *argb, UWORD width, UWORD 
     FreeVec(old);
 
     FS3EEmojiBoxWindow_ImageArrived(&app->emojiBoxWindow, e->urlHash);
+    FS3EEmojiSearch_ImageArrived(&app->tootView.emojiSearch, app->tootView.window,
+                                 e->urlHash);
 
     /* Same metrics as the placeholder: no relayout, only the tiles already
      * drawn with the empty square need redrawing. Skipped for an image only

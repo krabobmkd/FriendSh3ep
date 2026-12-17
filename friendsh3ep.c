@@ -275,14 +275,14 @@ static LibraryEntry libraryTable[] = {
     {"gadgets/getfile.gadget",       42, &GetFileBase},
     {"gadgets/integer.gadget",       44, &IntegerBase},
     {"gadgets/clicktab.gadget",      44, &ClickTabBase},
-    {"gadgets/unitexteditor.gadget",  6, &UniTextEditorBase},
+    {"gadgets/unitexteditor.gadget",  7, &UniTextEditorBase},
     {"gadgets/unibutton.gadget",     6, &UniButtonBase},
     {"gadgets/listbrowser.gadget",  40, &ListBrowserBase},
     {"gadgets/tapedeck.gadget",     39, &TapeDeckBase},
     {"gadgets/slider.gadget",       40, &SliderBase},
     {"gadgets/scroller.gadget",     42, &ScrollerBase},
     {"requester.class",             42, &RequesterBase},
-    {"utf8rastport.library",         6, &URPBase},
+    {"utf8rastport.library",         7, &URPBase},
     {"datatypes.library",           44, &DataTypesBase},
 
     {NULL, 0, NULL}
@@ -2382,6 +2382,8 @@ int main(int argc, char **argv)
             FS3ENetworkView_HandleInput(&app->networkView);
             FS3EEmojiBoxWindow_HandleInput(&app->emojiBoxWindow);
             FS3EEmojiBoxWindow_FlushPendingRender(&app->emojiBoxWindow);
+            FS3EEmojiSearch_FlushPendingRender(&app->tootView.emojiSearch,
+                                               app->tootView.window);
             FS3EMediaView_HandleInput(&app->mediaView);
 
             /* Drain async network replies */
@@ -2963,6 +2965,15 @@ int main(int argc, char **argv)
                         }
                         break;
 
+
+                        /* ---- Emoji search field of the toot window, and
+                         * the emojis it found (fs3eemojisearch.c) ---- */
+                        case GID_TOOT_EMOJISEARCH:
+                            FS3ETootView_HandleEmojiSearchMessages(&app->tootView, msg);
+                            break;
+                        case GID_TOOT_EMOJIRESULTS:
+                            FS3ETootView_HandleEmojiResultsMessages(&app->tootView, msg);
+                            break;
 
                         case GID_TOOT_EMOJI_BUTTON:
                             ptag = FindTagItem(GA_Selected, msg);
@@ -3968,6 +3979,8 @@ void exitclose(void)
     {
         FS3ELoginView_Dispose(&app->loginView);
         FS3ETootView_Dispose(&app->tootView);
+        /* its emoji search results gadget is gone with it */
+        FS3EEmojiResults_FreeClass();
         FS3EThemeView_Dispose(&app->themeView);
         FS3ESettingsView_Dispose(&app->settingsView);
         FS3ENetworkView_Dispose(&app->networkView);

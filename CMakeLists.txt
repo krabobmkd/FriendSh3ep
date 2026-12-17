@@ -14,6 +14,8 @@ list(APPEND AMIGA_COMPILER_OPTIONS -mcpu=68020 -O0)
 
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../EmojiGear/sdk/include)
+# EmojiNames: emoji search of the toot window (fs3eemojisearch.c)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../EmojiGear/EmojiNames)
 
 #needed for OpenURL.
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../amigacommonlibs/extrasdk/OpenURL/include)
@@ -66,6 +68,9 @@ set(FRIENDSH3EP_SOURCES
     fs3etootview.c
     fs3eunicodetricks.c
     fs3eemojibox.c
+    fs3eemojiresults.c
+    fs3eemojisearch.c
+    ../EmojiGear/EmojiNames/emojinames.c
     fs3ecustomemoji.c
     fs3ethemeview.c
     fs3esettingsview.c
@@ -128,6 +133,8 @@ set(FRIENDSH3EP_HEADERS
     fs3eloginview.h
     fs3etootview.h
     fs3eemojibox.h
+    fs3eemojiresults.h
+    fs3eemojisearch.h
     fs3ethemeview.h
     fs3esettingsview.h
     fs3eprogressview.h

@@ -313,6 +313,15 @@ static void FS3EStyle_updateButtonFontSizeToButton(ULONG pointSize)
 
     if(app->tootView.contextMessage) SetAttrs(app->tootView.contextMessage,UBT_PointSize,pointSize,TAG_END);
     if(app->tootView.bodyEditor) SetAttrs(app->tootView.bodyEditor,UTED_PointSize,pointSize,TAG_END);
+    /* the other editors of the toot window share dcNormal too: without
+     * this they keep the line height of the old size and clip the text */
+    if(app->tootView.emojiSearch.editor) SetAttrs(app->tootView.emojiSearch.editor,UTED_PointSize,pointSize,TAG_END);
+    {
+        int p;
+        for (p = 0; p < FS3ETOOT_NUM_POLL_OPTIONS; p++)
+            if(app->tootView.pollOptionEditor[p])
+                SetAttrs(app->tootView.pollOptionEditor[p],UTED_PointSize,pointSize,TAG_END);
+    }
     if(app->searchWordEditor) SetAttrs(app->searchWordEditor,UTED_PointSize,pointSize,TAG_END);
     if(app->tootView.emojiBtn) SetAttrs(app->tootView.emojiBtn,UBT_PointSize,pointSize,TAG_END);
     if(app->loginView.urlInstructLabel) SetAttrs(app->loginView.urlInstructLabel,UBT_PointSize,pointSize,TAG_END);
