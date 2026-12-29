@@ -1804,6 +1804,11 @@ int main(int argc, char **argv)
         GA_BackFill, NULL,
         TAG_END);
     if (!app->tootTimeline) cleanexit("Can't create toot timeline");
+    {
+        ULONG ptr = 0;
+        GetAttr(TTIMELINE_PrepareWantedPtr, app->tootTimeline, &ptr);
+        app->tootTimelinePrepareWanted = (volatile BOOL *)ptr;
+    }
 
     if (app->avatarImages)
         SetAttrs(app->tootTimeline,
@@ -2080,8 +2085,8 @@ int main(int argc, char **argv)
             ULONG networkSig = FS3ENetworkView_GetSignalMask(&app->networkView);
             ULONG emojiSig = FS3EEmojiBoxWindow_GetSignalMask(&app->emojiBoxWindow);
             ULONG mediaSig = FS3EMediaView_GetSignalMask(&app->mediaView);
-
-            waitedSignals = winsignal | loginSig | tootSig | themeSig | settingsSig | networkSig | emojiSig | mediaSig |
+            const ULONG allExtraWindowsBits = loginSig | tootSig | themeSig | settingsSig | networkSig | emojiSig | mediaSig;
+            waitedSignals = winsignal | allExtraWindowsBits |
                 (1L << app->app_port->mp_SigBit) |
                 (app->netReplyPort ? (1L << app->netReplyPort->mp_SigBit) : 0) |
                 (app->thumbReplyPort ? (1L << app->thumbReplyPort->mp_SigBit) : 0) |
@@ -2097,8 +2102,6 @@ int main(int argc, char **argv)
 
             if (currentSignals & FS3ETIMER_SIGNAL)
                 FS3ETimer_Process();
-
-
 
 
             /* A second FriendSh3ep launch asked us to activate -- see
@@ -2127,7 +2130,7 @@ int main(int argc, char **argv)
                     ReplyMsg(sipcMsg);
                 }
             }
-
+            if(currentSignals & winsignal)
             while ((result = DoMethod(app->window_obj, WM_HANDLEINPUT, NULL))
                    != WMHI_LASTMSG)
             {
@@ -2375,16 +2378,20 @@ int main(int argc, char **argv)
                 }
             }
 
-            FS3ELoginView_HandleInput(&app->loginView);
-            FS3ETootView_HandleInput(&app->tootView);
-            FS3EThemeView_HandleInput(&app->themeView);
-            FS3ESettingsView_HandleInput(&app->settingsView);
-            FS3ENetworkView_HandleInput(&app->networkView);
-            FS3EEmojiBoxWindow_HandleInput(&app->emojiBoxWindow);
+            if(currentSignals & allExtraWindowsBits)
+            {
+                if(currentSignals & loginSig) FS3ELoginView_HandleInput(&app->loginView);
+                if(currentSignals & tootSig) FS3ETootView_HandleInput(&app->tootView);
+                if(currentSignals & themeSig) FS3EThemeView_HandleInput(&app->themeView);
+                if(currentSignals & settingsSig) FS3ESettingsView_HandleInput(&app->settingsView);
+                if(currentSignals & networkSig) FS3ENetworkView_HandleInput(&app->networkView);
+                if(currentSignals & emojiSig) FS3EEmojiBoxWindow_HandleInput(&app->emojiBoxWindow);
+                if(currentSignals & mediaSig) FS3EMediaView_HandleInput(&app->mediaView);
+            }
             FS3EEmojiBoxWindow_FlushPendingRender(&app->emojiBoxWindow);
             FS3EEmojiSearch_FlushPendingRender(&app->tootView.emojiSearch,
                                                app->tootView.window);
-            FS3EMediaView_HandleInput(&app->mediaView);
+
 
             /* Drain async network replies */
             if (app->netReplyPort &&
@@ -3878,11 +3885,15 @@ int main(int argc, char **argv)
 
             if (refreshFlags & reflags_tootTimeLine)
                 FS3EApp_RefreshTimeline();
-            /* Every round, after all of this round's messages: one tile
-             * at most (see FS3EApp_TimelineStep). Also the catch-up pass
-             * for refreshes Intuition/layout.gadget drive themselves
-             * (resize, RethinkLayout): cheap when every tile is clean. */
-            FS3EApp_TimelineStep();
+            /* After all of this round's messages, and only if the
+             * timeline has something to do (its prepareWanted flag, or a
+             * pending FS3EApp_RefreshTimeline): one tile at most (see
+             * FS3EApp_TimelineStep). Also the catch-up pass for refreshes
+             * Intuition/layout.gadget drive themselves (resize,
+             * RethinkLayout) -- the gadget raises the flag for those.
+             * Unrelated rounds (mouse moves...) cost two memory reads. */
+            if (FS3EApp_TimelineStepNeeded())
+                FS3EApp_TimelineStep();
 
             /* One redraw for however many of the 8 nav_btns[] reported
              * UBGBM_RefreshNeeded in this drain pass -- see the
@@ -4005,6 +4016,7 @@ void exitclose(void)
             app->searchBarRow = NULL;
         }
         if (app->tootTimeline) {
+            app->tootTimelinePrepareWanted = NULL;
             DisposeObject(app->tootTimeline);
             app->tootTimeline = NULL;
         }

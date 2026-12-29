@@ -823,6 +823,16 @@ typedef struct TTLData {
      * tile is dirty any more -- see TTLM_Prepare in fs3etoottimeline.h. */
     BOOL  redrawPending;
 
+    /* TRUE when TTLM_Prepare may have work: set by the dispatcher after
+     * every method that can change state (OM_SET/OM_UPDATE, GM_LAYOUT,
+     * GM_GOACTIVE/HANDLEINPUT/GOINACTIVE -- scroll -- and a GM_RENDER that
+     * left renderMissed), and by TTLM_Prepare itself while dirty tiles
+     * remain. The main loop reads it directly through
+     * TTIMELINE_PrepareWantedPtr and sends TTLM_Prepare only when TRUE.
+     * Written from input.device too, hence volatile; Prepare clears it
+     * BEFORE doing the work, so a change made meanwhile is never lost. */
+    volatile BOOL prepareWanted;
+
     /* ---- Waiting screen (see TTIMELINE_ViewMode/WaitText) ----
      * See ttl_is_waiting() below: waiting is purely "the active channel's
      * post list is empty" -- switching to a channel that already has

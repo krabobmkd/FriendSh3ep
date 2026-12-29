@@ -254,6 +254,9 @@ struct App {
     struct List   searchWordTypeList;
     struct Node  *searchWordTypeNodes[3]; /* 0="Word", 1="People", 2="Server" -- see FS3ESearchTypeChoice */
     Object *tootTimeline;
+    /* tootTimeline's "TTLM_Prepare has work" flag (TTIMELINE_PrepareWantedPtr),
+     * read every main-loop round -- see FS3EApp_TimelineStepNeeded(). */
+    volatile BOOL *tootTimelinePrepareWanted;
 
     /* Shared draw context for all UniButtonP9 buttons */
     struct URPDrawContext *buttonDC;

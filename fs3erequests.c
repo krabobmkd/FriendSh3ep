@@ -3954,11 +3954,11 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
  * (RgbImage_DrawScaled), not here. */
 /* See fs3erequests.h: set by FS3EApp_RefreshTimeline(), consumed (passed
  * as TTLPF_REDRAW) by the next FS3EApp_TimelineStep(). */
-static BOOL timelineRedrawRequested = FALSE;
+BOOL fs3eTimelineRedrawRequested = FALSE;
 
 void FS3EApp_RefreshTimeline(void)
 {
-    timelineRedrawRequested = TRUE;
+    fs3eTimelineRedrawRequested = TRUE;
     /* Guarantees a main-loop round even when called outside one (e.g.
      * before the first Wait()). Own task, so this just sets the bit. */
     if (myTask) Signal(myTask, SIGBREAKF_CTRL_F);
@@ -3971,10 +3971,10 @@ void FS3EApp_TimelineStep(void)
     if (!app || !app->tootTimeline || !CurrentMainWindow) return;
 
     r = DoMethod(app->tootTimeline, TTLM_Prepare, (ULONG)CurrentMainWindow,
-                 timelineRedrawRequested ? TTLPF_REDRAW : 0);
+                 fs3eTimelineRedrawRequested ? TTLPF_REDRAW : 0);
     /* The gadget latched the request (TTLPF_REDRAW), even if it could not
      * act on it yet. */
-    timelineRedrawRequested = FALSE;
+    fs3eTimelineRedrawRequested = FALSE;
 
     if (r & TTLPR_REDRAW)
         RefreshGList((struct Gadget *)app->tootTimeline, CurrentMainWindow, NULL, 1);

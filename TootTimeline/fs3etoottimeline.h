@@ -125,7 +125,8 @@
 /* then the warm buffer), so a burst of N dirty tiles is spread over N  */
 /* main-loop rounds and every message in between is still handled       */
 /* promptly. Call it once per main-loop round (FS3EApp_TimelineStep()), */
-/* never in a loop.                                                     */
+/* never in a loop, and only when *TTIMELINE_PrepareWantedPtr is TRUE  */
+/* (or with TTLPF_REDRAW).                                              */
 /*                                                                      */
 /* Returns TTLPR_xxx bits:                                              */
 /*   TTLPR_REDRAW: RefreshGList the timeline now. Only returned once    */
@@ -332,6 +333,14 @@ struct ttlpPrepare {
  * click can never alter the data of one still being handled. See
  * ttl_notify_hotspot() in fs3etoottimeline_tiles.c. */
 #define TTIMELINE_HotSpotEvent        (TTIMELINE_Base + 56)
+/* [G] volatile BOOL *: address of the gadget's "TTLM_Prepare has work"
+ * flag. Get it ONCE after NewObject; the main loop then reads *ptr every
+ * round and sends TTLM_Prepare only when it is TRUE -- no method call at
+ * all on idle rounds (mouse moves...). Raised by the gadget after any
+ * change that needs a Prepare pass (attribute set, layout, scroll input,
+ * missed render), cleared by TTLM_Prepare itself when its work is done.
+ * Valid until the object is disposed. Read-only for the caller. */
+#define TTIMELINE_PrepareWantedPtr    (TTIMELINE_Base + 57)
 
 /* struct TTLHotSpotEvent.flags: state of the owning post/profile at click
  * time, so a toggle handler picks do vs undo without a lookup back into

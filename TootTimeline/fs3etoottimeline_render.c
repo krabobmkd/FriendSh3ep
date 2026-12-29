@@ -161,6 +161,14 @@ ULONG TTL_OnPrepare(Class *cl, Object *o, struct ttlpPrepare *msg)
     if (msg->ttlp_Flags & TTLPF_REDRAW)
         inst->redrawPending = TRUE;
 
+    /* Cleared before the work: a change made meanwhile (input.device)
+     * sets it again and gets its own pass. The main loop normally only
+     * calls when it is TRUE (TTIMELINE_PrepareWantedPtr). */
+    inst->prepareWanted = FALSE;
+
+    /* Not usable yet: no retry flag -- whatever makes it usable (style
+     * set, GM_LAYOUT giving a size) raises prepareWanted again, and the
+     * latched redrawPending/renderMissed are handled by that pass. */
     if (!win || !win->RPort || !win->RPort->BitMap ||
         g->Width <= 0 || g->Height <= 0 || inst->style == NULL)
         return 0;
@@ -272,7 +280,10 @@ ULONG TTL_OnPrepare(Class *cl, Object *o, struct ttlpPrepare *msg)
         }
     }
 
-    if (anyDirty) result |= TTLPR_MORE;
+    if (anyDirty) {
+        result |= TTLPR_MORE;
+        inst->prepareWanted = TRUE;   /* more tiles for the next round */
+    }
 
 done:
     /* Never show a half-rendered visible area: the window keeps its

@@ -27,6 +27,12 @@ ULONG ASM SAVEDS TootTimeline_Dispatch(
     REG(a2, Object *o),
     REG(a1, Msg     msg))
 {
+    ULONG r;
+
+    /* Methods that may leave work for TTLM_Prepare (scroll, relayout,
+     * dirty tiles, missed render) raise inst->prepareWanted AFTER the
+     * change, so a Prepare running concurrently either sees the change
+     * or is followed by another one -- see TTLData.prepareWanted. */
     switch (msg->MethodID) {
         case OM_NEW:
             return TTL_OnNew    (cl, o, (struct opSet *)msg);
@@ -34,14 +40,21 @@ ULONG ASM SAVEDS TootTimeline_Dispatch(
             return TTL_OnDispose(cl, o, msg);
         case OM_SET:
         case OM_UPDATE:
-            return TTL_OnSet    (cl, o, (struct opSet *)msg);
+            r = TTL_OnSet    (cl, o, (struct opSet *)msg);
+            TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
         case OM_GET:
             return TTL_OnGet    (cl, o, (struct opGet *)msg);
 
         case GM_LAYOUT:
-            return TTL_OnLayout (cl, o, (struct gpLayout *)msg);
+            r = TTL_OnLayout (cl, o, (struct gpLayout *)msg);
+            TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
         case GM_RENDER:
-            return TTL_OnRender (cl, o, (struct gpRender *)msg);
+            r = TTL_OnRender (cl, o, (struct gpRender *)msg);
+            if (TTL_DATA(cl, o)->renderMissed)
+                TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
         case GM_DOMAIN:
             return TTL_OnDomain (cl, o, (struct gpDomain *)msg);
         case TTLM_Prepare:
@@ -50,11 +63,17 @@ ULONG ASM SAVEDS TootTimeline_Dispatch(
         case GM_HITTEST:
             return TTL_OnHitTest    (cl, o, (struct gpHitTest *)msg);
         case GM_GOACTIVE:
-            return TTL_OnGoActive   (cl, o, (struct gpInput *)msg);
+            r = TTL_OnGoActive   (cl, o, (struct gpInput *)msg);
+            TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
         case GM_HANDLEINPUT:
-            return TTL_OnHandleInput(cl, o, (struct gpInput *)msg);
+            r = TTL_OnHandleInput(cl, o, (struct gpInput *)msg);
+            TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
         case GM_GOINACTIVE:
-            return TTL_OnGoInactive (cl, o, (struct gpGoInactive *)msg);
+            r = TTL_OnGoInactive (cl, o, (struct gpGoInactive *)msg);
+            TTL_DATA(cl, o)->prepareWanted = TRUE;
+            return r;
 
         default:
             return DoSuperMethodA(cl, o, (APTR)msg);

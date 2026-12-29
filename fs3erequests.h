@@ -178,4 +178,14 @@ void FS3EApp_RefreshTimeline(void);
  * whatever messages arrived meanwhile) continues the work. */
 void FS3EApp_TimelineStep(void);
 
+/* Set by FS3EApp_RefreshTimeline(), consumed by FS3EApp_TimelineStep(). */
+extern BOOL fs3eTimelineRedrawRequested;
+
+/* Main loop test, no call: is FS3EApp_TimelineStep() worth running this
+ * round? TRUE on a pending FS3EApp_RefreshTimeline() or when the timeline
+ * gadget raised its prepareWanted flag (TTIMELINE_PrepareWantedPtr). */
+#define FS3EApp_TimelineStepNeeded() \
+    (fs3eTimelineRedrawRequested || \
+     (app->tootTimelinePrepareWanted && *app->tootTimelinePrepareWanted))
+
 #endif /* FS3EREQUESTS_H */

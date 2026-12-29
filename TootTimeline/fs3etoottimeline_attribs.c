@@ -1170,6 +1170,7 @@ ULONG TTL_OnNew(Class *cl, Object *o, struct opSet *msg)
     inst->lineAscent      = 11;
     inst->lastTileWidth   = -1;  /* force pool alloc on first layout */
     inst->layoutToDo = TRUE;
+    inst->prepareWanted = TRUE;
 
     /* Must be a valid channels[] index -- ttl_active() dereferences it
      * unconditionally, and nothing requires the caller to ever set
@@ -1242,6 +1243,9 @@ ULONG TTL_OnGet(Class *cl, Object *o, struct opGet *msg)
     TTLData *inst = TTL_DATA(cl, o);
 
     switch (msg->opg_AttrID) {
+        case TTIMELINE_PrepareWantedPtr:
+            *msg->opg_Storage = (ULONG)&inst->prepareWanted;
+            return 1;
         case TTIMELINE_ScrollY:
             *msg->opg_Storage = (ULONG)ttl_active(inst)->scrollY;
             return 1;
