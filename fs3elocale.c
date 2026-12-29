@@ -402,12 +402,433 @@ static const char *defaultStrings[MSG_COUNT] = {
 
     /* MSG_MEDIA_CACHE_EXPIRED */
     "Image cache has expired.",
+
+    /* MSG_NAV_USER */
+    "User",
+    /* MSG_NAV_HOME */
+    "Home",
+    /* MSG_NAV_LOCAL */
+    "Local",
+    /* MSG_NAV_FEDERATED */
+    "Fed.",
+    /* MSG_NAV_SEARCH */
+    "Search",
+    /* MSG_NAV_NOTIFICATIONS */
+    "Notif.",
+    /* MSG_NAV_BOOKMARKS */
+    "Bookmark",
+    /* MSG_NAV_NEWS */
+    "News",
+    /* MSG_TITLEBAR_ACCOUNTS */
+    "Accounts",
+    /* MSG_TITLEBAR_NEWTOOT */
+    "Toot+",
+
+    /* MSG_WAIT_LOADING */
+    "Loading\xE2\x80\xA6",
+    /* MSG_WAIT_CONNECTING */
+    "Connecting to server...",
+    /* MSG_WAIT_OPENURL */
+    "Open the URL in your browser,\n"
+    "then paste the code and click Login.",
+    /* MSG_WAIT_VERIFYING */
+    "Verifying account...",
+    /* MSG_WAIT_NOCONNECTION */
+    "No connection.\n"
+    "Need internet and AmiSSLv5.",
+    /* MSG_WAIT_NOACCOUNT */
+    "No account.\n"
+    "Open the Login window to connect.",
+    /* MSG_WAIT_TOKENEXPIRED */
+    "Your token has expired.\n"
+    "You must restart the URL login.",
+    /* MSG_WAIT_ANONYMOUS */
+    "Anonymous connection.\n"
+    "Open the Login window to add an account.",
+    /* MSG_WAIT_NOINTERNET */
+    "No internet connection.",
+    /* MSG_WAIT_LISTUNAVAILABLE */
+    "This list may not be available (server error, or hidden by privacy settings).",
+    /* MSG_WAIT_SERVERERROR */
+    "Server error.",
+    /* MSG_WAIT_AUTHFAILED */
+    "Authentication failed.",
+    /* MSG_WAIT_LOGINREQUIRED */
+    "This server requires login to view this.\n"
+    "Try a different server, or log in.",
+    /* MSG_WAIT_CONNECTIONERROR */
+    "Connection error.",
+    /* MSG_WAIT_UPDATING */
+    "Updating...",
+    /* MSG_WAIT_NOTHINGFOUND */
+    "Nothing found.",
+    /* MSG_WAIT_CONNECTED */
+    "Account connected.",
+    /* MSG_WAIT_BROWSINGANON */
+    "Browsing anonymously.",
+
+    /* MSG_TL_FOLLOWSYOU */
+    "Follows you",
+    /* MSG_TL_LOADNEWER */
+    "Look for something new",
+    /* MSG_TL_LOADOLDER */
+    "Load more\xE2\x80\xA6",
+    /* MSG_TL_BLOCKSERVER */
+    "Block server",
+    /* MSG_TL_UNBLOCKSERVER */
+    "Unblock server",
+    /* MSG_TL_FOLLOWREQUEST */
+    "requested to follow you",
+    /* MSG_TL_FOLLOWEDYOU */
+    "followed you",
+    /* MSG_TL_HIDESENSITIVE */
+    "Hide sensitive content",
+    /* MSG_TL_SHOWSENSITIVE */
+    "Show sensitive content",
+    /* MSG_TL_VOTE */
+    "Vote",
+    /* MSG_TL_NFOLLOWERS */
+    "%lu Followers",
+    /* MSG_TL_NFOLLOWING */
+    "%lu Following",
+    /* MSG_TL_FOLLOWING */
+    "Following",
+    /* MSG_TL_FOLLOW */
+    "Follow",
+    /* MSG_TL_UNBLOCK */
+    "Unblock",
+    /* MSG_TL_MESSAGE */
+    "Message",
+    /* MSG_TL_MODIFY */
+    "Modify",
+    /* MSG_TL_DELETE */
+    "Delete",
+    /* MSG_TL_BOOSTEDYOURS */
+    "%s boosted your toot",
+    /* MSG_TL_FAVEDYOURS */
+    "%s favourited your toot",
+    /* MSG_TL_POLLENDED */
+    "%s's poll has ended",
+    /* MSG_TL_EDITED */
+    "A toot by %s you interacted with was edited",
+    /* MSG_TL_REPLY */
+    "Reply",
+    /* MSG_TL_BOOST */
+    "Boost",
+    /* MSG_TL_BOOKMARK */
+    "Bookmark",
+    /* MSG_TL_POLLCLOSED */
+    "Poll closed",
+    /* MSG_TL_DAYLEFT */
+    "%ld day left",
+    /* MSG_TL_DAYSLEFT */
+    "%ld days left",
+    /* MSG_TL_HOURLEFT */
+    "%ld hour left",
+    /* MSG_TL_HOURSLEFT */
+    "%ld hours left",
+    /* MSG_TL_MINUTELEFT */
+    "%ld minute left",
+    /* MSG_TL_MINUTESLEFT */
+    "%ld minutes left",
+    /* MSG_TL_NVOTES */
+    "%lu votes",
+    /* MSG_TL_ALREADYVOTED */
+    "Already voted",
+    /* MSG_TL_BOOSTED */
+    "%s boosted",
+    /* MSG_TL_SOMEONE */
+    "Someone",
+    /* MSG_TL_IMAGEEXPIRED */
+    "Image cache has expired.",
+    /* MSG_TL_THREADUP */
+    "Follow discussion up",
+    /* MSG_TL_THREADDOWN */
+    "Follow discussion",
+    /* MSG_TL_ORIGINALTEXT */
+    "Original Text",
+    /* MSG_TL_TRANSLATE */
+    "Translate",
+
+    /* MSG_LIST_BLOCKEDUSERS */
+    "Blocked users",
+    /* MSG_LIST_BLOCKEDSERVERS */
+    "Blocked servers",
+    /* MSG_LIST_FAVOURITEDBY */
+    "Favourited by",
+    /* MSG_LIST_BOOSTEDBY */
+    "Boosted by",
+    /* MSG_LIST_FOLLOWERS */
+    "Followers for @%s",
+    /* MSG_LIST_FOLLOWING */
+    "Followed by @%s",
+
+    /* MSG_INST_MAXLENGTH */
+    "Max post length: %lu characters",
+    /* MSG_INST_ATTACHMENTS */
+    "Attachments: up to %lu per post",
+    /* MSG_INST_IMAGESIZE */
+    "images up to %lu MB",
+    /* MSG_INST_VIDEOSIZE */
+    "video up to %lu MB",
+    /* MSG_INST_POLLS */
+    "Polls: up to %lu options",
+    /* MSG_INST_POLLDAYS */
+    "up to %lu days",
+    /* MSG_INST_TRANSLATION_YES */
+    "Translation: Supported",
+    /* MSG_INST_TRANSLATION_NO */
+    "Translation: Not supported",
+    /* MSG_INST_REG_OPEN */
+    "Registrations: Open",
+    /* MSG_INST_REG_APPROVAL */
+    "Registrations: Open (approval required)",
+    /* MSG_INST_REG_CLOSED */
+    "Registrations: Closed",
+    /* MSG_INST_USERS */
+    "Users:",
+    /* MSG_INST_USERS_TOTAL */
+    "%lu total",
+    /* MSG_INST_USERS_ACTIVE */
+    "%lu active this month",
+    /* MSG_INST_STATUSES */
+    "Statuses: %lu",
+    /* MSG_INST_CONTACT */
+    "Contact:",
+    /* MSG_INST_RULES */
+    "Rules:",
+
+    /* MSG_LOGIN_HELP_START */
+    "Fill server & user, then click Login\n"
+    " to get the authorization URL.",
+    /* MSG_LOGIN_HELP_CODE */
+    "URL copied to clipboard.\n"
+    " Open it in a browser, authenticate App,\n"
+    "then paste the code back below and submit.",
+    /* MSG_LOGIN_ANONYMOUS */
+    "Anonymous",
+    /* MSG_LOGIN_SUBMITCODE */
+    "Submit Code",
+
+    /* MSG_REQ_OK_GADGETS */
+    "OK",
+    /* MSG_REQ_OKCANCEL_GADGETS */
+    "OK|Cancel",
+    /* MSG_REQ_POLLERROR_TITLE */
+    "FriendSh3ep - Poll Error",
+    /* MSG_REQ_POLLERROR_BODY */
+    "A poll needs at least 2 answers (Option 1 and Option 2).",
+    /* MSG_REQ_ATTACHERROR_TITLE */
+    "FriendSh3ep - Attachment Error",
+    /* MSG_REQ_ATTACH_BADTYPE */
+    "Unsupported attachment type.",
+    /* MSG_REQ_ATTACH_MISSING */
+    "Could not find the attached file.",
+    /* MSG_REQ_ATTACH_TOOBIG */
+    "The attached file is too large.",
+    /* MSG_REQ_ATTACH_UPLOAD */
+    "Could not upload the attached file.\n"
+    "Check your connection and try again, or remove the attachment to post without it.",
+    /* MSG_REQ_LOGINERROR_TITLE */
+    "FriendSh3ep - Login Error",
+    /* MSG_REQ_LOGINERROR_BODY */
+    "Could not exchange the authorization code.\n"
+    "Check the code and try again.",
+    /* MSG_REQ_TOOTERROR_TITLE */
+    "FriendSh3ep - Toot Error",
+    /* MSG_REQ_TOOTERROR_POST */
+    "Could not post the toot.\n"
+    "Check your connection and try again.",
+    /* MSG_REQ_TOOTERROR_EDIT */
+    "Could not save the edit.\n"
+    "Check your connection and try again.",
+    /* MSG_REQ_PROFILEERROR_TITLE */
+    "FriendSh3ep - Profile Error",
+    /* MSG_REQ_PROFILEERROR_BODY */
+    "Could not update your bio.\n"
+    "Check your connection and try again.",
+    /* MSG_REQ_REALACCOUNT */
+    "Connect to a real account to toot.",
+    /* MSG_REQ_UNBLOCKUSER_TITLE */
+    "FriendSh3ep - Unblock User",
+    /* MSG_REQ_UNBLOCKUSER_BODY */
+    "Unblock this user?",
+    /* MSG_REQ_UNBLOCK_GADGETS */
+    "Unblock|Cancel",
+    /* MSG_REQ_BLOCKSERVER_TITLE */
+    "FriendSh3ep - Block Server",
+    /* MSG_REQ_BLOCKSERVER_BODY */
+    "Block this server?\n"
+    "You will no longer see posts from it.",
+    /* MSG_REQ_BLOCK_GADGETS */
+    "Block|Cancel",
+    /* MSG_REQ_UNBLOCKSERVER_TITLE */
+    "FriendSh3ep - Unblock Server",
+    /* MSG_REQ_UNBLOCKSERVER_BODY */
+    "Unblock this server?",
+    /* MSG_REQ_SHARE_TITLE */
+    "FriendSh3ep - Share Toot",
+    /* MSG_REQ_SHARE_BODY */
+    "Share this toot?",
+    /* MSG_REQ_SHARE_GADGETS */
+    "Boost|Quote|Cancel",
+    /* MSG_REQ_DELETE_TITLE */
+    "FriendSh3ep - Delete Toot",
+    /* MSG_REQ_DELETE_BODY */
+    "Delete this toot?\n"
+    "This cannot be undone.",
+    /* MSG_REQ_DELETE_GADGETS */
+    "Delete|Cancel",
+    /* MSG_REQ_VOTE_TITLE */
+    "FriendSh3ep - Vote",
+    /* MSG_REQ_VOTE_ONE */
+    "Vote entry %s?",
+    /* MSG_REQ_VOTE_MANY */
+    "Vote entries %s?",
+    /* MSG_REQ_OPENLINK_TITLE */
+    "FriendSh3ep - Open Link",
+    /* MSG_REQ_OPENLINK_BODY */
+    "Open with ?",
+    /* MSG_REQ_OPENLINK_GADGETS */
+    "Copy to Clipboard|Open with OpenURL|Cancel",
+    /* MSG_REQ_COPYLINK_GADGETS */
+    "Copy to Clipboard|Cancel",
+    /* MSG_REQ_DOWNLOADTO */
+    "Download file to",
+    /* MSG_ABOUT_TITLE */
+    "About FriendSh3ep",
+    /* MSG_ABOUT_INTRO */
+    "A Mastodon client for AmigaOS\n"
+    " by krb.\n"
+    " License LGPL - sources at:",
+    /* MSG_ABOUT_VERSION */
+    "Version %s",
+    /* MSG_ABOUT_BUILTWITH */
+    "Built with",
+
+    /* MSG_NETWORKV_DOWNLOADED */
+    "Downloaded: %s",
+    /* MSG_NETWORKV_FAILED */
+    "Download failed: %s",
+
+    /* MSG_MEDIA_TITLE */
+    "FriendSh3ep Media",
+    /* MSG_MEDIAMENU_MEDIA */
+    "Media",
+    /* MSG_MEDIAMENU_CLOSE */
+    "Close",
+    /* MSG_MEDIAMENU_SAVEIMAGE */
+    "Save Image...",
+    /* MSG_MEDIAMENU_SAVEAUDIO */
+    "Save Audio...",
+    /* MSG_MEDIAMENU_GETVIDEO */
+    "Download full video...",
+    /* MSG_MEDIA_SAVEIMAGE_TITLE */
+    "Save Image",
+    /* MSG_MEDIA_SAVEAUDIO_TITLE */
+    "Save Audio",
+    /* MSG_MEDIA_LOADING */
+    "Loading media...",
+    /* MSG_MEDIA_LOADINGAUDIO */
+    "Loading audio...",
+    /* MSG_MEDIA_LOADFAILED */
+    "Couldn't load media.",
+    /* MSG_MEDIA_AUDIOFAILED */
+    "Couldn't load audio.",
+    /* MSG_MEDIA_STARTING */
+    "Starting playback...",
+    /* MSG_MEDIA_STARTFAILED */
+    "Couldn't start playback.",
+    /* MSG_MEDIA_BADAUDIOFORMAT */
+    "This audio format isn't supported yet.",
+    /* MSG_MEDIA_IMAGEFAILED */
+    "Couldn't display this image.",
+    /* MSG_MEDIA_PLAYING */
+    "Playing...",
+    /* MSG_MEDIA_STOPPED */
+    "Stopped.",
+    /* MSG_MEDIA_PAUSED */
+    "Paused.",
+    /* MSG_MEDIA_NEEDSAHI */
+    "Needs AHI & mpega.library to play mp3.",
+    /* MSG_MEDIA_PLAYFAILED */
+    "Couldn't play this audio.",
+    /* MSG_MEDIA_FINISHED */
+    "Finished.",
+
+    /* MSG_EMOJIBOX_SET */
+    "Set:",
+    /* MSG_EMOJIBOX_UNICODEHEX */
+    "Unicode Hex:",
+    /* MSG_EMOJISET_POPULAR */
+    "Popular Emojis",
+    /* MSG_EMOJISET_URBAN */
+    "Urban Emojis",
+    /* MSG_EMOJISET_NATURE */
+    "Nature Emojis",
+    /* MSG_EMOJISET_SYMBOLS */
+    "Symbols",
+    /* MSG_EMOJISET_SPORTS */
+    "Sports",
+    /* MSG_EMOJISET_KATAKANA */
+    "Katakana",
+    /* MSG_EMOJISET_COOKING */
+    "Cooking",
+    /* MSG_EMOJISET_CULTURE */
+    "Culture",
+    /* MSG_EMOJISET_YEAREVENTS */
+    "Year Events",
+    /* MSG_EMOJISET_BUSINESS */
+    "Business",
+    /* MSG_EMOJISET_ANIMALS */
+    "Animals",
+    /* MSG_EMOJISET_DIACRITICS */
+    "Diacritics",
+    /* MSG_EMOJIBOX_NOEMOJI */
+    "(no emoji in this category)",
+    /* MSG_EMOJIBOX_NOLIST */
+    "(no custom emoji list from this server)",
+    /* MSG_EMOJIBOX_OTHER */
+    "(other)",
+    /* MSG_EMOJIBOX_NONE */
+    "(none)",
+    /* MSG_EMOJIBOX_SERVEREMOJIS_FORMAT */
+    "%s emojis:",
+    /* MSG_EMOJIBOX_SERVEREMOJIS */
+    "Server emojis:",
+    /* MSG_EMOJIBOX_LOADIMAGES */
+    "Load images",
+
+    /* MSG_POLLTIME_30MIN */
+    "30 minutes",
+    /* MSG_POLLTIME_1H */
+    "1 hour",
+    /* MSG_POLLTIME_3H */
+    "3 hours",
+    /* MSG_POLLTIME_5H */
+    "5 hours",
+    /* MSG_POLLTIME_1D */
+    "1 day",
+    /* MSG_POLLTIME_2D */
+    "2 days",
+    /* MSG_POLLTIME_3D */
+    "3 days",
+    /* MSG_POLLTIME_5D */
+    "5 days",
+    /* MSG_POLLTIME_7D */
+    "7 days",
+    /* MSG_POLLTIME_14D */
+    "14 days",
 };
 
 /* LocaleBase declared in friendsh3ep.c */
 extern struct LocaleBase *LocaleBase;
 
 static struct Catalog *catalog = NULL;
+
+/* The texts of the catalog, all looked up by FS3ELocale_Init(): GetCatalogStr()
+ * would be called at each drawing of the timeline. NULL: use the default. */
+static const char *strings[MSG_COUNT];
 
 BOOL FS3ELocale_Init(const char *catalogName, ULONG version)
 {
@@ -417,12 +838,19 @@ BOOL FS3ELocale_Init(const char *catalogName, ULONG version)
                               OC_BuiltInLanguage, (ULONG)"english",
                               TAG_DONE);
     }
+    if (catalog) {
+        ULONG i;
+        for (i = 0; i < MSG_COUNT; i++)
+            strings[i] = (const char *)GetCatalogStr(catalog, i, (STRPTR)defaultStrings[i]);
+    }
     return TRUE;
 }
 
 void FS3ELocale_Close(void)
 {
     if (catalog) {
+        ULONG i;
+        for (i = 0; i < MSG_COUNT; i++) strings[i] = NULL;
         CloseCatalog(catalog);
         catalog = NULL;
     }
@@ -432,8 +860,5 @@ const char *FS3ELocale_GetString(ULONG stringID)
 {
     if (stringID >= MSG_COUNT) return "???";
 
-    if (LocaleBase && catalog)
-        return GetCatalogStr(catalog, stringID, (STRPTR)defaultStrings[stringID]);
-
-    return defaultStrings[stringID];
+    return strings[stringID] ? strings[stringID] : defaultStrings[stringID];
 }

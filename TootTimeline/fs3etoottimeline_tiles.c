@@ -252,36 +252,50 @@ const UBYTE ttl_actionTypes[4] = {
 const UBYTE ttl_ownActionTypes[2] = {
     TTL_HOT_MODIFY, TTL_HOT_DELETE
 };
-const char *const ttl_ownActionLabels[2] = {
-    "Modify", "Delete"
+const ULONG ttl_ownActionMsgIds[2] = {
+    MSG_TL_MODIFY, MSG_TL_DELETE
 };
 
 /* Notifications view's generalized actor/verb prefix -- parameterizes the
  * exact mechanism the "boosted" line below already uses (reserve one
  * mini-line, dcMini/dim pen, one %s format string) instead of hardcoding
- * a single verb, indexed by TTL_NOTIF_* (see fs3etoottimeline.h). NULL
+ * a single verb, indexed by TTL_NOTIF_* (see fs3etoottimeline.h). NULL glyph
  * entries draw nothing: TTL_NOTIF_NONE because there's nothing to say
  * (ordinary toot), TTL_NOTIF_MENTION because the byline already shows the
  * mentioning author -- a prefix there would just repeat it. */
-static const char *const notifVerbFormat[] = {
-    NULL,                                            /* TTL_NOTIF_NONE */
-    NULL,                                            /* TTL_NOTIF_MENTION */
-    "\xE2\x99\xBB %s boosted your toot",              /* TTL_NOTIF_REBLOG */
-    "\xE2\x98\x85 %s favourited your toot",           /* TTL_NOTIF_FAVOURITE */
-    "%s's poll has ended",                            /* TTL_NOTIF_POLL */
-    "A toot by %s you interacted with was edited",    /* TTL_NOTIF_UPDATE */
+static const struct { const char *glyph; ULONG msgId; } notifVerbFormat[] = {
+    { NULL, 0 },                                     /* TTL_NOTIF_NONE */
+    { NULL, 0 },                                     /* TTL_NOTIF_MENTION */
+    { "\xE2\x99\xBB ", MSG_TL_BOOSTEDYOURS },        /* TTL_NOTIF_REBLOG */
+    { "\xE2\x98\x85 ", MSG_TL_FAVEDYOURS },          /* TTL_NOTIF_FAVOURITE */
+    { "", MSG_TL_POLLENDED },                        /* TTL_NOTIF_POLL */
+    { "", MSG_TL_EDITED },                           /* TTL_NOTIF_UPDATE */
 };
 #define TTL_NOTIF_VERBFORMAT_COUNT (sizeof(notifVerbFormat) / sizeof(notifVerbFormat[0]))
+
+/* A glyph, then a localized format with one %s */
+static void ttl_format_glyph_line(char *buf, ULONG bufsz, const char *glyph,
+                                  ULONG msgId, const char *arg)
+{
+    ULONG n = (ULONG)strlen(glyph);
+
+    if (n >= bufsz) { buf[0] = '\0'; return; }
+    CopyMem((APTR)glyph, buf, n);
+    snprintf(buf + n, bufsz - n, LOC(msgId), arg);
+}
 
 /* A zero count draws as a trailing space instead of "0" -- keeps the
  * button from shouting a meaningless zero at every fresh/unboosted toot
  * while still reserving roughly the same slot the digit(s) would take. */
-static void ttl_append_count(char *buf, ULONG bufsz, const char *prefix, ULONG count)
+static void ttl_append_count(char *buf, ULONG bufsz, const char *glyph,
+                             const char *word, ULONG count)
 {
+    const char *sep = word[0] ? " " : "";
+
     if (count == 0)
-        snprintf(buf, bufsz, "%s ", prefix);
+        snprintf(buf, bufsz, "%s%s%s ", glyph, sep, word);
     else
-        snprintf(buf, bufsz, "%s %lu", prefix, (unsigned long)count);
+        snprintf(buf, bufsz, "%s%s%s %lu", glyph, sep, word, (unsigned long)count);
 }
 
 /* \xF0\x9F\x92\xAB = 💫 (dizzy symbol, stand-in for an empty/outline
@@ -301,14 +315,14 @@ void ttl_build_action_labels(const TTLPost *post,
                               char labels[4][TTL_ACTION_LABEL_MAX])
 {
     ttl_append_count(labels[0], TTL_ACTION_LABEL_MAX,
-                      "\xe2\x86\xa9 Reply", post->repliesCount);
+                      "\xe2\x86\xa9", LOC(MSG_TL_REPLY), post->repliesCount);
     ttl_append_count(labels[1], TTL_ACTION_LABEL_MAX,
-                      post->reblogged ? "\xE2\x99\xBB Boost" : "\xF0\x9F\x94\x81 Boost",
+                      post->reblogged ? "\xE2\x99\xBB" : "\xF0\x9F\x94\x81", LOC(MSG_TL_BOOST),
                       post->reblogsCount);
-    snprintf(labels[2], TTL_ACTION_LABEL_MAX, "%s Bookmark",
-             post->bookmarked ? "\xF0\x9F\x94\x96" : "\xF0\x9F\x93\x91");
+    snprintf(labels[2], TTL_ACTION_LABEL_MAX, "%s %s",
+             post->bookmarked ? "\xF0\x9F\x94\x96" : "\xF0\x9F\x93\x91", LOC(MSG_TL_BOOKMARK));
     ttl_append_count(labels[3], TTL_ACTION_LABEL_MAX,
-                      post->favourited ? "\xE2\xAD\x90" : "\xF0\x9F\x92\xAB",
+                      post->favourited ? "\xE2\xAD\x90" : "\xF0\x9F\x92\xAB", "",
                       post->favouritesCount);
 }
 
@@ -431,22 +445,22 @@ static void ttl_format_poll_remaining(const char *expiresAt, LONG clockOffset,
     LONG expEpoch, remain;
 
     if (!ttl_parse_iso8601_utc(expiresAt, &expEpoch)) {
-        snprintf(out, outSize, "Poll closed");
+        snprintf(out, outSize, "%s", LOC(MSG_TL_POLLCLOSED));
         return;
     }
     remain = expEpoch - ((LONG)time(NULL) + clockOffset);
     if (remain <= 0) {
-        snprintf(out, outSize, "Poll closed");
+        snprintf(out, outSize, "%s", LOC(MSG_TL_POLLCLOSED));
     } else if (remain >= 86400) {
         LONG days = remain / 86400;
-        snprintf(out, outSize, "%ld day%s left", (long)days, days == 1 ? "" : "s");
+        snprintf(out, outSize, LOC(days == 1 ? MSG_TL_DAYLEFT : MSG_TL_DAYSLEFT), (long)days);
     } else if (remain >= 3600) {
         LONG hours = remain / 3600;
-        snprintf(out, outSize, "%ld hour%s left", (long)hours, hours == 1 ? "" : "s");
+        snprintf(out, outSize, LOC(hours == 1 ? MSG_TL_HOURLEFT : MSG_TL_HOURSLEFT), (long)hours);
     } else {
         LONG mins = remain / 60;
         if (mins < 1) mins = 1;
-        snprintf(out, outSize, "%ld minute%s left", (long)mins, mins == 1 ? "" : "s");
+        snprintf(out, outSize, LOC(mins == 1 ? MSG_TL_MINUTELEFT : MSG_TL_MINUTESLEFT), (long)mins);
     }
 }
 
@@ -535,7 +549,7 @@ static void ttl_draw_sensitive_zone(TTLData *inst, struct RastPort *rp,
     WORD  zoneTop    = (WORD)(drawY + post->sensitiveTopY);
     WORD  zoneBottom = (WORD)(drawY + post->sensitiveBottomY);
     WORD  zoneRight  = (WORD)(inst->gadWidth - TTL_POST_PAD_RIGHT);
-    const char *label = post->contentRevealed ? "Hide sensitive content" : "Show sensitive content";
+    const char *label = LOC(post->contentRevealed ? MSG_TL_HIDESENSITIVE : MSG_TL_SHOWSENSITIVE);
     struct URPTextMetric m;
     struct URPTextPos    pos;
     LONG  nc;
@@ -710,19 +724,21 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
             if (post->boostBy && post->boostBy[0]) {
                 char boostLine[128];
 
-                snprintf(boostLine, sizeof(boostLine),
-                         "\xE2\x99\xBB %s boosted", post->boostBy);
+                ttl_format_glyph_line(boostLine, sizeof(boostLine), "\xE2\x99\xBB ",
+                                      MSG_TL_BOOSTED, post->boostBy);
                 baselineY = (WORD)(curY + inst->miniLineAscent);
                 URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
                 tile_draw_text(inst, rp, textX, baselineY, boostLine, dcMini);
                 curY += inst->miniLineHeight;
             } else if (post->notifType < TTL_NOTIF_VERBFORMAT_COUNT &&
-                       notifVerbFormat[post->notifType] != NULL) {
-                char notifLine[160];
+                       notifVerbFormat[post->notifType].glyph != NULL) {
+                char notifLine[256];
 
-                snprintf(notifLine, sizeof(notifLine), notifVerbFormat[post->notifType],
+                ttl_format_glyph_line(notifLine, sizeof(notifLine),
+                         notifVerbFormat[post->notifType].glyph,
+                         notifVerbFormat[post->notifType].msgId,
                          (post->notifActorName && post->notifActorName[0])
-                             ? post->notifActorName : "Someone");
+                             ? post->notifActorName : LOC(MSG_TL_SOMEONE));
                 baselineY = (WORD)(curY + inst->miniLineAscent);
                 URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
                 tile_draw_text(inst, rp, textX, baselineY, notifLine, dcMini);
@@ -1004,16 +1020,11 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                          * JSON (the server only proxies/caches a remote
                          * post's media for a limited time; a live/Search
                          * fetch always gets a fresh URL, a bookmark's raw
-                         * JSON can outlive it). Plain hardcoded text, not
-                         * run through fs3elocale.c, matching "webp" right
-                         * above -- TootTimeline is a standalone gadget
-                         * class with no dependency on the app's locale
-                         * system; keep this in sync by hand with
-                         * MSG_MEDIA_CACHE_EXPIRED's English string in
-                         * fs3elocale.c if either ever changes. */
+                         * JSON can outlive it). Same text as
+                         * MSG_MEDIA_CACHE_EXPIRED, which is not in UTF-8. */
                         if (failed && (fmt == BMFMT_WEBP || fmt == BMFMT_UNKNOWN)) {
                             const char *label = (fmt == BMFMT_WEBP)
-                                              ? "webp" : "Image cache has expired.";
+                                              ? "webp" : LOC(MSG_TL_IMAGEEXPIRED);
                             struct URPTextMetric m;
                             struct URPTextPos    pos;
                             LONG nc = utf8_codepoints_range(label, label + strlen(label));
@@ -1038,9 +1049,8 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                      * read as an ugly grey slab over the picture) -- a
                      * plain 1px dark drop-shadow behind light text instead,
                      * same "readable over arbitrary image content" trick
-                     * as any photo app's HUD text. Plain hardcoded label,
-                     * not run through fs3elocale.c -- same reasoning as
-                     * "Image cache has expired." above. */
+                     * as any photo app's HUD text. Not
+                     * localized: a file type. */
                     if (post->mediaCurrentIndex < post->mediaCount) {
                         ULONG curKind = post->mediaKinds[post->mediaCurrentIndex];
 
@@ -1366,17 +1376,19 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                     }
 
                     {
-                        char summary[80];
+                        char votes[64], summary[224];
 
+                        snprintf(votes, sizeof(votes), LOC(MSG_TL_NVOTES),
+                                 (unsigned long)post->pollVotesCount);
                         if (post->pollExpired) {
-                            snprintf(summary, sizeof(summary), "%lu votes \xC2\xB7 Poll closed",
-                                     (unsigned long)post->pollVotesCount);
+                            snprintf(summary, sizeof(summary), "%s \xC2\xB7 %s",
+                                     votes, LOC(MSG_TL_POLLCLOSED));
                         } else if (post->pollVoted) {
-                            char remain[40];
+                            char remain[80];
                             ttl_format_poll_remaining(post->pollExpiresAt, inst->serverClockOffset,
                                                        remain, sizeof(remain));
-                            snprintf(summary, sizeof(summary), "%lu votes \xC2\xB7 %s \xC2\xB7 Already voted",
-                                     (unsigned long)post->pollVotesCount, remain);
+                            snprintf(summary, sizeof(summary), "%s \xC2\xB7 %s \xC2\xB7 %s",
+                                     votes, remain, LOC(MSG_TL_ALREADYVOTED));
                         } else {
                             ttl_format_poll_remaining(post->pollExpiresAt, inst->serverClockOffset,
                                                        summary, sizeof(summary));
@@ -1396,14 +1408,16 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                     LONG accentPen = (LONG)FS3E_PEN(inst->style, FS3E_COLOR_ACCENT);
                     WORD rowY    = (WORD)(drawY + post->threadUpRowY);
                     WORD barBotY = (WORD)(rowY + inst->miniLineHeight - 1);
+                    char line[128];
 
                     SetAPen(rp, accentPen);
                     Move(rp, textX, rowY);
                     Draw(rp, textX, barBotY);
 
                     URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
+                    snprintf(line, sizeof(line), "\xE2\x86\x91 %s", LOC(MSG_TL_THREADUP)); /* ↑ */
                     tile_draw_text(inst, rp, (WORD)(textX + 6), (WORD)(rowY + inst->miniLineAscent),
-                                   "\xE2\x86\x91 Follow discussion up" /* "↑ Follow discussion up" */, dcMini);
+                                   line, dcMini);
                 }
 
                 /* Thread indicator: short vertical bar + "..." meaning
@@ -1415,14 +1429,17 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                     LONG accentPen = (LONG)FS3E_PEN(inst->style, FS3E_COLOR_ACCENT);
                     WORD rowY    = (WORD)(drawY + post->threadRowY);
                     WORD barBotY = (WORD)(rowY + inst->miniLineHeight - 1);
+                    char line[128];
 
                     SetAPen(rp, accentPen);
                     Move(rp, textX, rowY);
                     Draw(rp, textX, barBotY);
 
                     URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
+                    snprintf(line, sizeof(line), "\xE2\x86\x93 %s \xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2",
+                             LOC(MSG_TL_THREADDOWN)); /* ↓ ... ••• */
                     tile_draw_text(inst, rp, (WORD)(textX + 6), (WORD)(rowY + inst->miniLineAscent),
-                                   "\xE2\x86\x93 Follow discussion \xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2" /* "↓ Follow discussion •••" */, dcMini);
+                                   line, dcMini);
                 }
 
                 /* "Translate"/"Original Text" -- translateRowY was computed
@@ -1436,17 +1453,17 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                     LONG accentPen = (LONG)FS3E_PEN(inst->style, FS3E_COLOR_ACCENT);
                     WORD rowY    = (WORD)(drawY + post->translateRowY);
                     WORD barBotY = (WORD)(rowY + inst->miniLineHeight - 1);
+                    char line[128];
 
                     SetAPen(rp, accentPen);
                     Move(rp, textX, rowY);
                     Draw(rp, textX, barBotY);
 
                     URPDC_SetDrawColorFromPen(dcMini, inst->screen, dimPen, bgPen);
+                    snprintf(line, sizeof(line), "\xF0\x9F\x8C\x90 %s", /* 🌐 */
+                             LOC(post->showingTranslation ? MSG_TL_ORIGINALTEXT : MSG_TL_TRANSLATE));
                     tile_draw_text(inst, rp, (WORD)(textX + 6), (WORD)(rowY + inst->miniLineAscent),
-                                   post->showingTranslation
-                                       ? "\xF0\x9F\x8C\x90 Original Text" /* "🌐 Original Text" */
-                                       : "\xF0\x9F\x8C\x90 Translate"     /* "🌐 Translate" */,
-                                   dcMini);
+                                   line, dcMini);
                 }
 
                 /* Action bar: ↩ Reply N  🔁 Boost N  📑/🔖  ⭐/💫 N — right-aligned,
@@ -1486,7 +1503,7 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
 
                 /* Modify/Delete -- left-aligned, own toots only. Same bar
                  * row (barBaselineY recomputed identically to the block
-                 * above) and same ttl_ownActionTypes[]/ttl_ownActionLabels[]
+                 * above) and same ttl_ownActionTypes[]/ttl_ownActionMsgIds[]
                  * shared arrays that ttl_toot_build_hotspots measures its
                  * hot-spot rects from -- see the "single shared copy"
                  * comment on those arrays' definition. */
@@ -1507,12 +1524,12 @@ void ttl_toot_render(TTLData *inst, struct RastPort *rp, TTLPost *post, LONG til
                     for (; a < 2; a++) {
                         struct URPTextMetric m;
                         struct URPTextPos pos;
-                        LONG nc = utf8_codepoints_range(ttl_ownActionLabels[a],
-                                     ttl_ownActionLabels[a] + strlen(ttl_ownActionLabels[a]));
-                        URPDC_TextSizeUTF8(dcBody, ttl_ownActionLabels[a], nc, &m);
+                        const char *label = LOC(ttl_ownActionMsgIds[a]);
+                        LONG nc = utf8_codepoints_range(label, label + strlen(label));
+                        URPDC_TextSizeUTF8(dcBody, label, nc, &m);
                         pos.x = xLeft;
                         pos.y = barBaselineY;
-                        URPDrawTextUTF8(rp, dcBody, &pos, ttl_ownActionLabels[a], (ULONG)nc);
+                        URPDrawTextUTF8(rp, dcBody, &pos, label, (ULONG)nc);
                         xLeft = (WORD)(xLeft + m.width + TTL_ACTION_GAP);
                     }
                 }

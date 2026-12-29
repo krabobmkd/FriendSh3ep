@@ -1,13 +1,13 @@
 @DATABASE FriendSh3ep.guide
-@$VER: FriendSh3ep.guide 1.1.338 (24.10.2026)
+@$VER: FriendSh3ep.guide 1.2 (29.12.2026)
 @AUTHOR krabobmkd
 @(C) 2026 krabobmkd
 @MASTER PROGDIR:FriendSh3ep.guide
 @WORDWRAP
 @NODE MAIN "FriendSh3ep - Mastodon client for AmigaOS3"
 
-@{b}FriendSh3ep v1.1.338@{ub}
-A Mastodon / Fediverse client for AmigaOS 3.2.x (68k)
+@{b}FriendSh3ep v1.2@{ub}
+A Mastodon / Fediverse client for AmigaOS 3.9 / 3.2.x (68k)
 
 @{i}Toots, timelines, images and emoji -- the Fediverse, Amiga style.@{ui}
 
@@ -15,6 +15,7 @@ A Mastodon / Fediverse client for AmigaOS 3.2.x (68k)
 
 ------------------------------------------------------------------------------
 
+  @{" New in version 1.2   " LINK WHATSNEW}     What changed since 1.1
   @{" System Requirements " LINK REQUIREMENTS}  What FriendSh3ep needs to run
   @{" Mastodon & Accounts  " LINK MASTODON}     Servers, accounts, logging in
   @{" Timeline Views       " LINK VIEWMODES}    The 8 view buttons explained
@@ -33,18 +34,38 @@ Bug reports, feature requests, and love letters:
 @ENDNODE
 
 
+@NODE WHATSNEW "New in version 1.2"
+@TOC MAIN
+
+@{b}New in version 1.2@{ub}
+@{lindent 2}
+- @{b}AmigaOS 3.9@{ub} is supported again.
+- @{b}EmojiGear v7@{ub} is now required: more emoji, skin tones and country flags are drawn correctly.
+- @{b}Server emoji@{ub}, those typed like :mastodon: or :no_ai:, are now displayed as images in toots, and can be browsed in the Emoji Box.
+- @{b}Emoji search by name@{ub} in the Toot window (see @{" Writing a Toot " LINK COMPOSE}).
+- @{b}Polls@{ub}: multiple choice polls can be created and answered. Polls you create have up to 4 answers, but you can vote in polls with up to 20.
+- @{b}Back@{ub} and @{b}Refresh@{ub} buttons in the title bar.
+- The main window can be resized from all its borders.
+- Click the user icon in the header of a user page to see it larger.
+- The program is @{b}translated@{ub} in 13 languages (see @{" System Requirements " LINK REQUIREMENTS}).
+- Faster and more responsive, with many corrections.
+@{lindent 0}
+@{" Back to Contents " LINK MAIN}
+@ENDNODE
+
+
 @NODE REQUIREMENTS "System Requirements"
 @TOC MAIN
 
 @{b}Minimum system@{ub}
 
-FriendSh3ep runs on @{b}AmigaOS 3.2.x@{ub} or compatible, on a @{b}68030 50MHz@{ub} or better. A @{b}68060@{ub} (or a fast 68040) is recommended for a noticeably smoother experience -- fonts, emoji and images are all decoded live.
+FriendSh3ep runs on @{b}AmigaOS 3.9 or 3.2.x@{ub} or compatible, on a @{b}68030 50MHz@{ub} or better. A @{b}68060@{ub} (or a fast 68040) is recommended for a noticeably smoother experience -- fonts, emoji and images are all decoded live.
 
 @{b}Required@{ub}
 @{lindent 2}
 1. @{b}Fast, working Internet access@{ub} -- Ethernet strongly recommended. Mastodon timelines, images and emoji are network-hungry; dial-up/serial connections will struggle.
 2. @{b}AmiSSL v5@{ub} -- every Mastodon server speaks HTTPS only.
-3. The @{b}EmojiGear v6@{ub} font & emoji package -- provides the TrueType/OpenType fonts and colour emoji FriendSh3ep uses by default (see @{" Themes & Styles " LINK THEMES}).
+3. The @{b}EmojiGear v7@{ub} font & emoji package -- provides the TrueType/OpenType fonts and colour emoji FriendSh3ep uses by default (see @{" Themes & Styles " LINK THEMES}).
 @{lindent 0}
 @{b}Optional, for a better experience@{ub}
 @{lindent 2}
@@ -52,6 +73,10 @@ FriendSh3ep runs on @{b}AmigaOS 3.2.x@{ub} or compatible, on a @{b}68030 50MHz@{
 2. @{b}AHI@{ub} and @{b}mpega.library@{ub} -- needed to play back attached audio.
 3. A WebP picture datatype: your OS install may be bundled with GIF, PNG and JPEG, but WebP may be missing. FriendSh3ep relies on picture datatypes to decode images, so you may miss images without it.
 @{lindent 0}
+@{b}Language@{ub}
+
+FriendSh3ep follows the language chosen in the Locale preferences. Besides English, there are catalogs for Danish, Dutch, French, German, Greek, Italian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish and Turkish. The installer copies those you choose to LOCALE:Catalogs. Restart FriendSh3ep after changing the language.
+
 @{" Back to Contents " LINK MAIN}
 @ENDNODE
 
@@ -128,7 +153,7 @@ You'll find the toots you bookmarked here. Note that bookmarked toots data are k
 @{b}News@{ub}@{lindent 4}
 Servers collect the most shared news web pages from news sites, from the last couple of days, and sort them for you. This list changes on a daily basis.
 @{lindent 0}
-A @{b}Refresh@{ub} button next to the view buttons reloads the current view.
+In the title bar, the @{b}Refresh@{ub} button (or @{b}F5@{ub}) reloads the current view, and the @{b}Back@{ub} button (or @{b}Del@{ub}) returns to the previous page.
 
 @{" Back to Contents " LINK MAIN}
 @ENDNODE
@@ -169,7 +194,17 @@ Click the @{b}X@{ub} button next to it to clear the attachment before sending.
 
 @{b}Emoji@{ub}
 
-Click the smiley button in the Toot window to open the @{b}Emoji Box@{ub} -- the same one used everywhere else in FriendSh3ep -- and insert emoji by clicking them, or by their assigned F-keys while the text area has focus.
+Click the smiley button in the Toot window to open the @{b}Emoji Box@{ub} -- the same one used everywhere else in FriendSh3ep -- and insert emoji by clicking them, or by their assigned F-keys while the text area has focus. The Emoji Box can also show the emoji of your Mastodon server.
+
+@{b}Searching emoji by name@{ub}
+
+Type a word in the emoji search field of the Toot window, or press @{b}Ctrl-E@{ub} to go to that field from the text. Emoji are found while you type, in your language and in English, along with those of your Mastodon server. @{b}Return@{ub} inserts the first one and goes back to your text; click any other result to insert it instead. This uses the emoji name indexes installed by EmojiGear v7.
+
+Server emoji are inserted as a :name: in the text, and become images once the toot is displayed.
+
+@{b}Polls@{ub}
+
+Use @{b}FriendSh3ep > New poll...@{ub} to open the Toot window with up to 4 answers, a type (@{b}Single choice@{ub} or @{b}Multiple choice@{ub}) and an expiration time.
 
 When you're ready, click @{b}Toot@{ub} (the button's label follows what you're doing: @{b}Reply@{ub}, @{b}Quote@{ub}, @{b}Modify@{ub}...).
 
@@ -204,6 +239,8 @@ Open it from @{b}Settings > General Settings@{ub} (Amiga-P). It's a tabbed windo
 How long Autoscroll Play waits on each toot before advancing (3-60s).@{lindent 4}
 @{b}Smooth auto scroll@{ub}@{lindent 6}
 On: the eased, animated scroll used by Space/Play mode above. Off: jumps straight to the next toot instead -- lighter on slower machines.@{lindent 4}
+@{b}Toot actions need double click@{ub}@{lindent 6}
+Avoids using the buttons under a toot by accident.@{lindent 4}
 @{b}URL Link Action@{ub}@{lindent 6}
 What clicking a link does: Ask, Use OpenURL, or Copy to Clipboard.@{lindent 4}
 @{b}Direct download .zip,.lha@{ub}@{lindent 6}

@@ -1,23 +1,28 @@
 ; FriendSh3ep Installer Script
 ; For use with the standard Amiga 'Installer' tool (v43+).
 ;
+; THIS FILE IS IN UTF-8: make_installer_pkg.sh converts it to ISO-8859-1 for the
+; package, because of the accents of the LOCALE:Catalogs/ drawers.
+;
 ; Installs:
 ;   - FriendSh3ep binary + icon  -> <dest>/
 ;   - themes/                    -> <dest>/themes/
 ;   - FriendSh3ep.guide          -> <dest>/
 ;   - FriendSh3ep.readme         -> <dest>/
 ;   - LICENSE                    -> <dest>/
+;   - chosen languages: catalogs -> LOCALE:Catalogs/<language>/
+;     (or <dest>/Catalogs/ if there is no LOCALE:)
 ;   - optionally webp.datatype   -> SYS:Classes/DataTypes/ + SYS:Devs/DataTypes/
 ;     (only offered when no WebP datatype is installed yet)
 ;
-; FriendSh3ep itself needs EmojiGear v6.1 (utf8rastport.library,
+; FriendSh3ep itself needs EmojiGear v7 (utf8rastport.library,
 ; unitexteditor.gadget, unibutton.gadget) and AmiSSL v5 already installed --
-; see the EmojiGear6.1.lha package and Aminet for AmiSSL. This installer does
+; see the EmojiGear7.1.lha package and Aminet for AmiSSL. This installer does
 ; not bring those in; it only places FriendSh3ep and its own data.
 ;
 
 (set #app-name    "FriendSh3ep")
-(set #app-version "v1.1.338")
+(set #app-version "v1.2")
 (set #app-default "sys:utilities")
 
 ; ---------------------------------------------------------------------------
@@ -26,9 +31,9 @@
 (message
     (cat
         "Welcome to the " #app-name " " #app-version " installer!\n\n"
-        #app-name " is a Mastodon/Fediverse client for AmigaOS 3.2.x.\n\n"
+        #app-name " is a Mastodon/Fediverse client for AmigaOS 3.9 and 3.2.x.\n\n"
         "Before continuing, make sure you already have:\n"
-        "  - EmojiGear v6.1 installed (utf8rastport.library,\n"
+        "  - EmojiGear v7 installed (utf8rastport.library,\n"
         "    unitexteditor.gadget, unibutton.gadget)\n"
         "  - AmiSSL v5 installed\n"
         "  - a working Internet stack\n\n"
@@ -57,6 +62,82 @@
 )
 
 (set #dest (tackon #parent #app-name))
+
+; ---------------------------------------------------------------------------
+; Choose the languages.
+;
+; The two lists below (package drawer, LOCALE:Catalogs/ drawer) and the choices
+; are in the same order: choice N is bit N of #languages.
+; English is not there: its texts are in the program.
+; ---------------------------------------------------------------------------
+
+; The language of the system is checked by default.  @language can be
+; "deutsch" or "deutsch.language", so only the start is compared, and before
+; the first accent.
+(set #languages-default 0)
+(set #n 0)
+(while
+    (set #pattern
+        (select #n
+            "(dansk|danish)#?"
+            "(nederl|dutch)#?"
+            "(fran|french)#?"
+            "(deutsch|german)#?"
+            "(greek|ellin)#?"
+            "italian#?"
+            "(norsk|norweg)#?"
+            "(polski|polish)#?"
+            "portug#?"
+            "russian#?"
+            "(espa|spanish)#?"
+            "(svensk|swedish)#?"
+            "(t?rk|turk)#?"
+            ""
+        )
+    )
+    (
+        (if (patmatch #pattern @language)
+            (set #languages-default (shiftleft 1 #n))
+        )
+        (set #n (+ #n 1))
+    )
+)
+
+(set #languages
+    (askoptions
+        (prompt
+            (cat
+                "Which languages would you like to install?\n"
+                "English is always there."
+            )
+        )
+        (help
+            (cat
+                "For each language, this installs the translation of\n"
+                "FriendSh3ep.\n\n"
+                "FriendSh3ep uses the first one of your preferred languages,\n"
+                "as set in Locale preferences.\n\n"
+                "The language of your system is already checked."
+            )
+        )
+        (choices
+            "Danish"
+            "Dutch"
+            "French"
+            "German"
+            "Greek"
+            "Italian"
+            "Norwegian"
+            "Polish"
+            "Portuguese"
+            "Russian"
+            "Spanish"
+            "Swedish"
+            "Turkish"
+        )
+        (default #languages-default)
+    )
+)
 
 (complete 10)
 
@@ -100,6 +181,74 @@
 )
 
 (complete 75)
+
+; ---------------------------------------------------------------------------
+; Languages: catalogs. Without LOCALE:, they go to the drawer of the program,
+; where locale.library also looks for them.
+; ---------------------------------------------------------------------------
+(if (= (getassign "LOCALE" "a") "")
+    (set #catalogs-dest (tackon #dest "Catalogs"))
+    (set #catalogs-dest "LOCALE:Catalogs")
+)
+
+(if #languages
+    (makedir #catalogs-dest)
+)
+(set #n 0)
+(while
+    (set #language
+        (select #n
+            "danish"
+            "dutch"
+            "french"
+            "german"
+            "greek"
+            "italian"
+            "norwegian"
+            "polish"
+            "portuguese"
+            "russian"
+            "spanish"
+            "swedish"
+            "turkish"
+            ""
+        )
+    )
+    (
+        (if (BITAND #languages (shiftleft 1 #n))
+            (
+                (set #catalog-dest
+                    (tackon #catalogs-dest
+                        (select #n
+                            "dansk"
+                            "nederlands"
+                            "français"
+                            "deutsch"
+                            "greek"
+                            "italiano"
+                            "norsk"
+                            "polski"
+                            "português"
+                            "russian"
+                            "español"
+                            "svenska"
+                            "türkçe"
+                        )
+                    )
+                )
+                (working (cat "Installing language: " #language " ..."))
+                (makedir #catalog-dest)
+                (copyfiles
+                    (source (tackon (tackon "catalogs" #language) "FriendSh3ep.catalog"))
+                    (dest #catalog-dest)
+                )
+            )
+        )
+        (set #n (+ #n 1))
+    )
+)
+
+(complete 85)
 
 ; ---------------------------------------------------------------------------
 ; Documentation
@@ -177,7 +326,7 @@
     (cat
         "  * * *  Installation complete!  * * *\n\n"
         "Installed in:  " #dest "\n\n"
-        "Remember, FriendSh3ep needs EmojiGear v6.1 and AmiSSL v5\n"
+        "Remember, FriendSh3ep needs EmojiGear v7 and AmiSSL v5\n"
         "already installed on your system to run."
         #webp-msg
     )

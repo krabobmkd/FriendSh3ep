@@ -75,9 +75,9 @@ static void ttl_profile_counts_box_layout(TTLData *inst, TTLPost *post, WORD tex
     char *followingLabel, ULONG followingLabelSz,
     WORD *box1X, WORD *box1W, WORD *box2X, WORD *box2W, WORD *boxH)
 {
-    snprintf(followersLabel, followersLabelSz, "%lu Followers",
+    snprintf(followersLabel, followersLabelSz, LOC(MSG_TL_NFOLLOWERS),
              (unsigned long)post->followersCount);
-    snprintf(followingLabel, followingLabelSz, "%lu Following",
+    snprintf(followingLabel, followingLabelSz, LOC(MSG_TL_NFOLLOWING),
              (unsigned long)post->followingCount);
 
     *boxH = ttl_profile_counts_row_height(inst);
@@ -212,7 +212,7 @@ static void ttl_profile_header_layout(TTLData *inst, TTLPost *post)
      * as-is by .render/.buildHotspots, never re-derived, same "store
      * once" rule as pollBlockY/threadRowY elsewhere in this file. */
     {
-        char followersLabel[40], followingLabel[40];
+        char followersLabel[64], followingLabel[64];
         WORD box1X, box1W, box2X, box2W, boxH;
         post->countsRowY = (WORD)curRelY;
         ttl_profile_counts_box_layout(inst, post, textX,
@@ -378,7 +378,7 @@ static void ttl_profile_header_render(TTLData *inst, struct RastPort *rp,
      * the Follow/Unfollow button below, boxY is counted FORWARD from
      * countsRowY (this row isn't last), not backward from post->height. ---- */
     if (inst->style && inst->style->dcMini) {
-        char followersLabel[40], followingLabel[40];
+        char followersLabel[64], followingLabel[64];
         WORD box1X, box1W, box2X, box2W, boxH, boxY;
         WORD textX = (WORD)(padLeft + avatarW +
                              (inst->style ? inst->style->avatarGap : 6));
@@ -433,7 +433,7 @@ static void ttl_profile_header_render(TTLData *inst, struct RastPort *rp,
         WORD followBoxX = 0, followBoxW = 0;
         /* Follow/Unfollow */
         {
-            const char *label = post->following ? "Following" : "Follow";
+            const char *label = LOC(post->following ? MSG_TL_FOLLOWING : MSG_TL_FOLLOW);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -466,7 +466,7 @@ static void ttl_profile_header_render(TTLData *inst, struct RastPort *rp,
          * "one shared measurement" rule ttl_profile_counts_box_layout's own
          * comment already explains for the counts buttons. */
         if (post->blocked) {
-            const char *label = "Unblock";
+            const char *label = LOC(MSG_TL_UNBLOCK);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -488,7 +488,7 @@ static void ttl_profile_header_render(TTLData *inst, struct RastPort *rp,
 
         /* Message -- right-aligned, same row */
         {
-            const char *label = "Message";
+            const char *label = LOC(MSG_TL_MESSAGE);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -510,7 +510,7 @@ static void ttl_profile_header_render(TTLData *inst, struct RastPort *rp,
         } else {
         /* Modify -- self-profile only, same left position Follow uses */
         {
-            const char *label = "Modify";
+            const char *label = LOC(MSG_TL_MODIFY);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -576,7 +576,7 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
      * drift from the box actually drawn (see ttl_profile_counts_box_
      * layout's own comment). */
     if (inst->style && inst->style->dcMini) {
-        char followersLabel[40], followingLabel[40];
+        char followersLabel[64], followingLabel[64];
         WORD box1X, box1W, box2X, box2W, boxH;
 
         ttl_profile_counts_box_layout(inst, post, textX,
@@ -599,7 +599,7 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
         if (post->mediaCount != 0) {
         WORD followBoxX = 0, followBoxW = 0;
         {
-            const char *label = post->following ? "Following" : "Follow";
+            const char *label = LOC(post->following ? MSG_TL_FOLLOWING : MSG_TL_FOLLOW);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW = 0, boxX;
@@ -614,7 +614,7 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
         }
 
         if (post->blocked) {
-            const char *label = "Unblock";
+            const char *label = LOC(MSG_TL_UNBLOCK);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -627,7 +627,7 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
         }
 
         {
-            const char *label = "Message";
+            const char *label = LOC(MSG_TL_MESSAGE);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;
@@ -640,7 +640,7 @@ static void ttl_profile_header_build_hotspots(TTLData *inst, TTLPost *post)
         }
         } else {
         {
-            const char *label = "Modify";
+            const char *label = LOC(MSG_TL_MODIFY);
             struct URPTextMetric m;
             LONG  nc = utf8_codepoints_range(label, label + strlen(label));
             WORD  boxW, boxX;

@@ -52,6 +52,7 @@
 #include "../compilers.h"
 #include "../fs3etextwrap.h"
 #include "../fs3eblurhash.h"
+#include "../fs3elocale.h"
 
 /* ------------------------------------------------------------------ */
 /* Tile pool constants                                                   */
@@ -133,16 +134,16 @@
 #define TTL_POLL_ROW_GAP    3
 #define TTL_POLL_VOTE_PADX  10  /* "Vote" button of a multiple-choice poll */
 #define TTL_POLL_VOTE_PADY  3
-#define TTL_POLL_VOTE_LABEL "Vote"
+#define TTL_POLL_VOTE_LABEL LOC(MSG_TL_VOTE)
 
 /* Gap in pixels between action-bar buttons (Reply / Boost / Fave) */
 #define TTL_ACTION_GAP            8
 
 /* Max bytes (incl. NUL) of one action-bar label built by
  * ttl_build_action_labels() -- glyph + word + " " + a ULONG's worth of
- * digits comfortably fits (worst case "\xF0\x9F\x94\x81 Boost 4294967295"
- * is 24 bytes). */
-#define TTL_ACTION_LABEL_MAX      32
+ * digits comfortably fits: the word is 12 characters at most (LIMITS in
+ * catalogs/mkcatalogs.py), 2 bytes each in Greek or Russian. */
+#define TTL_ACTION_LABEL_MAX      48
 
 /* Prev/next arrow hit-zone width within a multi-image preview rect (see
  * TTL_HOT_MEDIA_PREV/NEXT) -- a fraction of the rect's own width, clamped

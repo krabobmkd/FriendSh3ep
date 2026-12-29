@@ -183,22 +183,25 @@ BOOL Action_ShowBlockedServers(struct App *ctx)
 
 BOOL Action_About(struct App *ctx)
 {
+    char version[64], body[640];
+
     (void)ctx;
 
-    FS3ERequester_Show(NULL, "About FriendSh3ep",
+    snprintf(version, sizeof(version), LOC(MSG_ABOUT_VERSION), FRIENDSH3EP_VERSION);
+    snprintf(body, sizeof(body),
         "FriendSh3ep\n"
-        "A Mastodon client for AmigaOS\n"
-        " by krb.\n"
-        " License LGPL - sources at:\n"
+        "%s\n"
         "github.com/krabobmkd/FriendSh3ep\n"
-        "Version " FRIENDSH3EP_VERSION "\n\n"
-        "Built with utf8rastport.library\n"
+        "%s\n\n"
+        "%s utf8rastport.library\n"
         "UniTextEditor.gadget\n"
         "UniButton.gadget\n"
         "AmiSSLv5 picture.datatype\n"
         "AHI mpega.library cjson\n\n",
+        LOC(MSG_ABOUT_INTRO), version, LOC(MSG_ABOUT_BUILTWITH));
 
-        "OK", FS3EREQ_INFO);
+    FS3ERequester_Show(NULL, LOC(MSG_ABOUT_TITLE), body,
+        LOC(MSG_REQ_OK_GADGETS), FS3EREQ_INFO);
     ExpungeMessages();
     return TRUE;
 }

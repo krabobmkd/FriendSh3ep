@@ -2282,7 +2282,7 @@ int main(int argc, char **argv)
                         break;
                     }
                     case WMHI_MOUSEMOVE:
-                    {                    
+                    {
                         if (windowDragActive && CurrentMainWindow) {
                             struct Screen *scr = CurrentMainWindow->WScreen;
                             WORD sx = scr->MouseX;
@@ -2927,7 +2927,7 @@ int main(int argc, char **argv)
                         case GID_TOOT_POLL_OPTION3:
                         case GID_TOOT_POLL_OPTION4:
                         {
-                            int ipoll = sender_ID - GID_TOOT_POLL_OPTION1;                          
+                            int ipoll = sender_ID - GID_TOOT_POLL_OPTION1;
                         /* we asked unitexteditor, in UKM_Internal mode,
                          * to notify us back rawkey codes and qualifiers */
                          if((ptag = FindTagItem(UTED_InternalRawKey_Code, msg))!=NULL)
@@ -3921,7 +3921,7 @@ int main(int argc, char **argv)
             }
 
             // - - - - gather style change and window rethink
-            {               
+            {
                 if(delayApplyFontSettings)
                 {
                     FS3EApp_ApplyFontSettings_Delayed();
@@ -4001,7 +4001,7 @@ void exitclose(void)
         if (app->window_obj)
         {
             FS3ESettings_Save(&app->settings);
-            FS3EMenu_Close(&app->menu, CurrentMainWindow);            
+            FS3EMenu_Close(&app->menu, CurrentMainWindow);
             FS3EMain_Close(&app->mainwindow, app->window_obj, 0);
             /* Cascades: mainlayout → titleBarLayout/navBarLayout/placeholder
              * → all UniButtonP9 children. */

@@ -5,12 +5,27 @@
  * English strings. LocaleBase must be declared in friendsh3ep.c.
  *
  * Pattern adapted from EmojiGear/eglocale.h.
+ *
+ * Translations are in catalogs/<language>/FriendSh3ep.ct, compiled by
+ * catalogs/mkcatalogs.py, which reads this file and fs3elocale.c.
+ *
+ * Most texts are drawn by the system (menus, window titles, label.image,
+ * button.gadget, chooser, listbrowser, requesters...), so they are in the
+ * 8-bit charset of the language. Only the texts shown by the Unicode gadgets
+ * (UniButton, UniButtonBGBM, UniButtonP9, TootTimeline) are in UTF-8: they
+ * have [UTF8] in their comment, mkcatalogs.py reads it. Never use the same
+ * message on both sides.
  */
 
 #ifndef FS3ELOCALE_H
 #define FS3ELOCALE_H
 
 #include <exec/types.h>
+
+/* Version of the .catalog files, must match exactly (OC_Version). To increase
+ * when the number of an existing message changes: older catalogs are then
+ * ignored, instead of giving the wrong texts. Add new messages at the end. */
+#define FS3E_CATALOG_VERSION 1
 
 /* String IDs - must stay in the same order as defaultStrings[] in fs3elocale.c */
 enum {
@@ -31,15 +46,15 @@ enum {
 
     /* New toot window (fs3etootview.c) */
     MSG_TOOT_TITLE,
-    MSG_TOOT_CONTEXT_NEW,          /* FS3ETOOT_KIND_NEW contextMessage text */
-    MSG_TOOT_CONTEXT_MODIFY,       /* FS3ETOOT_KIND_MODIFY contextMessage text */
-    MSG_TOOT_CONTEXT_MODIFY_BIO,   /* FS3ETOOT_KIND_MODIFY_BIO contextMessage text */
-    MSG_TOOT_CONTEXT_POLL,         /* FS3ETOOT_KIND_POLL contextMessage text */
-    MSG_TOOT_CONTEXT_REPLY_FORMAT, /* FS3ETOOT_KIND_REPLY contextMessage format: "Reply to %s's
+    MSG_TOOT_CONTEXT_NEW, /* [UTF8] */          /* FS3ETOOT_KIND_NEW contextMessage text */
+    MSG_TOOT_CONTEXT_MODIFY, /* [UTF8] */       /* FS3ETOOT_KIND_MODIFY contextMessage text */
+    MSG_TOOT_CONTEXT_MODIFY_BIO, /* [UTF8] */   /* FS3ETOOT_KIND_MODIFY_BIO contextMessage text */
+    MSG_TOOT_CONTEXT_POLL, /* [UTF8] */         /* FS3ETOOT_KIND_POLL contextMessage text */
+    MSG_TOOT_CONTEXT_REPLY_FORMAT, /* [UTF8] */ /* FS3ETOOT_KIND_REPLY contextMessage format: "Reply to %s's
                                      * toot" + a second line reminding to stay civil -- UniButton
                                      * renders the embedded \n\n as real line breaks */
-    MSG_TOOT_CONTEXT_QUOTE_FORMAT, /* FS3ETOOT_KIND_QUOTE contextMessage format: "Quoting %s's toot" */
-    MSG_TOOT_CONTEXT_MESSAGE_FORMAT, /* FS3ETOOT_KIND_MESSAGE contextMessage format: "Messaging %s" */
+    MSG_TOOT_CONTEXT_QUOTE_FORMAT, /* [UTF8] */ /* FS3ETOOT_KIND_QUOTE contextMessage format: "Quoting %s's toot" */
+    MSG_TOOT_CONTEXT_MESSAGE_FORMAT, /* [UTF8] */ /* FS3ETOOT_KIND_MESSAGE contextMessage format: "Messaging %s" */
     MSG_TOOT_ATTACH_MEDIA, /* "Attach Media" -- label above the attachMediaGF/attachMediaClearBtn row,
                              * reused as-is for the attachMedia2GF/attachMedia2ClearBtn row below it */
     MSG_TOOT_POLL_OPTION_FORMAT, /* format: "Option %d" -- label beside each of the four
@@ -59,10 +74,10 @@ enum {
     /* tv->visibilityMeaning's text, explaining what the currently selected
      * visibility choice means -- see FS3ETootView_UpdateVisibilityMeaning.
      * Order must match visibilityMsgIds. */
-    MSG_TOOT_VISIBILITY_MEANING_PUBLIC,
-    MSG_TOOT_VISIBILITY_MEANING_UNLISTED,
-    MSG_TOOT_VISIBILITY_MEANING_PRIVATE,
-    MSG_TOOT_VISIBILITY_MEANING_DIRECT,
+    MSG_TOOT_VISIBILITY_MEANING_PUBLIC, /* [UTF8] */
+    MSG_TOOT_VISIBILITY_MEANING_UNLISTED, /* [UTF8] */
+    MSG_TOOT_VISIBILITY_MEANING_PRIVATE, /* [UTF8] */
+    MSG_TOOT_VISIBILITY_MEANING_DIRECT, /* [UTF8] */
     /* "Who can quote you" chooser -- POST .../statuses' quote_approval_policy
      * ("public"/"followers"/"nobody"), see FS3ETootView_GetQuotePolicy. */
     MSG_TOOT_QUOTEPOLICY_PUBLIC,
@@ -72,9 +87,9 @@ enum {
      * selected quote-policy choice means -- see
      * FS3ETootView_UpdateVisibilityMeaning. Order must match
      * quotePolicyMsgIds. */
-    MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC,
-    MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS,
-    MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY,
+    MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC, /* [UTF8] */
+    MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS, /* [UTF8] */
+    MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY, /* [UTF8] */
     MSG_TOOT_SEND,        /* tootBtn label for FS3ETOOT_KIND_NEW/POLL */
     MSG_TOOT_SEND_MODIFY, /* tootBtn label for FS3ETOOT_KIND_MODIFY */
     MSG_TOOT_SEND_REPLY,  /* tootBtn label for FS3ETOOT_KIND_REPLY */
@@ -142,7 +157,7 @@ enum {
      * aware of via federation, not just ones posted locally, so this is
      * genuinely "this server and its federated neighbourhood", not just
      * the local server alone. */
-    MSG_NEWS_HEADER,
+    MSG_NEWS_HEADER, /* [UTF8] */
 
     /* Menu: Timeline -- navigation/action shortcuts for whichever toot
      * list is currently on screen (see FS3EACTION_TIMELINE_* in
@@ -267,10 +282,10 @@ enum {
      * generic "Updating..." every other channel gets. One is picked per
      * search fired, round-robin. Must stay exactly 4 -- see
      * FS3EApp_CheckConnectionState's modulo. */
-    MSG_SEARCHV_WAIT1,
-    MSG_SEARCHV_WAIT2,
-    MSG_SEARCHV_WAIT3,
-    MSG_SEARCHV_WAIT4,
+    MSG_SEARCHV_WAIT1, /* [UTF8] */
+    MSG_SEARCHV_WAIT2, /* [UTF8] */
+    MSG_SEARCHV_WAIT3, /* [UTF8] */
+    MSG_SEARCHV_WAIT4, /* [UTF8] */
 
     /* searchWordTypeChooser entries (friendsh3ep.c) -- must stay in the
      * same order as FS3ESearchTypeChoice. */
@@ -316,6 +331,224 @@ enum {
      * TTL_HOT_IMAGE failed-thumbnail case. */
     MSG_MEDIA_CACHE_EXPIRED,
 
+    /* Navigation bar buttons (UniButtonBGBM) and title bar buttons
+     * (UniButtonP9), friendsh3ep.c: 9 characters at most, there is no more
+     * room. Without their emoji, added by FS3EApp_EmojiLabel(). */
+    MSG_NAV_USER, /* [UTF8] */
+    MSG_NAV_HOME, /* [UTF8] */
+    MSG_NAV_LOCAL, /* [UTF8] */
+    MSG_NAV_FEDERATED, /* [UTF8] */
+    MSG_NAV_SEARCH, /* [UTF8] */
+    MSG_NAV_NOTIFICATIONS, /* [UTF8] */
+    MSG_NAV_BOOKMARKS, /* [UTF8] */
+    MSG_NAV_NEWS, /* [UTF8] */
+    MSG_TITLEBAR_ACCOUNTS, /* [UTF8] */
+    MSG_TITLEBAR_NEWTOOT, /* [UTF8] */
+
+    /* Timeline (TootTimeline): placeholder of an empty channel */
+    MSG_WAIT_LOADING, /* [UTF8] */
+    MSG_WAIT_CONNECTING, /* [UTF8] */
+    MSG_WAIT_OPENURL, /* [UTF8] */
+    MSG_WAIT_VERIFYING, /* [UTF8] */
+    MSG_WAIT_NOCONNECTION, /* [UTF8] */
+    MSG_WAIT_NOACCOUNT, /* [UTF8] */
+    MSG_WAIT_TOKENEXPIRED, /* [UTF8] */
+    MSG_WAIT_ANONYMOUS, /* [UTF8] */
+    MSG_WAIT_NOINTERNET, /* [UTF8] */
+    MSG_WAIT_LISTUNAVAILABLE, /* [UTF8] */
+    MSG_WAIT_SERVERERROR, /* [UTF8] */
+    MSG_WAIT_AUTHFAILED, /* [UTF8] */
+    MSG_WAIT_LOGINREQUIRED, /* [UTF8] */
+    MSG_WAIT_CONNECTIONERROR, /* [UTF8] */
+    MSG_WAIT_UPDATING, /* [UTF8] */
+    MSG_WAIT_NOTHINGFOUND, /* [UTF8] */
+    MSG_WAIT_CONNECTED, /* [UTF8] */
+    MSG_WAIT_BROWSINGANON, /* [UTF8] */
+
+    /* Timeline: rows and toots */
+    MSG_TL_FOLLOWSYOU, /* [UTF8] */
+    MSG_TL_LOADNEWER, /* [UTF8] */
+    MSG_TL_LOADOLDER, /* [UTF8] */
+    MSG_TL_BLOCKSERVER, /* [UTF8] */
+    MSG_TL_UNBLOCKSERVER, /* [UTF8] */
+    MSG_TL_FOLLOWREQUEST, /* [UTF8] */
+    MSG_TL_FOLLOWEDYOU, /* [UTF8] */
+    MSG_TL_HIDESENSITIVE, /* [UTF8] */
+    MSG_TL_SHOWSENSITIVE, /* [UTF8] */
+    MSG_TL_VOTE, /* [UTF8] */
+    MSG_TL_NFOLLOWERS, /* [UTF8] */
+    MSG_TL_NFOLLOWING, /* [UTF8] */
+    MSG_TL_FOLLOWING, /* [UTF8] */
+    MSG_TL_FOLLOW, /* [UTF8] */
+    MSG_TL_UNBLOCK, /* [UTF8] */
+    MSG_TL_MESSAGE, /* [UTF8] */
+    MSG_TL_MODIFY, /* [UTF8] */
+    MSG_TL_DELETE, /* [UTF8] */
+    MSG_TL_BOOSTEDYOURS, /* [UTF8] */
+    MSG_TL_FAVEDYOURS, /* [UTF8] */
+    MSG_TL_POLLENDED, /* [UTF8] */
+    MSG_TL_EDITED, /* [UTF8] */
+    MSG_TL_REPLY, /* [UTF8] */
+    MSG_TL_BOOST, /* [UTF8] */
+    MSG_TL_BOOKMARK, /* [UTF8] */
+    MSG_TL_POLLCLOSED, /* [UTF8] */
+    MSG_TL_DAYLEFT, /* [UTF8] */
+    MSG_TL_DAYSLEFT, /* [UTF8] */
+    MSG_TL_HOURLEFT, /* [UTF8] */
+    MSG_TL_HOURSLEFT, /* [UTF8] */
+    MSG_TL_MINUTELEFT, /* [UTF8] */
+    MSG_TL_MINUTESLEFT, /* [UTF8] */
+    MSG_TL_NVOTES, /* [UTF8] */
+    MSG_TL_ALREADYVOTED, /* [UTF8] */
+    MSG_TL_BOOSTED, /* [UTF8] */
+    MSG_TL_SOMEONE, /* [UTF8] */
+    MSG_TL_IMAGEEXPIRED, /* [UTF8] */
+    MSG_TL_THREADUP, /* [UTF8] */
+    MSG_TL_THREADDOWN, /* [UTF8] */
+    MSG_TL_ORIGINALTEXT, /* [UTF8] */
+    MSG_TL_TRANSLATE, /* [UTF8] */
+
+    /* Timeline: titles of lists */
+    MSG_LIST_BLOCKEDUSERS, /* [UTF8] */
+    MSG_LIST_BLOCKEDSERVERS, /* [UTF8] */
+    MSG_LIST_FAVOURITEDBY, /* [UTF8] */
+    MSG_LIST_BOOSTEDBY, /* [UTF8] */
+    MSG_LIST_FOLLOWERS, /* [UTF8] */
+    MSG_LIST_FOLLOWING, /* [UTF8] */
+
+    /* Timeline: about a server */
+    MSG_INST_MAXLENGTH, /* [UTF8] */
+    MSG_INST_ATTACHMENTS, /* [UTF8] */
+    MSG_INST_IMAGESIZE, /* [UTF8] */
+    MSG_INST_VIDEOSIZE, /* [UTF8] */
+    MSG_INST_POLLS, /* [UTF8] */
+    MSG_INST_POLLDAYS, /* [UTF8] */
+    MSG_INST_TRANSLATION_YES, /* [UTF8] */
+    MSG_INST_TRANSLATION_NO, /* [UTF8] */
+    MSG_INST_REG_OPEN, /* [UTF8] */
+    MSG_INST_REG_APPROVAL, /* [UTF8] */
+    MSG_INST_REG_CLOSED, /* [UTF8] */
+    MSG_INST_USERS, /* [UTF8] */
+    MSG_INST_USERS_TOTAL, /* [UTF8] */
+    MSG_INST_USERS_ACTIVE, /* [UTF8] */
+    MSG_INST_STATUSES, /* [UTF8] */
+    MSG_INST_CONTACT, /* [UTF8] */
+    MSG_INST_RULES, /* [UTF8] */
+
+    /* Login window */
+    MSG_LOGIN_HELP_START, /* [UTF8] */
+    MSG_LOGIN_HELP_CODE, /* [UTF8] */
+    MSG_LOGIN_ANONYMOUS,
+    MSG_LOGIN_SUBMITCODE,
+
+    /* Requesters */
+    MSG_REQ_OK_GADGETS,
+    MSG_REQ_OKCANCEL_GADGETS,
+    MSG_REQ_POLLERROR_TITLE,
+    MSG_REQ_POLLERROR_BODY,
+    MSG_REQ_ATTACHERROR_TITLE,
+    MSG_REQ_ATTACH_BADTYPE,
+    MSG_REQ_ATTACH_MISSING,
+    MSG_REQ_ATTACH_TOOBIG,
+    MSG_REQ_ATTACH_UPLOAD,
+    MSG_REQ_LOGINERROR_TITLE,
+    MSG_REQ_LOGINERROR_BODY,
+    MSG_REQ_TOOTERROR_TITLE,
+    MSG_REQ_TOOTERROR_POST,
+    MSG_REQ_TOOTERROR_EDIT,
+    MSG_REQ_PROFILEERROR_TITLE,
+    MSG_REQ_PROFILEERROR_BODY,
+    MSG_REQ_REALACCOUNT,
+    MSG_REQ_UNBLOCKUSER_TITLE,
+    MSG_REQ_UNBLOCKUSER_BODY,
+    MSG_REQ_UNBLOCK_GADGETS,
+    MSG_REQ_BLOCKSERVER_TITLE,
+    MSG_REQ_BLOCKSERVER_BODY,
+    MSG_REQ_BLOCK_GADGETS,
+    MSG_REQ_UNBLOCKSERVER_TITLE,
+    MSG_REQ_UNBLOCKSERVER_BODY,
+    MSG_REQ_SHARE_TITLE,
+    MSG_REQ_SHARE_BODY,
+    MSG_REQ_SHARE_GADGETS,
+    MSG_REQ_DELETE_TITLE,
+    MSG_REQ_DELETE_BODY,
+    MSG_REQ_DELETE_GADGETS,
+    MSG_REQ_VOTE_TITLE,
+    MSG_REQ_VOTE_ONE,
+    MSG_REQ_VOTE_MANY,
+    MSG_REQ_OPENLINK_TITLE,
+    MSG_REQ_OPENLINK_BODY,
+    MSG_REQ_OPENLINK_GADGETS,
+    MSG_REQ_COPYLINK_GADGETS,
+    MSG_REQ_DOWNLOADTO,
+    MSG_ABOUT_TITLE,
+    MSG_ABOUT_INTRO,
+    MSG_ABOUT_VERSION,
+    MSG_ABOUT_BUILTWITH,
+
+    /* Network window: result of a download */
+    MSG_NETWORKV_DOWNLOADED,
+    MSG_NETWORKV_FAILED,
+
+    /* Media window */
+    MSG_MEDIA_TITLE,
+    MSG_MEDIAMENU_MEDIA,
+    MSG_MEDIAMENU_CLOSE,
+    MSG_MEDIAMENU_SAVEIMAGE,
+    MSG_MEDIAMENU_SAVEAUDIO,
+    MSG_MEDIAMENU_GETVIDEO,
+    MSG_MEDIA_SAVEIMAGE_TITLE,
+    MSG_MEDIA_SAVEAUDIO_TITLE,
+    MSG_MEDIA_LOADING,
+    MSG_MEDIA_LOADINGAUDIO,
+    MSG_MEDIA_LOADFAILED,
+    MSG_MEDIA_AUDIOFAILED,
+    MSG_MEDIA_STARTING,
+    MSG_MEDIA_STARTFAILED,
+    MSG_MEDIA_BADAUDIOFORMAT,
+    MSG_MEDIA_IMAGEFAILED,
+    MSG_MEDIA_PLAYING,
+    MSG_MEDIA_STOPPED,
+    MSG_MEDIA_PAUSED,
+    MSG_MEDIA_NEEDSAHI,
+    MSG_MEDIA_PLAYFAILED,
+    MSG_MEDIA_FINISHED,
+
+    /* Emoji Box */
+    MSG_EMOJIBOX_SET,
+    MSG_EMOJIBOX_UNICODEHEX,
+    MSG_EMOJISET_POPULAR,
+    MSG_EMOJISET_URBAN,
+    MSG_EMOJISET_NATURE,
+    MSG_EMOJISET_SYMBOLS,
+    MSG_EMOJISET_SPORTS,
+    MSG_EMOJISET_KATAKANA,
+    MSG_EMOJISET_COOKING,
+    MSG_EMOJISET_CULTURE,
+    MSG_EMOJISET_YEAREVENTS,
+    MSG_EMOJISET_BUSINESS,
+    MSG_EMOJISET_ANIMALS,
+    MSG_EMOJISET_DIACRITICS,
+    MSG_EMOJIBOX_NOEMOJI,
+    MSG_EMOJIBOX_NOLIST,
+    MSG_EMOJIBOX_OTHER,
+    MSG_EMOJIBOX_NONE,
+    MSG_EMOJIBOX_SERVEREMOJIS_FORMAT,
+    MSG_EMOJIBOX_SERVEREMOJIS,
+    MSG_EMOJIBOX_LOADIMAGES,
+
+    /* Toot window: poll expiration choices, in the order of fs3eTootPollExpirations */
+    MSG_POLLTIME_30MIN,
+    MSG_POLLTIME_1H,
+    MSG_POLLTIME_3H,
+    MSG_POLLTIME_5H,
+    MSG_POLLTIME_1D,
+    MSG_POLLTIME_2D,
+    MSG_POLLTIME_3D,
+    MSG_POLLTIME_5D,
+    MSG_POLLTIME_7D,
+    MSG_POLLTIME_14D,
+
     /* Must be last */
     MSG_COUNT
 };
@@ -326,7 +559,8 @@ BOOL FS3ELocale_Init(const char *catalogName, ULONG version);
 /* Close catalog and free resources. */
 void FS3ELocale_Close(void);
 
-/* Return localized string by ID. Falls back to built-in English. */
+/* Return localized string by ID. Falls back to built-in English. Just reads a
+ * table: can be called from any process, also when rendering. */
 const char *FS3ELocale_GetString(ULONG stringID);
 
 /* Convenience macro */

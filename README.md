@@ -7,7 +7,7 @@ Amiga OS3 Mastodon Client
 
 ------------------------- Version 1.0  24/08/2026
 
- FriendSh3ep, a Mastodon / Fediverse client for Amiga OS 3.2
+ FriendSh3ep, a Mastodon / Fediverse client for Amiga OS 3.9 and 3.2
  Finally also for OS3.9.
 
  Mastodon is a free, open, decentralised alternative to the  usual walled-garden social networks: 
@@ -21,7 +21,7 @@ Amiga OS3 Mastodon Client
   - Relies on picture.datatype a lot. Webp images are not displayed because no dt exists yet.
   - A fast Internet stack (Miami, AmiTCP, RoadShow...).
   - AmiSSL v5 (the more recent, the better) it's on Aminet.
-  - EmojiGear v5.2, for modern fonts, emoji rendering and text editor. https://github.com/krabobmkd/EmojiGear
+  - EmojiGear v7, for modern fonts, emoji rendering and text editor. https://github.com/krabobmkd/EmojiGear
 
  Optional but used if present:
 

@@ -8,9 +8,9 @@
  * Why: EasyRequestArgs always opens at a fixed top-left (0,0) position and
  * has no image support -- requester.class centers over the reference
  * window/screen and can show a question mark/error/warning/info sign (see
- * FS3EReqImage below). requester.class needs ReAction 47+ (RequesterBase --
- * see the libraryTable entry in friendsh3ep.c), which every officially
- * supported target for this app is expected to have; there is deliberately
+ * FS3EReqImage below; the choice of image needs V47, OS3.9 ignores it).
+ * requester.class V42 is enough (RequesterBase -- see the libraryTable entry
+ * in friendsh3ep.c), so OS3.9 and OS3.2 both have it; there is deliberately
  * no runtime fallback to EasyRequestArgs -- see friendsh3ep.c's
  * libraryTable comment for why this is a hard requirement, not optional.
  */
@@ -34,8 +34,9 @@ typedef enum FS3EReqImage {
  * uses), so every existing choice==N call-site switch/if needs no changes.
  * gadgets is the same "_Ok|_Cancel"-style '|'-separated format both
  * EasyStruct.es_GadgetFormat and REQ_GadgetText use -- text as-is, no
- * reformatting needed at call sites either. win may be NULL (screen-wide
- * requester, same as passing NULL to EasyRequestArgs). */
+ * reformatting needed at call sites either. win may be NULL: the
+ * requester then opens on the main window's screen, or else on the default
+ * public screen. */
 LONG FS3ERequester_Show(struct Window *win, const char *title, const char *body,
                          const char *gadgets, FS3EReqImage image);
 

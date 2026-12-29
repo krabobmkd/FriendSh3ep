@@ -248,7 +248,7 @@ static void ttl_instance_header_render(TTLData *inst, struct RastPort *rp,
         WORD  padLeft = (inst->style) ? inst->style->postPadLeft : 6;
         WORD  boxH    = ttl_instance_button_row_height(inst);
         WORD  boxY    = (WORD)(drawY + post->height - 1 - TTL_POST_PAD_BOT - boxH);
-        const char *label = post->blocked ? "Unblock server" : "Block server";
+        const char *label = LOC(post->blocked ? MSG_TL_UNBLOCKSERVER : MSG_TL_BLOCKSERVER);
         struct URPTextMetric m;
         LONG  nc = utf8_codepoints_range(label, label + strlen(label));
         WORD  boxW, boxX;
@@ -302,7 +302,7 @@ static void ttl_instance_header_build_hotspots(TTLData *inst, TTLPost *post)
         WORD  padLeft = (inst->style) ? inst->style->postPadLeft : 6;
         WORD  boxH    = ttl_instance_button_row_height(inst);
         WORD  boxY    = (WORD)(post->height - 1 - TTL_POST_PAD_BOT - boxH);
-        const char *label = post->blocked ? "Unblock server" : "Block server";
+        const char *label = LOC(post->blocked ? MSG_TL_UNBLOCKSERVER : MSG_TL_BLOCKSERVER);
         struct URPTextMetric m;
         LONG  nc = utf8_codepoints_range(label, label + strlen(label));
         WORD  boxW, boxX;

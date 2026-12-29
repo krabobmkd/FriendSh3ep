@@ -775,7 +775,7 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
                          * active, profile channels included. */
                         {
                             TTLPost *loadNewer = ttl_pseudo_post_alloc(&TTLLoadNewer_Class,
-                                "Look for something new");
+                                LOC(MSG_TL_LOADNEWER));
                             if (loadNewer) {
                                 if (loadNewer->cls && loadNewer->cls->layout)
                                     loadNewer->cls->layout(inst, loadNewer);
@@ -793,7 +793,7 @@ ULONG ttl_apply_tags(Class *cl, Object *o, struct opSet *msg, int couldRefreshDr
                          * unmodified, which detects this tail and glues
                          * above it, same as any other channel). */
                         loadOlder = ttl_pseudo_post_alloc(&TTLLoadOlder_Class,
-                            "Load more\xE2\x80\xA6" /* "Load more…" */);
+                            LOC(MSG_TL_LOADOLDER));
                         if (loadOlder) {
                             if (loadOlder->cls && loadOlder->cls->layout)
                                 loadOlder->cls->layout(inst, loadOlder);

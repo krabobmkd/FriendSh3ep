@@ -48,14 +48,15 @@
 
 #include <stdio.h>
 
-#define INSTRUCT_INITIAL "Fill server & user, then Click Login\n to get the authorization URL."
-#define INSTRUCT_READY   "URL copied to clipboard.\n Open it in a browser, authenticate App,\nthen paste the code back below and submit."
+#define INSTRUCT_INITIAL LOC(MSG_LOGIN_HELP_START)
+#define INSTRUCT_READY   LOC(MSG_LOGIN_HELP_CODE)
 
 /* Accounts list columns: server, user. Weighted (not fixed) so both
- * share the gadget's width proportionally as it resizes. */
+ * share the gadget's width proportionally as it resizes. Titles set by
+ * FS3ELoginView_Create(). */
 static struct ColumnInfo accListColumns[] = {
-    { 100, (STRPTR)"Server", CIF_WEIGHTED },
-    { 80,  (STRPTR)"User",   CIF_WEIGHTED },
+    { 100, NULL, CIF_WEIGHTED },
+    { 80,  NULL, CIF_WEIGHTED },
     { -1,  (STRPTR)~0,       (ULONG)-1 }
 };
 
@@ -127,7 +128,7 @@ BOOL FS3ELoginView_Create(FS3ELoginView *lv, struct URPDrawContext *textDC)
     lv->anonBtn = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ID,        (ULONG)GID_LOGIN_ANON_BUTTON,
         GA_RelVerify, TRUE,
-        GA_Text,      (ULONG)"Anonymous",
+        GA_Text,      (ULONG)LOC(MSG_LOGIN_ANONYMOUS),
         GA_TabCycle,  TRUE,
         TAG_END);
     if (!lv->anonBtn) return FALSE;
@@ -157,7 +158,7 @@ BOOL FS3ELoginView_Create(FS3ELoginView *lv, struct URPDrawContext *textDC)
     lv->submitCodeBtn = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ID,        (ULONG)GID_LOGIN_SUBMIT_CODE_BUTTON,
         GA_RelVerify, TRUE,
-        GA_Text,      (ULONG)"Submit Code",
+        GA_Text,      (ULONG)LOC(MSG_LOGIN_SUBMITCODE),
         GA_Disabled,  TRUE,
         GA_TabCycle,  TRUE,
         TAG_END);
@@ -295,6 +296,8 @@ BOOL FS3ELoginView_Create(FS3ELoginView *lv, struct URPDrawContext *textDC)
     //     //     CHILD_WeightedWidth, 1,
     //     TAG_END);
 
+    accListColumns[0].ci_Title = (STRPTR)LOC(MSG_LOGIN_SERVER);
+    accListColumns[1].ci_Title = (STRPTR)LOC(MSG_LOGIN_USER);
     lv->acclistBrowser = (Object *)NewObject(LISTBROWSER_GetClass(), NULL,
         GA_ID,                    (ULONG)GID_LOGIN_ACCOUNTS_LIST,
         ICA_TARGET,                (ULONG)TargetInstance,

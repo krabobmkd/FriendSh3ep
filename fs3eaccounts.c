@@ -38,6 +38,7 @@
 #include "fs3eaccounts.h"
 #include "fs3enetworkhelper.h"
 #include "fs3erequester.h"
+#include "fs3elocale.h"
 
 void wait2sec();
 
@@ -383,7 +384,7 @@ BOOL FS3EApp_RequireRealAccount(void)
         return TRUE;
 
     FS3ERequester_Show(CurrentMainWindow, "FriendSh3ep",
-        "Connect to a real account to toot.", "OK", FS3EREQ_WARNING);
+        LOC(MSG_REQ_REALACCOUNT), LOC(MSG_REQ_OK_GADGETS), FS3EREQ_WARNING);
     ExpungeMessages();
     return FALSE;
 }

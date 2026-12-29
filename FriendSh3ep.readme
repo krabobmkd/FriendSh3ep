@@ -2,12 +2,54 @@ Short:        Mastodon client for AmigaOS
 Author:       krabobmkd
 Uploader:     victorien.ferry@free.fr
 Type:         comm/net
-Version:      1.1.338
-Architecture: m68k-amigaos >= 3.2
+Version:      1.2
+Architecture: m68k-amigaos >= 3.9
 Replaces:     comm/net/FriendSh3ep*
-Requires:     68060, OS3.2, Internet, AmiSSL5, EmojiGear6
+Requires:     68060, OS 3.9 or 3.2, Internet, AmiSSL5, EmojiGear7
 
 
+
+------------------------ Version 1.2 29/12/2026
+
+ - OS3.9 compatibility is back !
+ 
+ - FriendSh3ep now relies on the recent EmojiGear v7 and its libs, 
+  that manages again better unicode texts and emojis rendering, taking 
+  in account GSUB paired characters that allows more emojis and 
+  skin tone diversity, drawing country flags correctly and parse text better.
+ 
+ - Mastodon server specific emojis that you type like :mastodon:, :no_ai:,
+  and all those are now drawn the correct way, downloading definitions and
+  images from each servers. The emoji box is also able to browse all those
+  when you edit a toot.
+
+ - the toot text editor got same improvements as text editor EmojiGear
+  with the fabulous "Emoji name search" engine using the name index 
+  installed by EmojiGear v7. It also return results from your mastodon 
+  server specific emojis, so that with the texts shading in the menu it
+  makes it the best toot editor on the planet.
+  Ctrl-E in the toot editor jumps to the search field.
+
+ - now the "history back" button is on the main deck and its behaviour
+   is way more clear. An explicit refresh button was also added.
+
+ - better support of polls, multiple choice and up to 20 answers if your 
+  server limit does that.
+
+ - main window is resizable by all borders, OS3.2-like, and mouse pointers
+  will adapt on hovering borders (if mouse pointer images are configured).
+
+ - you can see the big version of a user icon image by reclicking it
+ in user page header.
+ 
+ - Optimisations on reactivity and internal messaging, 
+  so we have fewer "input.device freeze", + other corrections.
+ 
+ - Whole app is localized for your language: danish, dutch, french, german, 
+  greek, italian, norwegian, polish, portuguese, russian, spanish, swedish 
+  and turkish. The installer lets you choose the ones to install.
+ 
+ 
 ------------------------ Version 1.1.338 24/10/2026
 
  - In previous versions you had to recreate a "connection token" each months,
@@ -103,7 +145,7 @@ Sorry !
 
 ------------------------- Version 1.0  22/08/2026
 
- FriendSh3ep, a Mastodon / Fediverse client for Amiga OS 3.2
+ FriendSh3ep, a Mastodon / Fediverse client for Amiga OS 3.9 and 3.2
 
  Mastodon is a free, open, decentralised alternative to the usual walled-garden
  social networks: no ads, no biased algorithm, no single company owning your
@@ -114,11 +156,11 @@ Sorry !
 
  Needed to work:
 
-  - AmigaOS 3.2, 68060 or better.
+  - AmigaOS 3.9 or 3.2, 68060 or better.
     Relies on picture.datatype a lot. 
   - A fast Internet stack (Miami, AmiTCP, RoadShow...).
   - AmiSSL v5 (the more recent, the better) it's on Aminet.
-  - EmojiGear v6.1, for modern fonts, emoji rendering and text editor gadget.
+  - EmojiGear v7, for modern fonts, emoji rendering and text editor gadget.
 
  Optional but used if present:
 

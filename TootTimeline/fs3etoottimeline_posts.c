@@ -1081,7 +1081,7 @@ static void ttl_toot_layout(TTLData *inst, TTLPost *post)
 
 extern const UBYTE        ttl_actionTypes[4];
 extern const UBYTE        ttl_ownActionTypes[2];
-extern const char *const  ttl_ownActionLabels[2];
+extern const ULONG        ttl_ownActionMsgIds[2];
 
 /* data/dataLen are stored as given -- a borrowed pointer into text the
  * caller already owns (post->acct/boostBy, or a TTLTextSpan's utf8), not
@@ -1448,7 +1448,7 @@ static void ttl_toot_build_hotspots(TTLData *inst, TTLPost *post)
     }
 
     /* Modify/Delete: same bar row, left-aligned from textX, own toots
-     * only -- measured from the same ttl_ownActionLabels[] that
+     * only -- measured from the same ttl_ownActionMsgIds[] that
      * ttl_toot_render draws, per this codebase's "single shared copy"
      * rule (see that array's definition in fs3etoottimeline_tiles.c).
      * Modify (a==0) is skipped for a poll -- see ttl_toot_render's matching
@@ -1465,7 +1465,7 @@ static void ttl_toot_build_hotspots(TTLData *inst, TTLPost *post)
             if (dcA) {
                 struct URPTextMetric m;
                 LONG nc = 0;
-                const char *s = ttl_ownActionLabels[a];
+                const char *s = LOC(ttl_ownActionMsgIds[a]);
                 const unsigned char *q = (const unsigned char *)s;
                 while (*q) {
                     unsigned char c = *q;
@@ -1511,7 +1511,7 @@ static void ttl_toot_build_hotspots(TTLData *inst, TTLPost *post)
         post->hotSpotCount < TTL_HOTSPOT_MAX_PER_TOOT)
     {
         struct URPDrawContext *dcA = inst->style ? inst->style->dcNormal : NULL;
-        const char *label = "Hide sensitive content";
+        const char *label = LOC(MSG_TL_HIDESENSITIVE);
         WORD zoneH = (WORD)(post->sensitiveBottomY - post->sensitiveTopY);
         WORD labelH = inst->lineHeight;
         WORD labelW = 160;
@@ -1948,8 +1948,8 @@ const TTLItemClass TTLDomainRow_Class = {
 
 void ttl_channel_add_boundaries(TTLData *inst, TTLChannel *channel)
 {
-    TTLPost *top = ttl_pseudo_post_alloc(&TTLLoadNewer_Class, "Look for something new");
-    TTLPost *bot = ttl_pseudo_post_alloc(&TTLLoadOlder_Class, "Load more\xE2\x80\xA6" /* "Load more…" */);
+    TTLPost *top = ttl_pseudo_post_alloc(&TTLLoadNewer_Class, LOC(MSG_TL_LOADNEWER));
+    TTLPost *bot = ttl_pseudo_post_alloc(&TTLLoadOlder_Class, LOC(MSG_TL_LOADOLDER));
 
     if (top) {
         top->cls->layout(inst, top);

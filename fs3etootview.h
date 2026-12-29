@@ -186,7 +186,7 @@ typedef struct FS3ETootView {
     Object       *languageChooser;
 
     Object *charCountLabel;
-    char    charCountText[32];
+    char    charCountText[48];
 
     /* "Attach Media" row, between bodyEditor and the bottom bar -- a single
      * GETFILE gadget (see fs3ethemeview.c's font pickers for the same
@@ -240,7 +240,7 @@ typedef struct FS3ETootView {
      * MSG_TOOT_POLL_OPTION_FORMAT -- LABEL_Text keeps a pointer, not a
      * copy, so this must outlive the label object (same convention as
      * charCountText below for charCountLabel). */
-    char    pollOptionLabelText[FS3ETOOT_NUM_POLL_OPTIONS][16];
+    char    pollOptionLabelText[FS3ETOOT_NUM_POLL_OPTIONS][24];
 
     /* Poll expiration + type row, pollExtrasLayout's last row -- two
      * [label][popup chooser] pairs side by side in their own horizontal
@@ -287,6 +287,9 @@ typedef struct FS3ETootView {
     int reactivateEditor;
     Object *editorToReactivate;
      Object *lastEditorActivated;
+    /* Ctrl+E is down: its release gives the keyboard to the emoji search
+     * field, see FS3ETootView_HandleShortcutKey() */
+    BOOL    emojiSearchKeyDown;
 } FS3ETootView;
 
 /* Build the BOOPSI window+layout. pointSize is forwarded to the
@@ -413,6 +416,13 @@ FS3ETootAttachStatus FS3ETootView_CheckAttachment2(FS3ETootView *tv,
     char *outPath, ULONG outPathSize, const char **outMimeType);
 
 Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv);
+
+/* Ctrl+E: gives the keyboard to the emoji search field. To be called from the
+ * main task with every raw key of the toot window, up and down, whether it
+ * comes from the window or from one of its editors (UTED_InternalRawKey_Code).
+ * key is without the up bit. */
+void FS3ETootView_HandleShortcutKey(FS3ETootView *tv, UWORD key, BOOL isUp,
+                                    UWORD qualifiers);
 
 /* Delayed messages of GID_TOOT_EMOJISEARCH and GID_TOOT_EMOJIRESULTS */
 void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg);

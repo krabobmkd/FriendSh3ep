@@ -344,7 +344,7 @@ ULONG TTL_OnDomain(Class *cl, Object *o, struct gpDomain *msg)
 /* Waiting screen (see TTIMELINE_ViewMode / ttl_is_waiting)              */
 /* ------------------------------------------------------------------ */
 
-#define TTL_WAIT_DEFAULT_TEXT "Loading\xE2\x80\xA6"   /* "Loading…" */
+#define TTL_WAIT_DEFAULT_TEXT LOC(MSG_WAIT_LOADING)
 #define TTL_WAIT_GAP 8   /* pixels between image and text */
 
 /* TTLM_Prepare side (main task, listSem held, no layer lock): render the

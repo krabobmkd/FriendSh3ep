@@ -73,10 +73,10 @@ extern BOOL FS3EApp_NetSend(ULONG type, APTR data, ULONG dataLen);
 extern struct Library *GadToolsBase;
 extern struct Library *AslBase;
 
-#define FS3EMV_TITLE          "FriendSh3ep Media"
+#define FS3EMV_TITLE          LOC(MSG_MEDIA_TITLE)
 #define FS3EMV_PLACEHOLDER_W  260
 #define FS3EMV_PLACEHOLDER_H  80
-#define FS3EMV_MSG_LOADING_AUDIO "Loading audio..." /* shared between
+#define FS3EMV_MSG_LOADING_AUDIO LOC(MSG_MEDIA_LOADINGAUDIO) /* shared between
                                                        * FS3EMediaView_ShowAudioUrl
                                                        * and the image-channel's
                                                        * own reply handler, see
@@ -298,13 +298,18 @@ static ULONG ASM SAVEDS FS3EMediaPic_Dispatch(
  * FS3EMediaView -- window management
  * ---------------------------------------------------------------------- */
 
+/* Labels set by mediaview_create_menu(), from s_mvMenuMsgIds */
 static struct NewMenu s_mvMenuTemplate[] = {
-    { NM_TITLE, (STRPTR)"Media",               NULL,        0, 0, NULL },
-    { NM_ITEM,  (STRPTR)"Close",               (STRPTR)"K", 0, 0, (APTR)1 },
-    { NM_ITEM,  (STRPTR)"Save Image...",       (STRPTR)"S", 0, 0, (APTR)2 },
-    { NM_ITEM,  (STRPTR)"Save Audio...",       (STRPTR)"A", 0, 0, (APTR)3 },
-    { NM_ITEM,  (STRPTR)"Download full video...", (STRPTR)"D", 0, 0, (APTR)4 },
+    { NM_TITLE, NULL, NULL,        0, 0, NULL },
+    { NM_ITEM,  NULL, (STRPTR)"K", 0, 0, (APTR)1 },
+    { NM_ITEM,  NULL, (STRPTR)"S", 0, 0, (APTR)2 },
+    { NM_ITEM,  NULL, (STRPTR)"A", 0, 0, (APTR)3 },
+    { NM_ITEM,  NULL, (STRPTR)"D", 0, 0, (APTR)4 },
     { NM_END,   NULL,                          NULL,        0, 0, NULL },
+};
+static const ULONG s_mvMenuMsgIds[] = {
+    MSG_MEDIAMENU_MEDIA, MSG_MEDIAMENU_CLOSE, MSG_MEDIAMENU_SAVEIMAGE,
+    MSG_MEDIAMENU_SAVEAUDIO, MSG_MEDIAMENU_GETVIDEO
 };
 #define FS3EMV_MENU_CLOSE           1
 #define FS3EMV_MENU_SAVE_IMAGE      2
@@ -389,7 +394,7 @@ static BOOL mediaview_ensure_window(FS3EMediaView *mv)
     bdbprintf_makeclass("FS3EMediaPicClass", mv->picClass);
 
     mv->picGadget = (Object *)NewObject(mv->picClass, NULL,
-        MEDIAPIC_Message, (ULONG)"Loading media...",
+        MEDIAPIC_Message, (ULONG)LOC(MSG_MEDIA_LOADING),
         TAG_END);
     if (!mv->picGadget) {
         bdbprintf_freeclass("FS3EMediaPicClass", mv->picClass);
@@ -538,10 +543,15 @@ static BOOL mediaview_ensure_window(FS3EMediaView *mv)
  * open. */
 static void mediaview_create_menu(FS3EMediaView *mv)
 {
+    ULONG i;
+
     if (!mv->window || !GadToolsBase) return;
 
     mv->menuVisualInfo = GetVisualInfo(mv->window->WScreen, TAG_END);
     if (!mv->menuVisualInfo) return;
+
+    for (i = 0; i < sizeof(s_mvMenuMsgIds) / sizeof(s_mvMenuMsgIds[0]); i++)
+        s_mvMenuTemplate[i].nm_Label = (STRPTR)LOC(s_mvMenuMsgIds[i]);
 
     mv->menu = CreateMenus(s_mvMenuTemplate, TAG_END);
     if (!mv->menu) {
@@ -706,7 +716,7 @@ static void mediaview_save_image(FS3EMediaView *mv)
 
     req = (struct FileRequester *)AllocAslRequestTags(ASL_FileRequest,
         ASLFR_Window,        (ULONG)mv->window,
-        ASLFR_TitleText,     (ULONG)"Save Image",
+        ASLFR_TitleText,     (ULONG)LOC(MSG_MEDIA_SAVEIMAGE_TITLE),
         ASLFR_DoSaveMode,    TRUE,
         ASLFR_RejectIcons,   TRUE,
         ASLFR_InitialDrawer, (ULONG)"RAM:",
@@ -747,7 +757,7 @@ static void mediaview_save_audio(FS3EMediaView *mv)
 
     req = (struct FileRequester *)AllocAslRequestTags(ASL_FileRequest,
         ASLFR_Window,        (ULONG)mv->window,
-        ASLFR_TitleText,     (ULONG)"Save Audio",
+        ASLFR_TitleText,     (ULONG)LOC(MSG_MEDIA_SAVEAUDIO_TITLE),
         ASLFR_DoSaveMode,    TRUE,
         ASLFR_RejectIcons,   TRUE,
         ASLFR_InitialDrawer, (ULONG)"RAM:",
@@ -945,7 +955,7 @@ static void mediaview_show(FS3EMediaView *mv, const char *url, const char *poste
     BmImage_Free(&mv->image);
     mediaview_drop_temp(mv);
     mv->imageLoading = TRUE;
-    mediaview_push_picture(mv, "Loading media...");
+    mediaview_push_picture(mv, LOC(MSG_MEDIA_LOADING));
 
     req = FS3ENetFetchImageReq_Alloc(url, url, subdir, keepOriginal, TRUE);
     if (req) FS3EApp_NetSend(FS3ENETQ_FETCH_IMAGE, req, sizeof(*req));
@@ -977,7 +987,7 @@ static void mediaview_start_audio(FS3EMediaView *mv, ULONG result,
                                    const FS3ENetFetchImageReply *reply)
 {
     if (result != FS3ENETR_OK || !reply || !reply->fs3enf_LocalPath) {
-        mediaview_push_picture(mv, "Couldn't load audio.");
+        mediaview_push_picture(mv, LOC(MSG_MEDIA_AUDIOFAILED));
         return;
     }
 
@@ -994,12 +1004,12 @@ static void mediaview_start_audio(FS3EMediaView *mv, ULONG result,
         if (FS3EAudio_Play(mv->audioRequestPort, mv->audioReplyPort,
                             mv->audioLocalPath, mv->audioKey))
         {
-            mediaview_push_picture(mv, "Starting playback...");
+            mediaview_push_picture(mv, LOC(MSG_MEDIA_STARTING));
         } else {
-            mediaview_push_picture(mv, "Couldn't start playback.");
+            mediaview_push_picture(mv, LOC(MSG_MEDIA_STARTFAILED));
         }
     } else {
-        mediaview_push_picture(mv, "This audio format isn't supported yet.");
+        mediaview_push_picture(mv, LOC(MSG_MEDIA_BADAUDIOFORMAT));
     }
 
     /* fs3enf_IsTemp can't happen here -- FS3E_CACHE_SUBDIR_AUDIO is always
@@ -1127,7 +1137,7 @@ void FS3EMediaView_OnFetchReply(FS3EMediaView *mv, ULONG result,
                 if (mv->image.error == BMIMAGE_ERR_OPEN_FAILED && sniffed == BMFMT_UNKNOWN)
                     mediaview_push_picture(mv, LOC(MSG_MEDIA_CACHE_EXPIRED));
                 else
-                    mediaview_push_picture(mv, "Couldn't display this image.");
+                    mediaview_push_picture(mv, LOC(MSG_MEDIA_IMAGEFAILED));
             }
 
             /* fs3enf_IsTemp: a RAM:T download we're the last user of (see its
@@ -1144,7 +1154,7 @@ void FS3EMediaView_OnFetchReply(FS3EMediaView *mv, ULONG result,
             }
         } else {
             BmImage_Free(&mv->image);
-            mediaview_push_picture(mv, "Couldn't load media.");
+            mediaview_push_picture(mv, LOC(MSG_MEDIA_LOADFAILED));
         }
         return;
     }
@@ -1180,13 +1190,13 @@ void FS3EMediaView_OnAudioReply(FS3EMediaView *mv, const FS3EAudioMessage *msg)
                 case FS3EAUDIOQ_PLAY:
                     mv->audioPlaying = TRUE;
                     mv->audioPaused  = FALSE;
-                    mediaview_push_picture(mv, "Playing...");
+                    mediaview_push_picture(mv, LOC(MSG_MEDIA_PLAYING));
                     mediaview_sync_tapedeck(mv);
                     break;
                 case FS3EAUDIOQ_STOP:
                     mv->audioPlaying = FALSE;
                     mv->audioPaused  = FALSE;
-                    mediaview_push_picture(mv, "Stopped.");
+                    mediaview_push_picture(mv, LOC(MSG_MEDIA_STOPPED));
                     mediaview_sync_tapedeck(mv);
                     break;
                 case FS3EAUDIOQ_PAUSE:
@@ -1197,7 +1207,7 @@ void FS3EMediaView_OnAudioReply(FS3EMediaView *mv, const FS3EAudioMessage *msg)
                      * again; blindly trusting fs3eam_Pause (an echo of
                      * whatever THIS particular request asked for) here would
                      * stomp that newer state with a stale one. */
-                    mediaview_push_picture(mv, mv->audioPaused ? "Paused." : "Playing...");
+                    mediaview_push_picture(mv, mv->audioPaused ? LOC(MSG_MEDIA_PAUSED) : LOC(MSG_MEDIA_PLAYING));
                     mediaview_sync_tapedeck(mv);
                     break;
                 default:
@@ -1222,15 +1232,15 @@ void FS3EMediaView_OnAudioReply(FS3EMediaView *mv, const FS3EAudioMessage *msg)
              * a picture that failed to decode still lets you save the
              * original bytes. */
             mediaview_push_picture(mv, mv->audioBackend == FS3EMV_AUDIO_MPEGA
-                ? "Needs AHI & mpega.library to play mp3."
-                : "Couldn't play this audio.");
+                ? LOC(MSG_MEDIA_NEEDSAHI)
+                : LOC(MSG_MEDIA_PLAYFAILED));
             mediaview_sync_tapedeck(mv);
             break;
 
         case FS3EAUDIOR_FINISHED:
             mv->audioPlaying = FALSE;
             mv->audioPaused  = FALSE;
-            mediaview_push_picture(mv, "Finished.");
+            mediaview_push_picture(mv, LOC(MSG_MEDIA_FINISHED));
             mediaview_sync_tapedeck(mv);
             if (mv->sliderGadget)
                 SetGadgetAttrs((struct Gadget *)mv->sliderGadget, mv->window, NULL,

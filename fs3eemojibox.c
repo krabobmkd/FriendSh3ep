@@ -60,6 +60,7 @@
 #include "friendsh3ep.h"
 #include "fs3ecustomemoji.h"
 #include "network_fs3e/fs3enet_emojicat.h"
+#include "fs3elocale.h"
 
 /* Raw key codes for F1-F10 */
 #define EMOJIBOX_RAWKEY_F1   0x50
@@ -270,23 +271,23 @@ static const char *diacriticsTable[40] = {
 };
 
 typedef struct {
-    const char  *name;
+    ULONG        nameId; /* MSG_EMOJISET_* */
     const char **emojis; /* points to a [40] array */
 } FSEBSetDesc;
 
 static const FSEBSetDesc emojiSets[FS3EEMOJIBOX_NUM_SETS] = {
-    { "Popular Emojis", popularEmojiTable  },
-    { "Urban Emojis",   urbanEmojiTable    },
-    { "Nature Emojis",  natureEmojiTable   },
-    { "Symbols",        symbolsEmojiTable  },
-    { "Sports",         sportsEmojiTable   },
-    { "Katakana",       katakanaTable      },
-    { "Cooking",        cookingEmojiTable  },
-    { "Culture",        cultureEmojiTable  },
-    { "Year Events",    yearEventsTable    },
-    { "Business",       businessEmojiTable },
-    { "Animals",        animalsEmojiTable  },
-    { "Diacritics",     diacriticsTable    },
+    { MSG_EMOJISET_POPULAR,      popularEmojiTable  },
+    { MSG_EMOJISET_URBAN,        urbanEmojiTable    },
+    { MSG_EMOJISET_NATURE,       natureEmojiTable   },
+    { MSG_EMOJISET_SYMBOLS,      symbolsEmojiTable  },
+    { MSG_EMOJISET_SPORTS,       sportsEmojiTable   },
+    { MSG_EMOJISET_KATAKANA,     katakanaTable      },
+    { MSG_EMOJISET_COOKING,      cookingEmojiTable  },
+    { MSG_EMOJISET_CULTURE,      cultureEmojiTable  },
+    { MSG_EMOJISET_YEAREVENTS,   yearEventsTable    },
+    { MSG_EMOJISET_BUSINESS,     businessEmojiTable },
+    { MSG_EMOJISET_ANIMALS,      animalsEmojiTable  },
+    { MSG_EMOJISET_DIACRITICS,   diacriticsTable    },
 };
 
 /* =========================================================================
@@ -953,8 +954,7 @@ static ULONG FSECGrid_OnRender(Class *cl, Object *o, struct gpRender *msg)
 
     cat = app ? app->customEmojis : NULL;
     if (!fsec_range(inst, &first, &end)) {
-        const char *s = cat ? "(no emoji in this category)"
-                            : "(no custom emoji list from this server)";
+        const char *s = LOC(cat ? MSG_EMOJIBOX_NOEMOJI : MSG_EMOJIBOX_NOLIST);
         ULONG n = (ULONG)strlen(s);
         WORD  w = (WORD)TextLength(rp, s, n);
         SetAPen(rp, inst->pens[FSEBPEN_SHADOW]);
@@ -1160,8 +1160,8 @@ static void srv_free_chooser_nodes(FS3EEmojiBoxWindow *ebw)
  * first category and enables/disables the section. */
 static void srv_build_chooser(FS3EEmojiBoxWindow *ebw)
 {
-    static const char otherName[] = "(other)";
-    static const char noneName[]  = "(none)";
+    const char *otherName = LOC(MSG_EMOJIBOX_OTHER);
+    const char *noneName  = LOC(MSG_EMOJIBOX_NONE);
     const FS3EEmojiCat *cat = app ? app->customEmojis : NULL;
     ULONG n = FS3EEmojiCat_CategoryCount(cat);
     ULONG i, size = 0;
@@ -1334,8 +1334,8 @@ static void srv_update_label(FS3EEmojiBoxWindow *ebw)
         while (u[n] && u[n] != '/' && n < sizeof(host) - 1) { host[n] = u[n]; n++; }
     }
     host[n] = '\0';
-    if (n) snprintf(ebw->srvLabelText, sizeof(ebw->srvLabelText), "%s emojis:", host);
-    else   strcpy(ebw->srvLabelText, "Server emojis:");
+    if (n) snprintf(ebw->srvLabelText, sizeof(ebw->srvLabelText), LOC(MSG_EMOJIBOX_SERVEREMOJIS_FORMAT), host);
+    else   strcpy(ebw->srvLabelText, LOC(MSG_EMOJIBOX_SERVEREMOJIS));
     srv_set(ebw, ebw->srvLabel, GA_Text, (ULONG)ebw->srvLabelText, TRUE);
 }
 
@@ -1437,7 +1437,7 @@ BOOL FS3EEmojiBoxWindow_Create(FS3EEmojiBoxWindow *ebw, struct URPDrawContext *d
     for (i = 0; i < FS3EEMOJIBOX_NUM_SETS; i++) {
         struct Node *node = NULL;
         if (ChooserBase)
-            node = AllocChooserNode(CNA_Text, (ULONG)emojiSets[i].name, TAG_END);
+            node = AllocChooserNode(CNA_Text, (ULONG)LOC(emojiSets[i].nameId), TAG_END);
         ebw->chooserNodes[i] = node;
         if (node) AddTail(&ebw->chooserList, node);
     }
@@ -1453,7 +1453,7 @@ BOOL FS3EEmojiBoxWindow_Create(FS3EEmojiBoxWindow *ebw, struct URPDrawContext *d
     if (!ebw->chooser) return FALSE;
 
     setLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
-        LABEL_Text, (ULONG)"Set:",
+        LABEL_Text, (ULONG)LOC(MSG_EMOJIBOX_SET),
         TAG_END);
 
     /* "Unicode Hex:" field -- type a hex codepoint, preview/insert via the
@@ -1467,7 +1467,7 @@ BOOL FS3EEmojiBoxWindow_Create(FS3EEmojiBoxWindow *ebw, struct URPDrawContext *d
      * FS3EEmojiBoxWindow_RefreshHexPreview / friendsh3ep.c's
      * GID_EMOJIBOX_HEXEDITOR case. */
     unicodeLabel = (Object *)NewObject(LABEL_GetClass(), NULL,
-        LABEL_Text, (ULONG)"Unicode Hex:",
+        LABEL_Text, (ULONG)LOC(MSG_EMOJIBOX_UNICODEHEX),
         TAG_END);
 
     /* Default to "parrot" -- U+1F99C, the same default EmojiGear's own
@@ -1531,7 +1531,7 @@ BOOL FS3EEmojiBoxWindow_Create(FS3EEmojiBoxWindow *ebw, struct URPDrawContext *d
     ebw->srvGridClass->cl_Dispatcher.h_Entry = (HOOKFUNC)FSECGrid_Dispatch;
     bdbprintf_makeclass("FSECGridClass", ebw->srvGridClass);
 
-    strcpy(ebw->srvLabelText, "Server emojis:");
+    strcpy(ebw->srvLabelText, LOC(MSG_EMOJIBOX_SERVEREMOJIS));
     ebw->srvLabel = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ID,                (ULONG)GID_EMOJIBOX_SRV_LABEL,
         GA_ReadOnly,          TRUE,
@@ -1553,7 +1553,7 @@ BOOL FS3EEmojiBoxWindow_Create(FS3EEmojiBoxWindow *ebw, struct URPDrawContext *d
     ebw->srvLoadButton = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ID,        (ULONG)GID_EMOJIBOX_SRV_LOAD,
         GA_RelVerify, TRUE,
-        GA_Text,      (ULONG)"Load images",
+        GA_Text,      (ULONG)LOC(MSG_EMOJIBOX_LOADIMAGES),
         TAG_END);
     if (!ebw->srvLoadButton) return FALSE;
 

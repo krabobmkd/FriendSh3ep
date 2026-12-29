@@ -295,14 +295,13 @@ static const struct { const char *code; const char *name; } fs3eTootLanguages[FS
     { "kk", "Kazakh" },
 };
 
-/* pollExpirationChooser's entries -- plain ASCII, not run through LOC(),
- * same "many-item technical value list, no translation needed" reasoning as
- * fs3eTootLanguages above. Index FS3ETOOT_POLL_EXPIRATION_DEFAULT_IDX
+/* pollExpirationChooser's entries. Index FS3ETOOT_POLL_EXPIRATION_DEFAULT_IDX
  * ("3 days") is what FS3ETootView_SetComposeContext resets the chooser to
  * every time it configures poll mode. */
-static const char *fs3eTootPollExpirations[FS3ETOOT_NUM_POLL_EXPIRATIONS] = {
-    "30 minutes", "1 hour", "3 hours", "5 hours", "1 day",
-    "2 days", "3 days", "5 days", "7 days", "14 days"
+static const ULONG fs3eTootPollExpirations[FS3ETOOT_NUM_POLL_EXPIRATIONS] = {
+    MSG_POLLTIME_30MIN, MSG_POLLTIME_1H, MSG_POLLTIME_3H, MSG_POLLTIME_5H,
+    MSG_POLLTIME_1D, MSG_POLLTIME_2D, MSG_POLLTIME_3D, MSG_POLLTIME_5D,
+    MSG_POLLTIME_7D, MSG_POLLTIME_14D
 };
 
 /* Seconds equivalent of each fs3eTootPollExpirations entry, same order --
@@ -316,9 +315,7 @@ static const ULONG fs3eTootPollExpirationSeconds[FS3ETOOT_NUM_POLL_EXPIRATIONS] 
 /* pollMultipleChooser's entries -- index FS3ETOOT_POLL_TYPE_DEFAULT_IDX
  * ("Single choice") is what FS3ETootView_SetComposeContext resets the
  * chooser to every time it configures poll mode, same convention as
- * fs3eTootPollExpirations above. Plain ASCII/LOC()'d either would do here
- * (only 2 short entries, unlike the technical-value lists above) -- kept
- * as a locale string since it's ordinary UI copy, not a value table. */
+ * fs3eTootPollExpirations above. */
 static const ULONG fs3eTootPollTypeMsgIds[FS3ETOOT_NUM_POLL_TYPES] = {
     MSG_TOOT_POLL_TYPE_SINGLE, MSG_TOOT_POLL_TYPE_MULTIPLE
 };
@@ -558,7 +555,7 @@ BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
     for (i = 0; i < FS3ETOOT_NUM_POLL_EXPIRATIONS; i++) {
         struct Node *node = NULL;
         if (ChooserBase)
-            node = AllocChooserNode(CNA_Text, (ULONG)fs3eTootPollExpirations[i], TAG_END);
+            node = AllocChooserNode(CNA_Text, (ULONG)LOC(fs3eTootPollExpirations[i]), TAG_END);
         tv->pollExpirationNodes[i] = node;
         if (node) AddTail(&tv->pollExpirationList, node);
     }
@@ -749,7 +746,8 @@ BOOL FS3ETootView_Create(FS3ETootView *tv, struct URPDrawContext *textDC)
     {
         char maxBuf[16];
         FormatMaxChars(app->accountMaxChars, maxBuf, sizeof(maxBuf));
-        sprintf(tv->charCountText, LOC(MSG_TOOT_CHARS_FORMAT), 0UL, maxBuf);
+        snprintf(tv->charCountText, sizeof(tv->charCountText),
+                 LOC(MSG_TOOT_CHARS_FORMAT), 0UL, maxBuf);
     }
     tv->charCountLabel = (Object *)NewObject(BUTTON_GetClass(), NULL,
         GA_ReadOnly,          TRUE,
@@ -1077,6 +1075,7 @@ void FS3ETootView_Open(FS3ETootView *tv)
     }
     /* No leftover search from a previous toot; the font size may have
      * changed since (style settings), so does the width of the field. */
+    tv->emojiSearchKeyDown = FALSE;
     FS3EEmojiSearch_Clear(&tv->emojiSearch, NULL);
     FS3EEmojiSearch_UpdateWidth(&tv->emojiSearch, tv->emojiSearchLayout);
 
@@ -1158,6 +1157,31 @@ Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv)
 }
 
 
+#define RAWKEY_E 0x12
+
+void FS3ETootView_HandleShortcutKey(FS3ETootView *tv, UWORD key, BOOL isUp,
+                                    UWORD qualifiers)
+{
+    if (!tv || !tv->window || key != RAWKEY_E) return;
+
+    if (!isUp) {
+        tv->emojiSearchKeyDown = (BOOL)((qualifiers & IEQUALIFIER_CONTROL) != 0);
+        return;
+    }
+    if (!tv->emojiSearchKeyDown) return;
+    tv->emojiSearchKeyDown = FALSE;
+
+    /* Done when E goes up and not down: unitexteditor.gadget gives up the
+     * keyboard at any event with the Ctrl qualifier, so the repeats and the
+     * release of E would deactivate the field again. The release of Ctrl
+     * itself doesn't have the qualifier anymore. */
+    if (tv->emojiSearch.editor) {
+        /* cancel a pending return to another editor */
+        tv->reactivateEditor = 0;
+        ActivateGadget((struct Gadget *)tv->emojiSearch.editor, tv->window, NULL);
+    }
+}
+
 /* Emojis found by the search field go to the last editor that had the
  * keyboard (body or a poll answer), which gets it back after Return. */
 void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg)
@@ -1173,6 +1197,8 @@ void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *ms
         BOOL  isUp       = (BOOL)((qulkey & 0x0080) != 0);
         UWORD key        = (UWORD)(qulkey & 0x007f);
         UWORD qualifiers = (UWORD)(qulkey >> 16);
+
+        FS3ETootView_HandleShortcutKey(tv, key, isUp, qualifiers);
 
         /* same keys as in the other editors of the window */
         if (!isUp && key >= 0x50 && key <= 0x59 && target)
@@ -1423,10 +1449,12 @@ BOOL FS3ETootView_HandleInput(FS3ETootView *tv)
             {
                 ULONG key = (result & 0x07f);
                 ULONG isUp = (result & 0x080);
-               // ULONG qualifiers=0;
+                ULONG qualifiers = 0;
                // int keyUsed=0;
 
-                //GetAttr(WINDOW_Qualifier,app->window_obj,&qualifiers);
+                GetAttr(WINDOW_Qualifier, tv->windowObj, &qualifiers);
+                FS3ETootView_HandleShortcutKey(tv, (UWORD)key, (BOOL)(isUp != 0),
+                                               (UWORD)qualifiers);
                 if(isUp && key == 0x45)
                 {
                     FS3ETootView_Close(tv);
@@ -1532,7 +1560,8 @@ void FS3ETootView_UpdateCharCount(FS3ETootView *tv)
     {
         char maxBuf[16];
         FormatMaxChars(app->accountMaxChars, maxBuf, sizeof(maxBuf));
-        sprintf(tv->charCountText, LOC(MSG_TOOT_CHARS_FORMAT), (unsigned long)total, maxBuf);
+        snprintf(tv->charCountText, sizeof(tv->charCountText),
+                 LOC(MSG_TOOT_CHARS_FORMAT), (unsigned long)total, maxBuf);
     }
     if (tv->window)
         SetGadgetAttrs((struct Gadget *)tv->charCountLabel, tv->window, NULL,
@@ -1599,7 +1628,7 @@ static const FS3ETootKindConfig tootKindConfig[] = {
  * FS3ETootView_Open resets the chooser back to Public. */
 static void FS3ETootView_UpdateVisibilityMeaning(FS3ETootView *tv)
 {
-    char textBuf[200];
+    char textBuf[320]; /* 2 * 70 characters, 2 bytes each in Greek or Russian */
     const char *text;
     const FS3ETootKindConfig *cfg;
     ULONG kindIdx;
@@ -1635,7 +1664,7 @@ static void FS3ETootView_UpdateVisibilityMeaning(FS3ETootView *tv)
 void FS3ETootView_SetComposeContext(FS3ETootView *tv, FS3ETootKind kind,
                                      const FS3ETootComposeParams *params)
 {
-    char textBuf[256];
+    char textBuf[768]; /* the reply text is 2 bytes a character in Greek or Russian */
     const char *text;
     const FS3ETootKindConfig *cfg;
     ULONG kindIdx = (ULONG)kind;

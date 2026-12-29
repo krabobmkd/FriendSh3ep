@@ -26,6 +26,7 @@
 #include "fs3erequester.h"
 #include "network_fs3e/fs3enet.h"
 #include "bdbprintf.h"
+#include "fs3elocale.h"
 
 extern struct Library *OpenURLBase;
 extern struct Library *AslBase;
@@ -66,8 +67,8 @@ static void manageurl_ask(const char *url)
     LONG choice;
 
     if (OpenURLBase) {
-        choice = FS3ERequester_Show(CurrentMainWindow, "FriendSh3ep - Open Link",
-            "Open with ?", "Copy to Clipboard|Open with OpenURL|Cancel", FS3EREQ_QUESTION);
+        choice = FS3ERequester_Show(CurrentMainWindow, LOC(MSG_REQ_OPENLINK_TITLE),
+            LOC(MSG_REQ_OPENLINK_BODY), LOC(MSG_REQ_OPENLINK_GADGETS), FS3EREQ_QUESTION);
         ExpungeMessages();
         if (choice == 1)
             Clipboard_WriteText(url);
@@ -76,8 +77,8 @@ static void manageurl_ask(const char *url)
         /* choice == 0: Cancel, or the requester otherwise closed without
          * picking a real action -- do nothing. */
     } else {
-        choice = FS3ERequester_Show(CurrentMainWindow, "FriendSh3ep - Open Link",
-            "Open with ?", "Copy to Clipboard|Cancel", FS3EREQ_QUESTION);
+        choice = FS3ERequester_Show(CurrentMainWindow, LOC(MSG_REQ_OPENLINK_TITLE),
+            LOC(MSG_REQ_OPENLINK_BODY), LOC(MSG_REQ_COPYLINK_GADGETS), FS3EREQ_QUESTION);
         ExpungeMessages();
         if (choice == 1)
             Clipboard_WriteText(url);
@@ -146,7 +147,7 @@ void ManageUrl_DownloadToFile(const char *url)
 
     req = (struct FileRequester *)AllocAslRequestTags(ASL_FileRequest,
         ASLFR_Window,        (ULONG)CurrentMainWindow,
-        ASLFR_TitleText,     (ULONG)"Download file to",
+        ASLFR_TitleText,     (ULONG)LOC(MSG_REQ_DOWNLOADTO),
         ASLFR_DoSaveMode,    TRUE,
         ASLFR_RejectIcons,   TRUE,
         ASLFR_InitialDrawer, (ULONG)(app->settings.downloadPath ? app->settings.downloadPath : "ram:"),

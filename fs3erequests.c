@@ -1263,61 +1263,72 @@ static void FS3EInstance_BuildInfoText(char *buf, ULONG bufSize,
     if (r->fs3eid_Description && r->fs3eid_Description[0])
         FS3EInstance_Appendf(&p, end, "%s\n\n", r->fs3eid_Description);
 
-    if (r->fs3eid_MaxCharsKnown)
-        FS3EInstance_Appendf(&p, end, "Max post length: %lu characters\n",
+    if (r->fs3eid_MaxCharsKnown) {
+        FS3EInstance_Appendf(&p, end, LOC(MSG_INST_MAXLENGTH),
                               (unsigned long)r->fs3eid_MaxChars);
+        FS3EInstance_Appendf(&p, end, "\n");
+    }
 
     if (r->fs3eid_MaxMediaAttachments > 0) {
-        FS3EInstance_Appendf(&p, end, "Attachments: up to %lu per post",
+        FS3EInstance_Appendf(&p, end, LOC(MSG_INST_ATTACHMENTS),
                               (unsigned long)r->fs3eid_MaxMediaAttachments);
-        if (r->fs3eid_ImageSizeLimit > 0)
-            FS3EInstance_Appendf(&p, end, ", images up to %lu MB",
+        if (r->fs3eid_ImageSizeLimit > 0) {
+            FS3EInstance_Appendf(&p, end, ", ");
+            FS3EInstance_Appendf(&p, end, LOC(MSG_INST_IMAGESIZE),
                                   (unsigned long)(r->fs3eid_ImageSizeLimit / (1024UL * 1024UL)));
-        if (r->fs3eid_VideoSizeLimit > 0)
-            FS3EInstance_Appendf(&p, end, ", video up to %lu MB",
+        }
+        if (r->fs3eid_VideoSizeLimit > 0) {
+            FS3EInstance_Appendf(&p, end, ", ");
+            FS3EInstance_Appendf(&p, end, LOC(MSG_INST_VIDEOSIZE),
                                   (unsigned long)(r->fs3eid_VideoSizeLimit / (1024UL * 1024UL)));
+        }
         FS3EInstance_Appendf(&p, end, "\n");
     }
 
     if (r->fs3eid_PollMaxOptions > 0) {
-        FS3EInstance_Appendf(&p, end, "Polls: up to %lu options",
+        FS3EInstance_Appendf(&p, end, LOC(MSG_INST_POLLS),
                               (unsigned long)r->fs3eid_PollMaxOptions);
-        if (r->fs3eid_PollMaxExpirationSecs > 0)
-            FS3EInstance_Appendf(&p, end, ", up to %lu days",
+        if (r->fs3eid_PollMaxExpirationSecs > 0) {
+            FS3EInstance_Appendf(&p, end, ", ");
+            FS3EInstance_Appendf(&p, end, LOC(MSG_INST_POLLDAYS),
                                   (unsigned long)(r->fs3eid_PollMaxExpirationSecs / 86400UL));
+        }
         FS3EInstance_Appendf(&p, end, "\n");
     }
 
     if (r->fs3eid_TranslationKnown)
-        FS3EInstance_Appendf(&p, end, "Translation: %s\n",
-                              r->fs3eid_TranslationEnabled ? "Supported" : "Not supported");
+        FS3EInstance_Appendf(&p, end, "%s\n",
+                              LOC(r->fs3eid_TranslationEnabled ? MSG_INST_TRANSLATION_YES
+                                                               : MSG_INST_TRANSLATION_NO));
 
-    if (r->fs3eid_RegistrationsKnown) {
-        if (r->fs3eid_RegistrationsEnabled)
-            FS3EInstance_Appendf(&p, end, "Registrations: Open%s\n",
-                                  r->fs3eid_ApprovalRequired ? " (approval required)" : "");
-        else
-            FS3EInstance_Appendf(&p, end, "Registrations: Closed\n");
-    }
+    if (r->fs3eid_RegistrationsKnown)
+        FS3EInstance_Appendf(&p, end, "%s\n",
+                              LOC(!r->fs3eid_RegistrationsEnabled ? MSG_INST_REG_CLOSED
+                                  : r->fs3eid_ApprovalRequired    ? MSG_INST_REG_APPROVAL
+                                                                  : MSG_INST_REG_OPEN));
 
     if (r->fs3eid_UserCountKnown || r->fs3eid_ActiveMonthUsersKnown) {
-        FS3EInstance_Appendf(&p, end, "Users:");
+        FS3EInstance_Appendf(&p, end, "%s ", LOC(MSG_INST_USERS));
         if (r->fs3eid_UserCountKnown)
-            FS3EInstance_Appendf(&p, end, " %lu total", (unsigned long)r->fs3eid_UserCount);
-        if (r->fs3eid_ActiveMonthUsersKnown)
-            FS3EInstance_Appendf(&p, end, "%s%lu active this month",
-                                  r->fs3eid_UserCountKnown ? ", " : " ",
+            FS3EInstance_Appendf(&p, end, LOC(MSG_INST_USERS_TOTAL),
+                                  (unsigned long)r->fs3eid_UserCount);
+        if (r->fs3eid_ActiveMonthUsersKnown) {
+            if (r->fs3eid_UserCountKnown) FS3EInstance_Appendf(&p, end, ", ");
+            FS3EInstance_Appendf(&p, end, LOC(MSG_INST_USERS_ACTIVE),
                                   (unsigned long)r->fs3eid_ActiveMonthUsers);
+        }
         FS3EInstance_Appendf(&p, end, "\n");
     }
 
-    if (r->fs3eid_StatusCountKnown)
-        FS3EInstance_Appendf(&p, end, "Statuses: %lu\n", (unsigned long)r->fs3eid_StatusCount);
+    if (r->fs3eid_StatusCountKnown) {
+        FS3EInstance_Appendf(&p, end, LOC(MSG_INST_STATUSES), (unsigned long)r->fs3eid_StatusCount);
+        FS3EInstance_Appendf(&p, end, "\n");
+    }
 
     if ((r->fs3eid_ContactEmail && r->fs3eid_ContactEmail[0]) ||
         (r->fs3eid_ContactAccount && r->fs3eid_ContactAccount[0]))
     {
-        FS3EInstance_Appendf(&p, end, "\nContact:");
+        FS3EInstance_Appendf(&p, end, "\n%s", LOC(MSG_INST_CONTACT));
         if (r->fs3eid_ContactEmail && r->fs3eid_ContactEmail[0])
             FS3EInstance_Appendf(&p, end, " %s", r->fs3eid_ContactEmail);
         if (r->fs3eid_ContactAccount && r->fs3eid_ContactAccount[0])
@@ -1328,7 +1339,7 @@ static void FS3EInstance_BuildInfoText(char *buf, ULONG bufSize,
     }
 
     if (r->fs3eid_RuleCount > 0) {
-        FS3EInstance_Appendf(&p, end, "\nRules:\n");
+        FS3EInstance_Appendf(&p, end, "\n%s\n", LOC(MSG_INST_RULES));
         for (i = 0; i < r->fs3eid_RuleCount; i++)
             FS3EInstance_Appendf(&p, end, "%lu. %s\n", (unsigned long)(i + 1), r->fs3eid_Rules[i]);
     }
@@ -2067,9 +2078,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
             FS3EApp_RefreshLoginAccountsList(); /* new/refreshed row, mark current */
             FS3ELoginView_Close(&app->loginView);
         } else {
-            FS3ERequester_Show(CurrentMainWindow, "FriendSh3ep - Login Error",
-                "Could not exchange the authorization code.\nCheck the code and try again.",
-                "OK", FS3EREQ_ERROR);
+            FS3ERequester_Show(CurrentMainWindow, LOC(MSG_REQ_LOGINERROR_TITLE),
+                LOC(MSG_REQ_LOGINERROR_BODY),
+                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
             ExpungeMessages();
             app->loginPhase = FS3ELOGIN_WAITING_CODE; /* let user retry code */
         }
@@ -2985,18 +2996,18 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 reply->fs3eal_Kind == FS3ENET_ACCLIST_FAVOURITED_BY ||
                 reply->fs3eal_Kind == FS3ENET_ACCLIST_REBLOGGED_BY)
             {
-                char titleBuf[128];
+                char titleBuf[192];
                 TTLPostSetup title;
                 if (reply->fs3eal_Kind == FS3ENET_ACCLIST_BLOCKS)
-                    snprintf(titleBuf, sizeof(titleBuf), "Blocked users");
+                    snprintf(titleBuf, sizeof(titleBuf), "%s", LOC(MSG_LIST_BLOCKEDUSERS));
                 else if (reply->fs3eal_Kind == FS3ENET_ACCLIST_FAVOURITED_BY)
-                    snprintf(titleBuf, sizeof(titleBuf), "Favourited by");
+                    snprintf(titleBuf, sizeof(titleBuf), "%s", LOC(MSG_LIST_FAVOURITEDBY));
                 else if (reply->fs3eal_Kind == FS3ENET_ACCLIST_REBLOGGED_BY)
-                    snprintf(titleBuf, sizeof(titleBuf), "Boosted by");
+                    snprintf(titleBuf, sizeof(titleBuf), "%s", LOC(MSG_LIST_BOOSTEDBY));
                 else
                     snprintf(titleBuf, sizeof(titleBuf),
-                        reply->fs3eal_Kind == FS3ENET_ACCLIST_FOLLOWERS
-                            ? "Followers for @%s" : "Followed by @%s",
+                        LOC(reply->fs3eal_Kind == FS3ENET_ACCLIST_FOLLOWERS
+                            ? MSG_LIST_FOLLOWERS : MSG_LIST_FOLLOWING),
                         app->searchProfileAcct);
                 memset(&title, 0, sizeof(title));
                 title.isListTitle  = TRUE;
@@ -3093,7 +3104,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 TTLPostSetup title;
                 memset(&title, 0, sizeof(title));
                 title.isListTitle  = TRUE;
-                title.body         = "Blocked servers";
+                title.body         = LOC(MSG_LIST_BLOCKEDSERVERS);
                 title.viewModeBits = bit;
                 SetAttrs(app->tootTimeline, TTIMELINE_AddPost, (ULONG)&title, TAG_DONE);
             }
@@ -3217,7 +3228,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
              * so this is the only place a success ever gets surfaced. */
             if (isDownload && reply && reply->fs3enf_LocalPath) {
                 char note[300];
-                snprintf(note, sizeof(note), "Downloaded: %s", reply->fs3enf_LocalPath);
+                snprintf(note, sizeof(note), LOC(MSG_NETWORKV_DOWNLOADED), reply->fs3enf_LocalPath);
                 notifyMessage(note, FS3ENOTIFY_OK);
             }
         } else if (msg->fs3em_Result != FS3ENETR_OK) {
@@ -3257,7 +3268,7 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
 
             if (failedIsDownload) {
                 char note[300];
-                snprintf(note, sizeof(note), "Download failed: %s",
+                snprintf(note, sizeof(note), LOC(MSG_NETWORKV_FAILED),
                          failedReq->fs3enf_Url ? failedReq->fs3enf_Url : "?");
                 notifyMessage(note, FS3ENOTIFY_ERROR);
             }
@@ -3337,9 +3348,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
              * server 422ing because it isn't ready yet (see
              * FS3EMastodon_UploadMedia's doc comment in fs3enet_mastodon.h
              * for why that isn't polled around). */
-            FS3ERequester_Show(app->tootView.window, "FriendSh3ep - Toot Error",
-                "Could not post the toot.\nCheck your connection and try again.",
-                "OK", FS3EREQ_ERROR);
+            FS3ERequester_Show(app->tootView.window, LOC(MSG_REQ_TOOTERROR_TITLE),
+                LOC(MSG_REQ_TOOTERROR_POST),
+                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
             ExpungeMessages();
         }
         break;
@@ -3353,9 +3364,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
                 FS3EApp_RefreshStatus(((FS3ENetEditStatusReply *)msg->fs3em_Data)->fs3ee_StatusId);
             FS3ETootView_Close(&app->tootView);
         } else {
-            FS3ERequester_Show(app->tootView.window, "FriendSh3ep - Toot Error",
-                "Could not save the edit.\nCheck your connection and try again.",
-                "OK", FS3EREQ_ERROR);
+            FS3ERequester_Show(app->tootView.window, LOC(MSG_REQ_TOOTERROR_TITLE),
+                LOC(MSG_REQ_TOOTERROR_EDIT),
+                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
             ExpungeMessages();
         }
         break;
@@ -3394,9 +3405,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
 
             FS3ETootView_Close(&app->tootView);
         } else {
-            FS3ERequester_Show(app->tootView.window, "FriendSh3ep - Profile Error",
-                "Could not update your bio.\nCheck your connection and try again.",
-                "OK", FS3EREQ_ERROR);
+            FS3ERequester_Show(app->tootView.window, LOC(MSG_REQ_PROFILEERROR_TITLE),
+                LOC(MSG_REQ_PROFILEERROR_BODY),
+                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
             ExpungeMessages();
         }
         break;
@@ -3469,10 +3480,9 @@ void FS3EApp_HandleNetReply(FS3ENetMessage *msg)
             app->tootUploadPending = FALSE;
             FS3ETootView_UpdateSendEnabled(&app->tootView);
 
-            FS3ERequester_Show(app->tootView.window, "FriendSh3ep - Attachment Error",
-                "Could not upload the attached file.\nCheck your connection and try again, "
-                "or remove the attachment to post without it.",
-                "OK", FS3EREQ_ERROR);
+            FS3ERequester_Show(app->tootView.window, LOC(MSG_REQ_ATTACHERROR_TITLE),
+                LOC(MSG_REQ_ATTACH_UPLOAD),
+                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
             ExpungeMessages();
             if (app->pendingTootBody) {
                 FreeVec(app->pendingTootBody);

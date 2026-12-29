@@ -103,7 +103,7 @@ static void ttl_account_row_layout(TTLData *inst, TTLPost *post)
     if (post->followedBy && inst->style && inst->style->dcMini) {
         WORD rowW = (WORD)(inst->gadWidth - textX - TTL_POST_PAD_RIGHT);
         LONG badgeRelY = curRelY + inst->nameLineAscent - inst->miniLineAscent;
-        TTLTextSpan *sp = ttl_span_alloc("Follows you", TTL_SPAN_TIMESTAMP,
+        TTLTextSpan *sp = ttl_span_alloc(LOC(MSG_TL_FOLLOWSYOU), TTL_SPAN_TIMESTAMP,
                                           badgeRelY, textX, inst);
         if (sp) {
             WORD badgeX = (WORD)(textX + rowW - sp->width);

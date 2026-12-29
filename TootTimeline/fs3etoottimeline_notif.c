@@ -115,8 +115,8 @@ static void ttl_notif_follow_layout(TTLData *inst, TTLPost *post)
      * same TTL_SPAN_TIMESTAMP-as-generic-dim-text reuse the profile
      * header's counts row already does. */
     {
-        const char *verb = (post->notifType == TTL_NOTIF_FOLLOW_REQUEST)
-                          ? "requested to follow you" : "followed you";
+        const char *verb = LOC((post->notifType == TTL_NOTIF_FOLLOW_REQUEST)
+                               ? MSG_TL_FOLLOWREQUEST : MSG_TL_FOLLOWEDYOU);
         TTLTextSpan *sp = ttl_span_alloc(verb, TTL_SPAN_TIMESTAMP, curRelY, textX, inst);
         if (sp) AddTail((struct List *)&post->textSpans, (struct Node *)&sp->node);
     }
