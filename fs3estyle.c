@@ -471,8 +471,6 @@ void FS3EStyle_InitDefaults(FS3EStyle *st)
     memset(&st->tbButtons, 0, sizeof(st->tbButtons));
     memset(st->tbImages, 0, sizeof(st->tbImages));
     memset(st->tbDefaultImages, 0, sizeof(st->tbDefaultImages));
-    st->tbDefaultDri          = NULL;
-    st->tbDefaultScreen       = NULL;
     st->tbDefaultButtonWidth  = 0;
     st->tbDefaultButtonHeight = 0;
     memset(st->btDeckDefaultImages, 0, sizeof(st->btDeckDefaultImages));

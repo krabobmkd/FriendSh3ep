@@ -9,18 +9,11 @@
  * CreateDeck/DisposeDeck, st->btDeckDefaultImages[]) -- two independent
  * sheets, same as st->tbImages[]/st->btDeckImages[] they fall back for.
  *
- * With the FS3E_TB_SYSIMAGES CMake option (OFF by default) the
- * close/iconify/altpos/depth row uses the OS's own window-border
- * images: Intuition's sysiclass with SYSIA_Which = CLOSEIMAGE /
- * ICONIFYIMAGE / ZOOMIMAGE / DEPTHIMAGE, so "no theme" looks exactly like
- * the user's other windows (and follows their sysihack/theme patches).
- * sysiclass draws its own pressed state (IDS_SELECTED), so one image per
- * button is enough. ICONIFYIMAGE only exists from intuition V47 (OS 3.2);
- * on older Intuition -- or if any sysiclass NewObject() fails -- that
- * slot falls back to a penmap.image built from a fixed 6x6 2-color pixel
- * table baked into fs3etbdefaultbtn.c (same construction pattern as
- * EmojiGear/closebutton.c). Without the option, that row always uses the
- * penmap glyphs.
+ * The close/iconify/altpos/depth row is a copy of the themes'
+ * elquatroicons18.iff, kept as indexed pixel tables in fs3etbdefaultbtn.c
+ * and remapped to the screen by penmap.image, so "no theme" looks the same
+ * on every OS version: Intuition's own sysiclass images didn't fit here,
+ * and OS3.9 has none for some of the buttons.
  *
  * Why these exist: button.gadget does not tolerate a live gadget going
  * from a real GA_Image back to GA_Image=NULL once one has been attached --
@@ -38,17 +31,17 @@
 #include "fs3estyle.h"
 
 /* Create any not-yet-created slots of st->tbDefaultImages[] (in
- * GID_TITLEBAR_CLOSE, ICONIFY, ALTPOS, DEPTH order) for scr, keeping
- * scr's DrawInfo in st->tbDefaultDri for their lifetime, and update
+ * GID_TITLEBAR_CLOSE, ICONIFY, ALTPOS, DEPTH order) for scr, and set
  * st->tbDefaultButtonWidth/Height. Idempotent -- a slot that already
  * holds an Image* is left untouched, so this is safe to call on every
  * window (re)open, not just the first. These are meant to live for the
  * whole app run: pair with FS3ETBDefaultBtn_Dispose() only at final
- * teardown, never on a theme switch. No-op if scr is NULL. */
+ * teardown, never on a theme switch. No-op if scr is NULL or
+ * images/penmap.image isn't open. */
 void FS3ETBDefaultBtn_Create(FS3EStyle *st, struct Screen *scr);
 
-/* Dispose whatever FS3ETBDefaultBtn_Create() built, NULL every slot and
- * release the DrawInfo. Call once, at final app teardown (alongside
+/* Dispose whatever FS3ETBDefaultBtn_Create() built and NULL every
+ * slot. Call once, at final app teardown (alongside
  * FS3EStyle_FreeThemeImages). */
 void FS3ETBDefaultBtn_Dispose(FS3EStyle *st);
 

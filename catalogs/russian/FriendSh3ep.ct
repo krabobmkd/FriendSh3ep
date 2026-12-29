@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language russian
+## codeset 2104
+; Russian translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Клиент Mastodon (в разработке)
+MSG_LOGIN_BUTTON
+Войти...
+MSG_NEWTOOT_BUTTON
+Новый пост...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Вход в Mastodon
+MSG_LOGIN_SERVER
+Сервер
+MSG_LOGIN_USER
+Пользователь
+MSG_LOGIN_USERORMAIL
+Имя или эл. почта
+MSG_LOGIN_CODE
+Код
+MSG_LOGIN_LOGIN
+Войти
+MSG_LOGIN_DELETE_SERVER
+Удалить сервер
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Создание нового поста
+MSG_TOOT_CONTEXT_MODIFY
+Изменение вашего поста
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Изменение раздела «О себе»
+MSG_TOOT_CONTEXT_POLL
+Создание нового опроса
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Ответ на пост: %s\n\
+\n\
+Будьте вежливы и спокойны,\n\
+ избегайте сарказма.\n\
+ -- в тексте интонация не всегда понятна.\n\
+Помните: вы можете стать лучше.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+Цитата поста: %s
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Сообщение для %s
+MSG_TOOT_ATTACH_MEDIA
+Вложение
+MSG_TOOT_POLL_OPTION_FORMAT
+Вариант %d
+MSG_TOOT_POLL_EXPIRATION
+Срок
+MSG_TOOT_POLL_TYPE
+Тип
+MSG_TOOT_POLL_TYPE_SINGLE
+Один ответ
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Несколько ответов
+MSG_TOOT_SENSITIVE
+Деликатный контент
+MSG_TOOT_LANGUAGE
+Язык
+MSG_TOOT_VISIBILITY_PUBLIC
+Публичный
+MSG_TOOT_VISIBILITY_UNLISTED
+Публичный (тихий)
+MSG_TOOT_VISIBILITY_PRIVATE
+Подписчики
+MSG_TOOT_VISIBILITY_DIRECT
+Личное упоминание
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Виден всем, показан в публичных лентах
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Виден всем, но скрыт из публичных лент
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Виден только вашим подписчикам
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Виден только @упомянутым - как личное сообщение
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Все
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Подписчики
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Только я
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Цитировать могут все
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Цитировать могут подписчики
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Цитировать нельзя
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Изменить
+MSG_TOOT_SEND_REPLY
+Ответить
+MSG_TOOT_SEND_QUOTE
+Цитировать
+MSG_TOOT_CHARS_FORMAT
+%lu / Макс.: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Очистить
+MSG_TOOTMENU_UNDO
+Отменить
+MSG_TOOTMENU_REDO
+Повторить
+MSG_TOOTMENU_CUT
+Вырезать
+MSG_TOOTMENU_COPY
+Копировать в UTF-8
+MSG_TOOTMENU_PASTE
+Вставить из UTF-8
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Трюки Unicode
+MSG_TOOTMENU_UNICODE_BOLD
+Выделенное полужирным
+MSG_TOOTMENU_UNICODE_BOLD2
+Выделенное полужирным 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Выделенное как Courier
+MSG_TOOTMENU_UNICODE_ITALIC
+Выделенное курсивом
+MSG_TOOTMENU_UNICODE_REVERSE
+Перевернуть выделенное
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Аккаунты...
+MSG_MENU_NEW_TOOT
+Новый пост...
+MSG_MENU_NEW_POLL
+Новый опрос...
+MSG_MENU_BLOCKED_USERS
+Заблокированные пользователи...
+MSG_MENU_BLOCKED_SERVERS
+Заблокированные серверы...
+MSG_MENU_ABOUT
+О программе...
+MSG_MENU_QUIT
+Выход
+; ---- Menu View ----
+MSG_MENU_VIEW
+Вид
+MSG_VIEW_USER
+Профиль (ваши посты)
+MSG_VIEW_HOME
+Главная (друзья и их продвижения)
+MSG_VIEW_LOCAL
+Локальная (ваш сервер и продвижения)
+MSG_VIEW_FEDERATED
+Федерация (весь мир)
+MSG_VIEW_SEARCH
+Поиск
+MSG_VIEW_NOTIFICATIONS
+Уведомления
+MSG_VIEW_BOOKMARK
+Закладки
+MSG_VIEW_NEWS
+Новости
+MSG_VIEW_REFRESH
+Обновить
+MSG_MENU_ABOUT_SERVER
+Об этом сервере
+MSG_NEWS_HEADER
+📰 Популярные новости федерации
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Лента
+MSG_TIMELINE_NEXT_TOOT
+Следующий пост
+MSG_TIMELINE_TOP
+В начало
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Включить автопрокрутку
+MSG_TIMELINE_AUTOSCROLL_STOP
+Остановить автопрокрутку
+MSG_TIMELINE_BACK
+Назад по истории
+MSG_TIMELINE_COPY_TEXT
+Копировать текст поста (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Кто добавил пост в избранное
+MSG_TIMELINE_WHO_BOOSTED
+Кто продвинул пост
+; ---- Menu User ----
+MSG_MENU_USER
+Пользователь
+MSG_USER_COPY_URL
+Копировать URL профиля
+MSG_USER_FOLLOW
+Подписаться
+MSG_USER_UNFOLLOW
+Отписаться
+MSG_USER_BLOCK
+Заблокировать пользователя
+MSG_USER_UNBLOCK
+Разблокировать пользователя
+MSG_USER_BLOCK_SERVER
+Заблокировать сервер
+MSG_USER_UNBLOCK_SERVER
+Разблокировать сервер
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Настройки
+MSG_SETTINGS_THEME
+Настройки темы
+MSG_SETTINGS_GENERAL
+Общие настройки
+MSG_SETTINGS_FONTSIZEM
+Размер шрифта -
+MSG_SETTINGS_FONTSIZEP
+Размер шрифта +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Настройки шрифтов и темы
+MSG_THEMEV_OPTIONS_GROUP
+Параметры
+MSG_THEMEV_ANTIALIAS
+Сглаживание, если возможно
+MSG_THEMEV_EMOJIQUALITY
+Качество эмодзи
+MSG_THEMEV_EMOJIQ_LOW
+Низкое
+MSG_THEMEV_EMOJIQ_SCALING
+Лучшее масштабирование
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Лучшее + полное смешивание
+MSG_THEMEV_FONTS_GROUP
+Шрифты
+MSG_THEMEV_PRIMARY
+Основной шрифт
+MSG_THEMEV_FALLBACK1
+Запасной шрифт 1
+MSG_THEMEV_FALLBACK2
+Запасной шрифт 2
+MSG_THEMEV_FALLBACK3
+Запасной шрифт 3
+MSG_THEMEV_EMOJIFONT
+Шрифт эмодзи, кнопки
+MSG_THEMEV_COLOREMOJIFONT
+Шрифт эмодзи, цветной
+MSG_THEMEV_PRESETS_GROUP
+Готовые наборы
+MSG_THEMEV_PRESET_LOW
+Низкое качество
+MSG_THEMEV_PRESET_HQ
+Высокое качество
+MSG_THEMEV_PRESET_MONO
+Моноширинный
+MSG_THEMEV_THEME_GROUP
+Тема
+MSG_THEMEV_THEME_NAME
+Тема
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Найти темы
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Общие настройки
+MSG_SETTINGSV_PATHS_GROUP
+Пути
+MSG_SETTINGSV_CACHE_PATH
+Каталог кэша
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Применить
+MSG_SETTINGSV_USERDATA_PATH
+Каталог данных
+MSG_SETTINGSV_CACHE_GROUP
+Кэш
+MSG_SETTINGSV_MAX_CACHE_SIZE
+Макс. размер кэша (МБ)
+MSG_SETTINGSV_FLUSH_CACHE
+Очистить кэш
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Проверка сервера
+MSG_SETTINGSV_CHECK_INTERVAL
+Интервал (секунды)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Хранить большие аватары
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Хранить большие миниатюры
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Миниатюры и значки
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Увеличенные миниатюры
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Уменьшать источник миниатюр
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Миниатюры только по щелчку
+MSG_SETTINGSV_SCALING_QUALITY
+Качество масштабирования
+MSG_SETTINGSV_SCALEQ_FAST
+Быстрое линейное (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Быстрое билинейное (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Полное трилинейное (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+Функция вывода RGB
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Встроенная билинейная (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Эти настройки требуют перезапуска)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Воспроизведение ленты
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Время на пост (секунды)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Плавная автопрокрутка
+MSG_SETTINGSV_URLLINK_GROUP
+Ссылки URL
+MSG_SETTINGSV_URLLINK_ACTION
+Действие для ссылок
+MSG_SETTINGSV_URLLINK_ASK
+Спрашивать
+MSG_SETTINGSV_URLLINK_OPENURL
+Использовать OpenURL
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+Копировать в буфер обмена
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+Скачивать .zip,.lha сразу
+MSG_SETTINGSV_DOWNLOAD_PATH
+Каталог загрузок
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Действия с постами двойным щелчком
+MSG_SETTINGSV_TAB_USEREXP
+Работа
+MSG_SETTINGSV_TAB_PATHSCACHE
+Пути и кэш
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Забрасываем сеть в федиверс...
+MSG_SEARCHV_WAIT2
+Гоняемся за постами в стаде...
+MSG_SEARCHV_WAIT3
+Ищем в памяти слона...
+MSG_SEARCHV_WAIT4
+Прочёсываем ленты, пост за постом...
+MSG_SEARCH_TYPE_WORD
+Слово
+MSG_SEARCH_TYPE_PEOPLE
+Люди
+MSG_SEARCH_TYPE_SERVER
+Сервер
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Сеть
+MSG_NETWORKV_COL_NAME
+Имя
+MSG_NETWORKV_COL_PROGRESS
+Прогресс
+MSG_NETWORKV_COL_STATUS
+Состояние
+MSG_NETWORKV_STATUS_ON
+Активно
+MSG_NETWORKV_STATUS_OK
+ОК
+MSG_NETWORKV_STATUS_ERROR
+Ошибка
+MSG_NETWORKV_IDLE
+Нет загрузок
+MSG_NETWORKV_DOWNLOADING
+Загружается файлов: %lu
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - Предупреждение при первом запуске
+MSG_FIRSTUSE_TEXT
+\n\
+ ПРЕДУПРЕЖДЕНИЕ ПРИ ПЕРВОМ ЗАПУСКЕ!\n\
+\n\
+ Программа постоянно записывает в кэш десятки мегабайт.\n\
+ Это опасно, если ваши диски не вполне надёжны.\n\
+\n\
+ Если ваша Amiga часто проверяет диски (долгая загрузка) или\n\
+ у вас постоянные проблемы с жёстким диском, настоятельно\n\
+ советуем показать компьютер опытному мастеру.\n\
+\n\
+ Кэш можно разместить и на диске без важных данных.\n\
+ Минимум - 80 МБ. Если у вас больше 128 МБ памяти,\n\
+ RAM:T/cache сбережёт диск и ускорит FriendSh3ep.\n\
+\n\
+ Весь каталог .cache можно удалить в любой момент.\n\
+ PROGDIR: - это просто каталог установки.\n\
+\n\
+ Выберите каталог кэша:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Выход
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+Срок хранения изображения истёк.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Профиль
+MSG_NAV_HOME
+Главная
+MSG_NAV_LOCAL
+Локальная
+MSG_NAV_FEDERATED
+Федерация
+MSG_NAV_SEARCH
+Поиск
+MSG_NAV_NOTIFICATIONS
+Уведомл.
+MSG_NAV_BOOKMARKS
+Закладки
+MSG_NAV_NEWS
+Новости
+MSG_TITLEBAR_ACCOUNTS
+Аккаунты
+MSG_TITLEBAR_NEWTOOT
+Пост+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Загрузка…
+MSG_WAIT_CONNECTING
+Подключение к серверу...
+MSG_WAIT_OPENURL
+Откройте URL в браузере,\n\
+затем вставьте код и нажмите «Войти».
+MSG_WAIT_VERIFYING
+Проверка аккаунта...
+MSG_WAIT_NOCONNECTION
+Нет соединения.\n\
+Нужны интернет и AmiSSLv5.
+MSG_WAIT_NOACCOUNT
+Нет аккаунта.\n\
+Откройте окно входа, чтобы подключиться.
+MSG_WAIT_TOKENEXPIRED
+Срок действия токена истёк.\n\
+Нужно заново войти через URL.
+MSG_WAIT_ANONYMOUS
+Анонимное подключение.\n\
+Откройте окно входа, чтобы добавить аккаунт.
+MSG_WAIT_NOINTERNET
+Нет подключения к интернету.
+MSG_WAIT_LISTUNAVAILABLE
+Список может быть недоступен (ошибка сервера или скрыт настройками приватности).
+MSG_WAIT_SERVERERROR
+Ошибка сервера.
+MSG_WAIT_AUTHFAILED
+Ошибка аутентификации.
+MSG_WAIT_LOGINREQUIRED
+Для просмотра на этом сервере нужно войти.\n\
+Попробуйте другой сервер или войдите.
+MSG_WAIT_CONNECTIONERROR
+Ошибка соединения.
+MSG_WAIT_UPDATING
+Обновление...
+MSG_WAIT_NOTHINGFOUND
+Ничего не найдено.
+MSG_WAIT_CONNECTED
+Аккаунт подключён.
+MSG_WAIT_BROWSINGANON
+Анонимный просмотр.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Подписан на вас
+MSG_TL_LOADNEWER
+Проверить новое
+MSG_TL_LOADOLDER
+Загрузить ещё…
+MSG_TL_BLOCKSERVER
+Заблокировать сервер
+MSG_TL_UNBLOCKSERVER
+Разблокировать сервер
+MSG_TL_FOLLOWREQUEST
+хочет подписаться на вас
+MSG_TL_FOLLOWEDYOU
+теперь подписан(а) на вас
+MSG_TL_HIDESENSITIVE
+Скрыть деликатный контент
+MSG_TL_SHOWSENSITIVE
+Показать деликатный контент
+MSG_TL_VOTE
+Голосовать
+MSG_TL_NFOLLOWERS
+Подписчики: %lu
+MSG_TL_NFOLLOWING
+Подписки: %lu
+MSG_TL_FOLLOWING
+Вы подписаны
+MSG_TL_FOLLOW
+Подписаться
+MSG_TL_UNBLOCK
+Разблокировать
+MSG_TL_MESSAGE
+Сообщение
+MSG_TL_MODIFY
+Изменить
+MSG_TL_DELETE
+Удалить
+MSG_TL_BOOSTEDYOURS
+%s: ваш пост продвинут
+MSG_TL_FAVEDYOURS
+%s: ваш пост добавлен в избранное
+MSG_TL_POLLENDED
+Опрос завершён: %s
+MSG_TL_EDITED
+Изменён пост, на который вы реагировали: %s
+MSG_TL_REPLY
+Ответить
+MSG_TL_BOOST
+Продвинуть
+MSG_TL_BOOKMARK
+Закладка
+MSG_TL_POLLCLOSED
+Опрос завершён
+MSG_TL_DAYLEFT
+осталось дней: %ld
+MSG_TL_DAYSLEFT
+осталось дней: %ld
+MSG_TL_HOURLEFT
+осталось часов: %ld
+MSG_TL_HOURSLEFT
+осталось часов: %ld
+MSG_TL_MINUTELEFT
+осталось минут: %ld
+MSG_TL_MINUTESLEFT
+осталось минут: %ld
+MSG_TL_NVOTES
+голосов: %lu
+MSG_TL_ALREADYVOTED
+Вы голосовали
+MSG_TL_BOOSTED
+Продвигает %s
+MSG_TL_SOMEONE
+Кто-то
+MSG_TL_IMAGEEXPIRED
+Срок хранения изображения истёк.
+MSG_TL_THREADUP
+Обсуждение выше
+MSG_TL_THREADDOWN
+Читать обсуждение
+MSG_TL_ORIGINALTEXT
+Исходный текст
+MSG_TL_TRANSLATE
+Перевести
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Заблокированные пользователи
+MSG_LIST_BLOCKEDSERVERS
+Заблокированные серверы
+MSG_LIST_FAVOURITEDBY
+Добавили в избранное
+MSG_LIST_BOOSTEDBY
+Продвинули
+MSG_LIST_FOLLOWERS
+Подписчики @%s
+MSG_LIST_FOLLOWING
+Подписки @%s
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+Макс. длина поста (символов): %lu
+MSG_INST_ATTACHMENTS
+Вложения: до %lu на пост
+MSG_INST_IMAGESIZE
+изображения до %lu МБ
+MSG_INST_VIDEOSIZE
+видео до %lu МБ
+MSG_INST_POLLS
+Опросы: вариантов до %lu
+MSG_INST_POLLDAYS
+до %lu дн.
+MSG_INST_TRANSLATION_YES
+Перевод: поддерживается
+MSG_INST_TRANSLATION_NO
+Перевод: не поддерживается
+MSG_INST_REG_OPEN
+Регистрация: открыта
+MSG_INST_REG_APPROVAL
+Регистрация: открыта (с одобрением)
+MSG_INST_REG_CLOSED
+Регистрация: закрыта
+MSG_INST_USERS
+Пользователи:
+MSG_INST_USERS_TOTAL
+всего %lu
+MSG_INST_USERS_ACTIVE
+активных за месяц %lu
+MSG_INST_STATUSES
+Посты: %lu
+MSG_INST_CONTACT
+Контакт:
+MSG_INST_RULES
+Правила:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Укажите сервер и имя, затем нажмите «Войти»,\n\
+ чтобы получить URL авторизации.
+MSG_LOGIN_HELP_CODE
+URL скопирован в буфер обмена.\n\
+ Откройте его в браузере, разрешите доступ,\n\
+затем вставьте код ниже и отправьте.
+MSG_LOGIN_ANONYMOUS
+Анонимно
+MSG_LOGIN_SUBMITCODE
+Отправить код
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+ОК
+MSG_REQ_OKCANCEL_GADGETS
+ОК|Отмена
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Ошибка опроса
+MSG_REQ_POLLERROR_BODY
+В опросе должно быть не менее 2 ответов (Вариант 1 и Вариант 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Ошибка вложения
+MSG_REQ_ATTACH_BADTYPE
+Этот тип вложений не поддерживается.
+MSG_REQ_ATTACH_MISSING
+Прикреплённый файл не найден.
+MSG_REQ_ATTACH_TOOBIG
+Прикреплённый файл слишком большой.
+MSG_REQ_ATTACH_UPLOAD
+Не удалось загрузить прикреплённый файл.\n\
+Проверьте соединение и повторите попытку или уберите вложение.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Ошибка входа
+MSG_REQ_LOGINERROR_BODY
+Код авторизации не принят.\n\
+Проверьте код и повторите попытку.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Ошибка поста
+MSG_REQ_TOOTERROR_POST
+Не удалось опубликовать пост.\n\
+Проверьте соединение и повторите попытку.
+MSG_REQ_TOOTERROR_EDIT
+Не удалось сохранить изменение.\n\
+Проверьте соединение и повторите попытку.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Ошибка профиля
+MSG_REQ_PROFILEERROR_BODY
+Не удалось обновить раздел "О себе".\n\
+Проверьте соединение и повторите попытку.
+MSG_REQ_REALACCOUNT
+Чтобы писать посты, войдите в настоящий аккаунт.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Разблокировать пользователя
+MSG_REQ_UNBLOCKUSER_BODY
+Разблокировать этого пользователя?
+MSG_REQ_UNBLOCK_GADGETS
+Разблокировать|Отмена
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Заблокировать сервер
+MSG_REQ_BLOCKSERVER_BODY
+Заблокировать этот сервер?\n\
+Вы больше не увидите посты с него.
+MSG_REQ_BLOCK_GADGETS
+Заблокировать|Отмена
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Разблокировать сервер
+MSG_REQ_UNBLOCKSERVER_BODY
+Разблокировать этот сервер?
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Поделиться постом
+MSG_REQ_SHARE_BODY
+Поделиться этим постом?
+MSG_REQ_SHARE_GADGETS
+Продвинуть|Цитировать|Отмена
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Удалить пост
+MSG_REQ_DELETE_BODY
+Удалить этот пост?\n\
+Это действие нельзя отменить.
+MSG_REQ_DELETE_GADGETS
+Удалить|Отмена
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Голосование
+MSG_REQ_VOTE_ONE
+Голосовать за вариант %s?
+MSG_REQ_VOTE_MANY
+Голосовать за варианты %s?
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Открыть ссылку
+MSG_REQ_OPENLINK_BODY
+Открыть с помощью?
+MSG_REQ_OPENLINK_GADGETS
+Копировать в буфер|Открыть через OpenURL|Отмена
+MSG_REQ_COPYLINK_GADGETS
+Копировать в буфер|Отмена
+MSG_REQ_DOWNLOADTO
+Скачать файл в
+MSG_ABOUT_TITLE
+О программе FriendSh3ep
+MSG_ABOUT_INTRO
+Клиент Mastodon для AmigaOS\n\
+ Автор: krb.\n\
+ Лицензия LGPL - исходный код:
+MSG_ABOUT_VERSION
+Версия %s
+MSG_ABOUT_BUILTWITH
+Создано с помощью
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+Загружено: %s
+MSG_NETWORKV_FAILED
+Ошибка загрузки: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Медиа
+MSG_MEDIAMENU_MEDIA
+Медиа
+MSG_MEDIAMENU_CLOSE
+Закрыть
+MSG_MEDIAMENU_SAVEIMAGE
+Сохранить изображение...
+MSG_MEDIAMENU_SAVEAUDIO
+Сохранить аудио...
+MSG_MEDIAMENU_GETVIDEO
+Скачать видео целиком...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Сохранить изображение
+MSG_MEDIA_SAVEAUDIO_TITLE
+Сохранить аудио
+MSG_MEDIA_LOADING
+Загрузка медиафайла...
+MSG_MEDIA_LOADINGAUDIO
+Загрузка аудио...
+MSG_MEDIA_LOADFAILED
+Не удалось загрузить медиафайл.
+MSG_MEDIA_AUDIOFAILED
+Не удалось загрузить аудио.
+MSG_MEDIA_STARTING
+Запуск воспроизведения...
+MSG_MEDIA_STARTFAILED
+Не удалось начать воспроизведение.
+MSG_MEDIA_BADAUDIOFORMAT
+Этот формат аудио пока не поддерживается.
+MSG_MEDIA_IMAGEFAILED
+Не удалось показать изображение.
+MSG_MEDIA_PLAYING
+Воспроизведение...
+MSG_MEDIA_STOPPED
+Остановлено.
+MSG_MEDIA_PAUSED
+Пауза.
+MSG_MEDIA_NEEDSAHI
+Для воспроизведения mp3 нужны AHI и mpega.library.
+MSG_MEDIA_PLAYFAILED
+Не удалось воспроизвести аудио.
+MSG_MEDIA_FINISHED
+Завершено.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Набор:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Популярные эмодзи
+MSG_EMOJISET_URBAN
+Городские эмодзи
+MSG_EMOJISET_NATURE
+Эмодзи природы
+MSG_EMOJISET_SYMBOLS
+Символы
+MSG_EMOJISET_SPORTS
+Спорт
+MSG_EMOJISET_KATAKANA
+Катакана
+MSG_EMOJISET_COOKING
+Кухня
+MSG_EMOJISET_CULTURE
+Культура
+MSG_EMOJISET_YEAREVENTS
+Праздники года
+MSG_EMOJISET_BUSINESS
+Офис
+MSG_EMOJISET_ANIMALS
+Животные
+MSG_EMOJISET_DIACRITICS
+Диакритические знаки
+MSG_EMOJIBOX_NOEMOJI
+(нет эмодзи в этой категории)
+MSG_EMOJIBOX_NOLIST
+(нет списка эмодзи с этого сервера)
+MSG_EMOJIBOX_OTHER
+(другое)
+MSG_EMOJIBOX_NONE
+(нет)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+Эмодзи %s:
+MSG_EMOJIBOX_SERVEREMOJIS
+Эмодзи сервера:
+MSG_EMOJIBOX_LOADIMAGES
+Загрузить картинки
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 минут
+MSG_POLLTIME_1H
+1 час
+MSG_POLLTIME_3H
+3 часа
+MSG_POLLTIME_5H
+5 часов
+MSG_POLLTIME_1D
+1 день
+MSG_POLLTIME_2D
+2 дня
+MSG_POLLTIME_3D
+3 дня
+MSG_POLLTIME_5D
+5 дней
+MSG_POLLTIME_7D
+7 дней
+MSG_POLLTIME_14D
+14 дней

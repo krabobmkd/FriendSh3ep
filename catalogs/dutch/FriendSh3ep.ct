@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language nederlands
+## codeset 0
+; Dutch translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Mastodon-client (in ontwikkeling)
+MSG_LOGIN_BUTTON
+Inloggen...
+MSG_NEWTOOT_BUTTON
+Nieuwe toot...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Inloggen bij Mastodon
+MSG_LOGIN_SERVER
+Server
+MSG_LOGIN_USER
+Gebruiker
+MSG_LOGIN_USERORMAIL
+Gebruiker of e-mail
+MSG_LOGIN_CODE
+Code
+MSG_LOGIN_LOGIN
+Inloggen
+MSG_LOGIN_DELETE_SERVER
+Server verwijderen
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Een nieuwe toot schrijven
+MSG_TOOT_CONTEXT_MODIFY
+Je toot bewerken
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Je bio bewerken
+MSG_TOOT_CONTEXT_POLL
+Een nieuwe peiling maken
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Antwoord op de toot van %s\n\
+\n\
+Blijf beleefd en kalm,\n\
+ en vermijd sarcasme.\n\
+ -- de toon komt in tekst niet altijd over.\n\
+Je kunt een beter mens zijn.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+De toot van %s citeren
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Bericht aan %s
+MSG_TOOT_ATTACH_MEDIA
+Media bijvoegen
+MSG_TOOT_POLL_OPTION_FORMAT
+Optie %d
+MSG_TOOT_POLL_EXPIRATION
+Looptijd
+MSG_TOOT_POLL_TYPE
+Type
+MSG_TOOT_POLL_TYPE_SINGLE
+Eén keuze
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Meerkeuze
+MSG_TOOT_SENSITIVE
+Gevoelige inhoud
+MSG_TOOT_LANGUAGE
+Taal
+MSG_TOOT_VISIBILITY_PUBLIC
+Openbaar
+MSG_TOOT_VISIBILITY_UNLISTED
+Openbaar (stil)
+MSG_TOOT_VISIBILITY_PRIVATE
+Volgers
+MSG_TOOT_VISIBILITY_DIRECT
+Privébericht
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Zichtbaar voor iedereen, ook op openbare tijdlijnen
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Zichtbaar voor iedereen, maar niet op openbare tijdlijnen
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Alleen zichtbaar voor je volgers
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Alleen zichtbaar voor @vermelde accounts - als een PB
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Iedereen
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Alleen volgers
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Alleen ik
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Mag door iedereen worden geciteerd
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Mag door volgers worden geciteerd
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Mag niet worden geciteerd
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Bewerken
+MSG_TOOT_SEND_REPLY
+Antwoorden
+MSG_TOOT_SEND_QUOTE
+Citeren
+MSG_TOOT_CHARS_FORMAT
+%lu / Max.: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Wissen
+MSG_TOOTMENU_UNDO
+Ongedaan maken
+MSG_TOOTMENU_REDO
+Opnieuw
+MSG_TOOTMENU_CUT
+Knippen
+MSG_TOOTMENU_COPY
+Kopiëren als UTF-8
+MSG_TOOTMENU_PASTE
+Plakken als UTF-8
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Unicode-trucs
+MSG_TOOTMENU_UNICODE_BOLD
+Selectie vet
+MSG_TOOTMENU_UNICODE_BOLD2
+Selectie vet 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Selectie in Courier
+MSG_TOOTMENU_UNICODE_ITALIC
+Selectie cursief
+MSG_TOOTMENU_UNICODE_REVERSE
+Selectie omkeren
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Accounts...
+MSG_MENU_NEW_TOOT
+Nieuwe toot...
+MSG_MENU_NEW_POLL
+Nieuwe peiling...
+MSG_MENU_BLOCKED_USERS
+Geblokkeerde gebruikers...
+MSG_MENU_BLOCKED_SERVERS
+Geblokkeerde servers...
+MSG_MENU_ABOUT
+Over...
+MSG_MENU_QUIT
+Afsluiten
+; ---- Menu View ----
+MSG_MENU_VIEW
+Weergave
+MSG_VIEW_USER
+Profiel (je berichten)
+MSG_VIEW_HOME
+Start (vrienden en hun boosts)
+MSG_VIEW_LOCAL
+Lokaal (je server en boosts)
+MSG_VIEW_FEDERATED
+Globaal (de hele wereld)
+MSG_VIEW_SEARCH
+Zoeken
+MSG_VIEW_NOTIFICATIONS
+Meldingen
+MSG_VIEW_BOOKMARK
+Bladwijzers
+MSG_VIEW_NEWS
+Nieuws
+MSG_VIEW_REFRESH
+Vernieuwen
+MSG_MENU_ABOUT_SERVER
+Over deze server
+MSG_NEWS_HEADER
+📰 Populair nieuws, gedeeld in de federatie
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Tijdlijn
+MSG_TIMELINE_NEXT_TOOT
+Volgende toot
+MSG_TIMELINE_TOP
+Naar boven
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Automatisch scrollen starten
+MSG_TIMELINE_AUTOSCROLL_STOP
+Automatisch scrollen stoppen
+MSG_TIMELINE_BACK
+Terug in geschiedenis
+MSG_TIMELINE_COPY_TEXT
+Tekst van toot kopiëren (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Wie vond deze toot leuk
+MSG_TIMELINE_WHO_BOOSTED
+Wie heeft deze toot geboost
+; ---- Menu User ----
+MSG_MENU_USER
+Gebruiker
+MSG_USER_COPY_URL
+Profiel-URL kopiëren
+MSG_USER_FOLLOW
+Volgen
+MSG_USER_UNFOLLOW
+Ontvolgen
+MSG_USER_BLOCK
+Gebruiker blokkeren
+MSG_USER_UNBLOCK
+Gebruiker deblokkeren
+MSG_USER_BLOCK_SERVER
+Server blokkeren
+MSG_USER_UNBLOCK_SERVER
+Server deblokkeren
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Instellingen
+MSG_SETTINGS_THEME
+Thema-instellingen
+MSG_SETTINGS_GENERAL
+Algemene instellingen
+MSG_SETTINGS_FONTSIZEM
+Lettergrootte -
+MSG_SETTINGS_FONTSIZEP
+Lettergrootte +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Lettertype- en thema-instellingen
+MSG_THEMEV_OPTIONS_GROUP
+Opties
+MSG_THEMEV_ANTIALIAS
+Anti-aliasing indien mogelijk
+MSG_THEMEV_EMOJIQUALITY
+Emojikwaliteit
+MSG_THEMEV_EMOJIQ_LOW
+Laag
+MSG_THEMEV_EMOJIQ_SCALING
+Betere schaling
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Beter + volledige menging
+MSG_THEMEV_FONTS_GROUP
+Lettertypen
+MSG_THEMEV_PRIMARY
+Hoofdlettertype
+MSG_THEMEV_FALLBACK1
+Reservelettertype 1
+MSG_THEMEV_FALLBACK2
+Reservelettertype 2
+MSG_THEMEV_FALLBACK3
+Reservelettertype 3
+MSG_THEMEV_EMOJIFONT
+Emojilettertype, knoppen
+MSG_THEMEV_COLOREMOJIFONT
+Emojilettertype, kleur
+MSG_THEMEV_PRESETS_GROUP
+Voorinstellingen
+MSG_THEMEV_PRESET_LOW
+Lage kwaliteit
+MSG_THEMEV_PRESET_HQ
+Hoge kwaliteit
+MSG_THEMEV_PRESET_MONO
+Vaste breedte
+MSG_THEMEV_THEME_GROUP
+Thema
+MSG_THEMEV_THEME_NAME
+Thema
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Thema's zoeken
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Algemene instellingen
+MSG_SETTINGSV_PATHS_GROUP
+Paden
+MSG_SETTINGSV_CACHE_PATH
+Cachemap
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Toepassen
+MSG_SETTINGSV_USERDATA_PATH
+Gebruikersgegevensmap
+MSG_SETTINGSV_CACHE_GROUP
+Cache
+MSG_SETTINGSV_MAX_CACHE_SIZE
+Max. cachegrootte (MB)
+MSG_SETTINGSV_FLUSH_CACHE
+Cache legen
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Servercontrole
+MSG_SETTINGSV_CHECK_INTERVAL
+Interval (seconden)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Grote gebruikerspictogrammen bewaren
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Grote miniaturen bewaren
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Miniaturen en pictogrammen
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Grotere miniaturen
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Bron van miniaturen verkleinen
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Miniaturen alleen na klikken
+MSG_SETTINGSV_SCALING_QUALITY
+Schaalkwaliteit
+MSG_SETTINGSV_SCALEQ_FAST
+Snel lineair (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Vlot bilineair (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Volledig trilineair (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+RGB-tekenfunctie
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Intern bilineair (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Deze instellingen vereisen een herstart)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Afspelen van de tijdlijn
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Tijd per toot (seconden)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Vloeiend automatisch scrollen
+MSG_SETTINGSV_URLLINK_GROUP
+URL-links
+MSG_SETTINGSV_URLLINK_ACTION
+Actie voor URL-links
+MSG_SETTINGSV_URLLINK_ASK
+Vragen
+MSG_SETTINGSV_URLLINK_OPENURL
+OpenURL gebruiken
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+Naar klembord kopiëren
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+.zip,.lha direct downloaden
+MSG_SETTINGSV_DOWNLOAD_PATH
+Downloadmap
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Dubbelklik nodig voor toot-acties
+MSG_SETTINGSV_TAB_USEREXP
+Gebruik
+MSG_SETTINGSV_TAB_PATHSCACHE
+Paden en cache
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Het net uitgooien over de fediverse...
+MSG_SEARCHV_WAIT2
+Toots najagen door de kudde...
+MSG_SEARCHV_WAIT3
+Zoeken in het geheugen van de olifant...
+MSG_SEARCHV_WAIT4
+Tijdlijnen uitkammen, toot voor toot...
+MSG_SEARCH_TYPE_WORD
+Woord
+MSG_SEARCH_TYPE_PEOPLE
+Personen
+MSG_SEARCH_TYPE_SERVER
+Server
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Netwerk
+MSG_NETWORKV_COL_NAME
+Naam
+MSG_NETWORKV_COL_PROGRESS
+Voortgang
+MSG_NETWORKV_COL_STATUS
+Status
+MSG_NETWORKV_STATUS_ON
+Actief
+MSG_NETWORKV_STATUS_OK
+OK
+MSG_NETWORKV_STATUS_ERROR
+Fout
+MSG_NETWORKV_IDLE
+Geen downloads
+MSG_NETWORKV_DOWNLOADING
+%lu bestand(en) downloaden
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - Waarschuwing bij eerste gebruik
+MSG_FIRSTUSE_TEXT
+\n\
+ WAARSCHUWING BIJ EERSTE GEBRUIK!\n\
+\n\
+ Dit programma schrijft voortdurend tientallen megabytes naar een\n\
+ cache. Dat is gevaarlijk als je schijven niet helemaal betrouwbaar zijn.\n\
+\n\
+ Als je Amiga vaak schijven valideert (trage start) of steeds\n\
+ problemen met de harde schijf heeft, neem dan contact op met\n\
+ een vakman om je machine te laten nakijken.\n\
+\n\
+ Je kunt de cachemap ook op een schijf zonder belangrijke gegevens\n\
+ zetten. 80 MB is het minimum. Met meer dan 128 MB RAM spaart\n\
+ RAM:T/cache je schijf en wordt FriendSh3ep sneller.\n\
+\n\
+ Je mag de hele map .cache altijd verwijderen.\n\
+ PROGDIR: is gewoon je installatiemap.\n\
+\n\
+ Kies de cachemap:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Afsluiten
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+De cache van de afbeelding is verlopen.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Profiel
+MSG_NAV_HOME
+Start
+MSG_NAV_LOCAL
+Lokaal
+MSG_NAV_FEDERATED
+Globaal
+MSG_NAV_SEARCH
+Zoeken
+MSG_NAV_NOTIFICATIONS
+Meldingen
+MSG_NAV_BOOKMARKS
+Bladwijz.
+MSG_NAV_NEWS
+Nieuws
+MSG_TITLEBAR_ACCOUNTS
+Accounts
+MSG_TITLEBAR_NEWTOOT
+Toot+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Laden…
+MSG_WAIT_CONNECTING
+Verbinden met de server...
+MSG_WAIT_OPENURL
+Open de URL in je browser,\n\
+plak dan de code en klik op Inloggen.
+MSG_WAIT_VERIFYING
+Account controleren...
+MSG_WAIT_NOCONNECTION
+Geen verbinding.\n\
+Internet en AmiSSLv5 zijn nodig.
+MSG_WAIT_NOACCOUNT
+Geen account.\n\
+Open het inlogvenster om te verbinden.
+MSG_WAIT_TOKENEXPIRED
+Je token is verlopen.\n\
+Je moet opnieuw via de URL inloggen.
+MSG_WAIT_ANONYMOUS
+Anonieme verbinding.\n\
+Open het inlogvenster om een account toe te voegen.
+MSG_WAIT_NOINTERNET
+Geen internetverbinding.
+MSG_WAIT_LISTUNAVAILABLE
+Deze lijst is mogelijk niet beschikbaar (serverfout, of verborgen door privacy-instellingen).
+MSG_WAIT_SERVERERROR
+Serverfout.
+MSG_WAIT_AUTHFAILED
+Authenticatie mislukt.
+MSG_WAIT_LOGINREQUIRED
+Voor deze server moet je ingelogd zijn.\n\
+Probeer een andere server, of log in.
+MSG_WAIT_CONNECTIONERROR
+Verbindingsfout.
+MSG_WAIT_UPDATING
+Bijwerken...
+MSG_WAIT_NOTHINGFOUND
+Niets gevonden.
+MSG_WAIT_CONNECTED
+Account verbonden.
+MSG_WAIT_BROWSINGANON
+Je bladert anoniem.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Volgt jou
+MSG_TL_LOADNEWER
+Kijken of er iets nieuws is
+MSG_TL_LOADOLDER
+Meer laden…
+MSG_TL_BLOCKSERVER
+Server blokkeren
+MSG_TL_UNBLOCKSERVER
+Server deblokkeren
+MSG_TL_FOLLOWREQUEST
+wil jou graag volgen
+MSG_TL_FOLLOWEDYOU
+volgt jou nu
+MSG_TL_HIDESENSITIVE
+Gevoelige inhoud verbergen
+MSG_TL_SHOWSENSITIVE
+Gevoelige inhoud tonen
+MSG_TL_VOTE
+Stemmen
+MSG_TL_NFOLLOWERS
+%lu volgers
+MSG_TL_NFOLLOWING
+%lu gevolgd
+MSG_TL_FOLLOWING
+Volgend
+MSG_TL_FOLLOW
+Volgen
+MSG_TL_UNBLOCK
+Deblokkeren
+MSG_TL_MESSAGE
+Bericht
+MSG_TL_MODIFY
+Bewerken
+MSG_TL_DELETE
+Wissen
+MSG_TL_BOOSTEDYOURS
+%s heeft je toot geboost
+MSG_TL_FAVEDYOURS
+%s vindt je toot leuk
+MSG_TL_POLLENDED
+De peiling van %s is afgelopen
+MSG_TL_EDITED
+Een toot van %s waarop je reageerde is bewerkt
+MSG_TL_REPLY
+Antwoord
+MSG_TL_BOOST
+Boost
+MSG_TL_BOOKMARK
+Bladwijzer
+MSG_TL_POLLCLOSED
+Peiling gesloten
+MSG_TL_DAYLEFT
+nog %ld dag
+MSG_TL_DAYSLEFT
+nog %ld dagen
+MSG_TL_HOURLEFT
+nog %ld uur
+MSG_TL_HOURSLEFT
+nog %ld uur
+MSG_TL_MINUTELEFT
+nog %ld minuut
+MSG_TL_MINUTESLEFT
+nog %ld minuten
+MSG_TL_NVOTES
+%lu stemmen
+MSG_TL_ALREADYVOTED
+Al gestemd
+MSG_TL_BOOSTED
+%s boostte
+MSG_TL_SOMEONE
+Iemand
+MSG_TL_IMAGEEXPIRED
+De cache van de afbeelding is verlopen.
+MSG_TL_THREADUP
+Gesprek omhoog volgen
+MSG_TL_THREADDOWN
+Gesprek volgen
+MSG_TL_ORIGINALTEXT
+Originele tekst
+MSG_TL_TRANSLATE
+Vertalen
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Geblokkeerde gebruikers
+MSG_LIST_BLOCKEDSERVERS
+Geblokkeerde servers
+MSG_LIST_FAVOURITEDBY
+Leuk gevonden door
+MSG_LIST_BOOSTEDBY
+Geboost door
+MSG_LIST_FOLLOWERS
+Volgers van @%s
+MSG_LIST_FOLLOWING
+Gevolgd door @%s
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+Max. lengte van berichten: %lu tekens
+MSG_INST_ATTACHMENTS
+Bijlagen: maximaal %lu per bericht
+MSG_INST_IMAGESIZE
+afbeeldingen tot %lu MB
+MSG_INST_VIDEOSIZE
+video tot %lu MB
+MSG_INST_POLLS
+Peilingen: maximaal %lu opties
+MSG_INST_POLLDAYS
+tot %lu dagen
+MSG_INST_TRANSLATION_YES
+Vertaling: ondersteund
+MSG_INST_TRANSLATION_NO
+Vertaling: niet ondersteund
+MSG_INST_REG_OPEN
+Registratie: open
+MSG_INST_REG_APPROVAL
+Registratie: open (goedkeuring vereist)
+MSG_INST_REG_CLOSED
+Registratie: gesloten
+MSG_INST_USERS
+Gebruikers:
+MSG_INST_USERS_TOTAL
+%lu in totaal
+MSG_INST_USERS_ACTIVE
+%lu actief deze maand
+MSG_INST_STATUSES
+Berichten: %lu
+MSG_INST_CONTACT
+Contact:
+MSG_INST_RULES
+Regels:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Vul server en gebruiker in en klik op Inloggen\n\
+ om de autorisatie-URL te krijgen.
+MSG_LOGIN_HELP_CODE
+URL naar het klembord gekopieerd.\n\
+ Open hem in een browser, geef toestemming,\n\
+plak dan de code hieronder en verstuur die.
+MSG_LOGIN_ANONYMOUS
+Anoniem
+MSG_LOGIN_SUBMITCODE
+Code versturen
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+OK
+MSG_REQ_OKCANCEL_GADGETS
+OK|Annuleren
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Fout in peiling
+MSG_REQ_POLLERROR_BODY
+Een peiling heeft minstens 2 antwoorden nodig (Optie 1 en Optie 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Fout in bijlage
+MSG_REQ_ATTACH_BADTYPE
+Niet-ondersteund type bijlage.
+MSG_REQ_ATTACH_MISSING
+Het bijgevoegde bestand is niet gevonden.
+MSG_REQ_ATTACH_TOOBIG
+Het bijgevoegde bestand is te groot.
+MSG_REQ_ATTACH_UPLOAD
+Het bijgevoegde bestand kon niet worden geüpload.\n\
+Controleer de verbinding en probeer opnieuw, of verwijder de bijlage.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Inlogfout
+MSG_REQ_LOGINERROR_BODY
+De autorisatiecode werd niet geaccepteerd.\n\
+Controleer de code en probeer opnieuw.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Tootfout
+MSG_REQ_TOOTERROR_POST
+De toot kon niet worden geplaatst.\n\
+Controleer de verbinding en probeer opnieuw.
+MSG_REQ_TOOTERROR_EDIT
+De wijziging kon niet worden opgeslagen.\n\
+Controleer de verbinding en probeer opnieuw.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Profielfout
+MSG_REQ_PROFILEERROR_BODY
+Je bio kon niet worden bijgewerkt.\n\
+Controleer de verbinding en probeer opnieuw.
+MSG_REQ_REALACCOUNT
+Log in met een echt account om te tooten.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Gebruiker deblokkeren
+MSG_REQ_UNBLOCKUSER_BODY
+Deze gebruiker deblokkeren?
+MSG_REQ_UNBLOCK_GADGETS
+Deblokkeren|Annuleren
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Server blokkeren
+MSG_REQ_BLOCKSERVER_BODY
+Deze server blokkeren?\n\
+Je ziet er dan geen berichten meer van.
+MSG_REQ_BLOCK_GADGETS
+Blokkeren|Annuleren
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Server deblokkeren
+MSG_REQ_UNBLOCKSERVER_BODY
+Deze server deblokkeren?
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Toot delen
+MSG_REQ_SHARE_BODY
+Deze toot delen?
+MSG_REQ_SHARE_GADGETS
+Boosten|Citeren|Annuleren
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Toot verwijderen
+MSG_REQ_DELETE_BODY
+Deze toot verwijderen?\n\
+Dit kan niet ongedaan worden gemaakt.
+MSG_REQ_DELETE_GADGETS
+Verwijderen|Annuleren
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Stemmen
+MSG_REQ_VOTE_ONE
+Op optie %s stemmen?
+MSG_REQ_VOTE_MANY
+Op de opties %s stemmen?
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Link openen
+MSG_REQ_OPENLINK_BODY
+Openen met?
+MSG_REQ_OPENLINK_GADGETS
+Naar klembord kopiëren|Openen met OpenURL|Annuleren
+MSG_REQ_COPYLINK_GADGETS
+Naar klembord kopiëren|Annuleren
+MSG_REQ_DOWNLOADTO
+Bestand downloaden naar
+MSG_ABOUT_TITLE
+Over FriendSh3ep
+MSG_ABOUT_INTRO
+Een Mastodon-client voor AmigaOS\n\
+ door krb.\n\
+ Licentie LGPL - broncode op:
+MSG_ABOUT_VERSION
+Versie %s
+MSG_ABOUT_BUILTWITH
+Gebouwd met
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+Gedownload: %s
+MSG_NETWORKV_FAILED
+Download mislukt: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Media
+MSG_MEDIAMENU_MEDIA
+Media
+MSG_MEDIAMENU_CLOSE
+Sluiten
+MSG_MEDIAMENU_SAVEIMAGE
+Afbeelding opslaan...
+MSG_MEDIAMENU_SAVEAUDIO
+Audio opslaan...
+MSG_MEDIAMENU_GETVIDEO
+Volledige video downloaden...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Afbeelding opslaan
+MSG_MEDIA_SAVEAUDIO_TITLE
+Audio opslaan
+MSG_MEDIA_LOADING
+Media laden...
+MSG_MEDIA_LOADINGAUDIO
+Audio laden...
+MSG_MEDIA_LOADFAILED
+De media konden niet worden geladen.
+MSG_MEDIA_AUDIOFAILED
+De audio kon niet worden geladen.
+MSG_MEDIA_STARTING
+Afspelen starten...
+MSG_MEDIA_STARTFAILED
+Het afspelen kon niet worden gestart.
+MSG_MEDIA_BADAUDIOFORMAT
+Dit audioformaat wordt nog niet ondersteund.
+MSG_MEDIA_IMAGEFAILED
+Deze afbeelding kon niet worden getoond.
+MSG_MEDIA_PLAYING
+Afspelen...
+MSG_MEDIA_STOPPED
+Gestopt.
+MSG_MEDIA_PAUSED
+Gepauzeerd.
+MSG_MEDIA_NEEDSAHI
+AHI en mpega.library zijn nodig om mp3 af te spelen.
+MSG_MEDIA_PLAYFAILED
+Deze audio kon niet worden afgespeeld.
+MSG_MEDIA_FINISHED
+Klaar.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Set:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Populaire emoji's
+MSG_EMOJISET_URBAN
+Stadsemoji's
+MSG_EMOJISET_NATURE
+Natuuremoji's
+MSG_EMOJISET_SYMBOLS
+Symbolen
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Koken
+MSG_EMOJISET_CULTURE
+Cultuur
+MSG_EMOJISET_YEAREVENTS
+Feestdagen
+MSG_EMOJISET_BUSINESS
+Kantoor
+MSG_EMOJISET_ANIMALS
+Dieren
+MSG_EMOJISET_DIACRITICS
+Diakritische tekens
+MSG_EMOJIBOX_NOEMOJI
+(geen emoji in deze categorie)
+MSG_EMOJIBOX_NOLIST
+(geen emojilijst van deze server)
+MSG_EMOJIBOX_OTHER
+(overige)
+MSG_EMOJIBOX_NONE
+(geen)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+Emoji van %s:
+MSG_EMOJIBOX_SERVEREMOJIS
+Emoji van de server:
+MSG_EMOJIBOX_LOADIMAGES
+Afbeeldingen laden
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 minuten
+MSG_POLLTIME_1H
+1 uur
+MSG_POLLTIME_3H
+3 uur
+MSG_POLLTIME_5H
+5 uur
+MSG_POLLTIME_1D
+1 dag
+MSG_POLLTIME_2D
+2 dagen
+MSG_POLLTIME_3D
+3 dagen
+MSG_POLLTIME_5D
+5 dagen
+MSG_POLLTIME_7D
+7 dagen
+MSG_POLLTIME_14D
+14 dagen

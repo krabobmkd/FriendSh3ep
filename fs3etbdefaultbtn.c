@@ -1,25 +1,20 @@
 /*
  * fs3etbdefaultbtn.c -- see fs3etbdefaultbtn.h for why these exist.
  *
- * Close/iconify/altpos/depth are sysiclass images (see the header); the
- * pixel tables below are only the fallback for whichever of those can't
- * be built (iconify before V47) plus the deck row glyphs.
+ * Close/iconify/altpos/depth: indexed 18x20 pixel tables, a copy of the
+ * themes' elquatroicons18.iff, given to penmap.image which remaps them to
+ * the screen.
  *
- * Each glyph is a small pixel table (6x6 title row, 10x10 deck row) in the
- * same raw format as EmojiGear/closebutton.c: 2-byte width, 2-byte height
- * (big-endian UWORDs), followed by width*height pen indices. The title
- * row ones are penmap.image renders, the deck ones are drawn into a
- * bitmap.image sheet (see FS3ETBDefaultBtn_CreateDeck). Pen 0 is
- * transparent; pen 1 is dark (the
- * normal glyph, and the outline of the selected deck glyphs), pen 2 white
- * (selected), pens 3 red / 4 green (deck palette only: LED, play-mode).
+ * Deck row: 10x10 glyphs as 2-byte width, 2-byte height (big-endian
+ * UWORDs), followed by width*height pen indices, drawn into a bitmap.image
+ * sheet (see FS3ETBDefaultBtn_CreateDeck). Pen 0 is transparent, pen 1
+ * dark (the glyph, or its outline), 2 white, 3 red, 4 green.
  */
 
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include <intuition/classusr.h>
 #include <intuition/imageclass.h>
-#include <intuition/intuitionbase.h>
 #include <images/penmap.h>
 #include <images/bitmap.h>
 #include <graphics/gfx.h>
@@ -37,20 +32,38 @@
 extern struct Library *PenMapBase;
 extern struct Library *BitMapBase;
 
-/* V47 (OS 3.2) -- not in older NDKs. */
-#ifndef ICONIFYIMAGE
-#define ICONIFYIMAGE (0x16L)
-#endif
+#define TB_CELL_W 18
+#define TB_CELL_H 20
 
-/* PENMAP_Palette: pen count followed by that many RGB32 triplets (pen 0 is
- * implicit/transparent, not listed here -- see PENMAP_Transparent). RGB32
- * components are LEFT-justified (0xFFFFFFFF = full intensity), the
- * ObtainBestPen()/SetRGB32() convention -- penmap.image maps each entry to
- * the closest screen pen itself. */
+/* penmap.image data: UWORD width and height, then one palette index per
+ * pixel. A struct, because penmap needs it WORD aligned. */
+typedef struct {
+    UWORD width, height;
+    UBYTE pixels[TB_CELL_W * TB_CELL_H];
+} TBGlyphData;
+
+/* PENMAP_Palette: color count, then that many RGB32 triplets. The first
+ * triplet is index 0, so it must be there even though it is transparent. */
+#define C32(c)       ((ULONG)(c) * 0x01010101UL)
+#define RGB32(r,g,b) C32(r), C32(g), C32(b)
 static const ULONG tbGlyphPalette[] = {
-    2,
-    0x00000000, 0x00000000, 0x00000000, /* 1: glyph, normal   -- black */
-    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, /* 2: glyph, selected -- white */
+    16,
+    RGB32(0xFF,0x99,0x60), /*  0: transparent */
+    RGB32(0x78,0xDA,0x4C), /*  1 */
+    RGB32(0xF3,0x23,0x31), /*  2 */
+    RGB32(0xFA,0x39,0x46), /*  3 */
+    RGB32(0xE2,0x3E,0xE2), /*  4 */
+    RGB32(0xEC,0x48,0xEC), /*  5 */
+    RGB32(0x86,0xE8,0x5A), /*  6 */
+    RGB32(0x00,0x00,0x00), /*  7 */
+    RGB32(0xE2,0xE2,0x3E), /*  8 */
+    RGB32(0xEB,0xEB,0x47), /*  9 */
+    RGB32(0xB9,0xB9,0xB9), /* 10 */
+    RGB32(0xB5,0xEC,0x94), /* 11 */
+    RGB32(0xFF,0x8E,0xF4), /* 12 */
+    RGB32(0xFF,0xF4,0x8E), /* 13 */
+    RGB32(0xD5,0xD5,0xD5), /* 14 */
+    RGB32(0xF8,0xF0,0xF0), /* 15 */
 };
 
 /* Deck row (LED/scroll-up/play-mode): same pens 1/2, plus 3 = red
@@ -64,87 +77,185 @@ static const ULONG deckGlyphPalette[] = {
     0x22222222, 0xDDDDDDDD, 0x22222222, /* 4: green -- play-mode on          */
 };
 
-#define TBGLYPH_HDR 0,6, 0,6
+static const TBGlyphData closeNormalData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,15,15,15,15,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,14,14,14,14,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,14,14,14,14,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,14,14,14,14,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,15,15,15,15,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7,15,15,15,15,15,15, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
+static const TBGlyphData closeSelectedData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 3, 3, 3, 3, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 2, 2, 2, 2, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 2, 2, 2, 2, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 2, 2, 2, 2, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 3, 3, 3, 3, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 3, 3, 3, 3, 3, 3, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
 
-/* close: X */
-static const UBYTE closeNormalData[] = {
-    TBGLYPH_HDR,
-    1,0,0,0,0,1,
-    0,1,0,0,1,0,
-    0,0,1,1,0,0,
-    0,0,1,1,0,0,
-    0,1,0,0,1,0,
-    1,0,0,0,0,1,
-};
-static const UBYTE closeSelectedData[] = {
-    TBGLYPH_HDR,
-    2,0,0,0,0,2,
-    0,2,0,0,2,0,
-    0,0,2,2,0,0,
-    0,0,2,2,0,0,
-    0,2,0,0,2,0,
-    2,0,0,0,0,2,
-};
+static const TBGlyphData iconifyNormalData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,15,15,15,15,15,15,15,15,15,15,15,14, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,10,10,10,10,14,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7,15,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,15,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,15,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,15,14,14,14,14,14,10, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,15,15,15,15,15,15,14, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
+static const TBGlyphData iconifySelectedData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,13,13,13,13,13,13,13,13,13,13,13,13, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,13, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7,13, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,13, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,13, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,13, 9, 9, 9, 9, 9, 8, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,13,13,13,13,13,13,13, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
 
-/* iconify: underscore bar */
-static const UBYTE iconifyNormalData[] = {
-    TBGLYPH_HDR,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    1,1,1,1,1,1,
-};
-static const UBYTE iconifySelectedData[] = {
-    TBGLYPH_HDR,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    0,0,0,0,0,0,
-    2,2,2,2,2,2,
-};
+static const TBGlyphData altposNormalData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,15,15,15,15,15,15,15, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,10,10,10,10,10,10,15, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7,10,10,10,10,10,10,15, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,10,10,10,10,10,10,15, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7,10,10,10,10,10,10,15, 7, 0, 0,
+     0, 0, 7,15,15,15,15,15,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,15,14,14,14,14,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,15,14,14,14,14,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,15,14,14,14,14,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,15,14,14,14,14,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,15,14,14,14,14,14,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 7,14,10,10,10,10,10,10,10,10,10,10,14, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
+static const TBGlyphData altposSelectedData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7,12,12,12,12,12,12,12, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7, 4, 4, 4, 4, 4, 4,12, 7, 0, 0,
+     0, 0, 7,15,14,14,15, 7, 4, 4, 4, 4, 4, 4,12, 7, 0, 0,
+     0, 0, 7,15,15,15,15, 7, 4, 4, 4, 4, 4, 4,12, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 4, 4, 4, 4, 4, 4,12, 7, 0, 0,
+     0, 0, 7,12,12,12,12,12, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,12, 7, 0, 0,
+     0, 0, 7,12,12,12,12,12,12,12,12,12,12,12,12, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
 
-/* altpos: diagonal double-headed arrow (move to alternate position) */
-static const UBYTE altposNormalData[] = {
-    TBGLYPH_HDR,
-    1,1,0,0,0,0,
-    1,0,1,0,0,0,
-    0,1,0,1,0,0,
-    0,0,1,0,1,0,
-    0,0,0,1,0,1,
-    0,0,0,0,1,1,
-};
-static const UBYTE altposSelectedData[] = {
-    TBGLYPH_HDR,
-    2,2,0,0,0,0,
-    2,0,2,0,0,0,
-    0,2,0,2,0,0,
-    0,0,2,0,2,0,
-    0,0,0,2,0,2,
-    0,0,0,0,2,2,
-};
-
-/* depth: two overlapping squares (window depth arrange) */
-static const UBYTE depthNormalData[] = {
-    TBGLYPH_HDR,
-    1,1,1,0,0,0,
-    1,0,1,0,0,0,
-    1,1,1,1,1,0,
-    0,0,1,0,1,0,
-    0,0,1,1,1,0,
-    0,0,0,0,0,0,
-};
-static const UBYTE depthSelectedData[] = {
-    TBGLYPH_HDR,
-    2,2,2,0,0,0,
-    2,0,2,0,0,0,
-    2,2,2,2,2,0,
-    0,0,2,0,2,0,
-    0,0,2,2,2,0,
-    0,0,0,0,0,0,
-};
+static const TBGlyphData depthNormalData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,15,15,15,15,15,15,15, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,15,10,10,10,10,10,14, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,15,10,10,10,10,10,14, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,15,10,10,10,10,10,14, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,15,14,14,14, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,14,14,14,14, 7,15,15,15,15,15,15,15, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7,15,14,14,14,10,10,15, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,14,10,10,10,10,14,15, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,15,14,14,14,14,14,15, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,15,15,15,15,15,15,15, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,15,15,15,15,15,15,15, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
+static const TBGlyphData depthSelectedData = { TB_CELL_W, TB_CELL_H, {
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,11,11,11,11,11,11,11, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,11, 1, 1, 1, 1, 1,11, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,11, 1, 1, 1, 1, 1,11, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,11, 1, 1, 1, 1, 1,11, 7, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 7,11,11,11,11, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 7,11,11,11,11, 7,11,11,11,11,11,11,11, 7, 0, 0,
+     0, 0, 7, 7, 7, 7, 7, 7,11, 6, 6, 6, 1, 1,11, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,11, 1, 1, 1, 1, 6,11, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,11, 6, 6, 6, 6, 6,11, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,11, 6, 6, 6, 6, 6,11, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7,11,11,11,11,11,11,11, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+} };
 
 typedef struct {
     const UBYTE *normal;
@@ -153,16 +264,13 @@ typedef struct {
 
 /* Same order as GID_TITLEBAR_CLOSE/ICONIFY/ALTPOS/DEPTH -- see
  * FS3ESTYLE_TBBUTTON_COUNT and FS3EStyle_SyncTitleBarButtons. */
-static const FS3ETBGlyph tbGlyphs[FS3ESTYLE_TBBUTTON_COUNT] = {
-    { closeNormalData,   closeSelectedData },
-    { iconifyNormalData, iconifySelectedData },
-    { altposNormalData,  altposSelectedData },
-    { depthNormalData,   depthSelectedData },
-};
-
-/* sysiclass SYSIA_Which per slot, same order as tbGlyphs[]. */
-static const ULONG tbSysImageWhich[FS3ESTYLE_TBBUTTON_COUNT] = {
-    CLOSEIMAGE, ICONIFYIMAGE, ZOOMIMAGE, DEPTHIMAGE
+static const struct {
+    const TBGlyphData *normal, *selected;
+} tbGlyphs[FS3ESTYLE_TBBUTTON_COUNT] = {
+    { &closeNormalData, &closeSelectedData },
+    { &iconifyNormalData, &iconifySelectedData },
+    { &altposNormalData, &altposSelectedData },
+    { &depthNormalData, &depthSelectedData },
 };
 
 void FS3ETBDefaultBtn_Create(FS3EStyle *st, struct Screen *scr)
@@ -170,59 +278,31 @@ void FS3ETBDefaultBtn_Create(FS3EStyle *st, struct Screen *scr)
     struct Image **out;
     int i;
 
-    if (!st || !scr) return;
+    if (!st || !scr || !PenMapBase) return;
     out = st->tbDefaultImages;
-
-#ifdef FS3E_TB_SYSIMAGES
-    if (!st->tbDefaultDri) {
-        st->tbDefaultDri    = GetScreenDrawInfo(scr);
-        st->tbDefaultScreen = scr;
-    }
-#endif
 
     for (i = 0; i < FS3ESTYLE_TBBUTTON_COUNT; i++) {
         if (out[i]) continue; /* already built -- persistent, keep it */
 
-#ifdef FS3E_TB_SYSIMAGES
-        /* OS window-border image. Same size class Intuition picks for
-         * window borders on this screen; height follows the screen font. */
-        if (st->tbDefaultDri &&
-            (tbSysImageWhich[i] != ICONIFYIMAGE ||
-             IntuitionBase->LibNode.lib_Version >= 47))
-        {
-            out[i] = (struct Image *)NewObject(NULL, SYSICLASS,
-                SYSIA_DrawInfo, (ULONG)st->tbDefaultDri,
-                SYSIA_Which,    tbSysImageWhich[i],
-                SYSIA_Size,     (ULONG)((scr->Flags & SCREENHIRES)
-                                        ? SYSISIZE_MEDRES : SYSISIZE_LOWRES),
-                TAG_END);
-        }
-#endif
-
-        if (!out[i] && PenMapBase) {
-            out[i] = (struct Image *)NewObject(PENMAP_GetClass(), NULL,
-                PENMAP_RenderData,  (ULONG)tbGlyphs[i].normal,
-                PENMAP_SelectData,  (ULONG)tbGlyphs[i].selected,
-                PENMAP_Palette,     (ULONG)tbGlyphPalette,
-                PENMAP_Screen,      (ULONG)scr,
-                PENMAP_ColorMap,    (ULONG)scr->ViewPort.ColorMap,
-                PENMAP_Transparent, TRUE,
-                PENMAP_MaskBlit,    TRUE,
-                TAG_END);
+        /* PENMAP_MaskBlit's mask is every pixel whose *screen* pen isn't 0,
+         * so index 0 must map to pen 0 whatever the screen's BACKGROUNDPEN
+         * is: hence both BGPen tags, which must come before PENMAP_Screen. */
+        out[i] = (struct Image *)NewObject(PENMAP_GetClass(), NULL,
+            PENMAP_RenderBGPen, 0,
+            PENMAP_SelectBGPen, 0,
+            PENMAP_RenderData,  (ULONG)tbGlyphs[i].normal,
+            PENMAP_SelectData,  (ULONG)tbGlyphs[i].selected,
+            PENMAP_Palette,     (ULONG)tbGlyphPalette,
+            PENMAP_Screen,      (ULONG)scr,
+            PENMAP_ColorMap,    (ULONG)scr->ViewPort.ColorMap,
+            PENMAP_Transparent, TRUE,
+            PENMAP_MaskBlit,    TRUE,
+            TAG_END);
+        if (out[i]) {
+            st->tbDefaultButtonWidth  = TB_CELL_W;
+            st->tbDefaultButtonHeight = TB_CELL_H;
         }
     }
-
-    /* Left at 0 without FS3E_TB_SYSIMAGES: the 6x6 penmap glyphs then sit
-     * in TitleBarLayout's dpiHeight square cell, as before. */
-    st->tbDefaultButtonWidth  = 0;
-    st->tbDefaultButtonHeight = 0;
-#ifdef FS3E_TB_SYSIMAGES
-    for (i = 0; i < FS3ESTYLE_TBBUTTON_COUNT; i++) {
-        if (!out[i]) continue;
-        if (out[i]->Width  > st->tbDefaultButtonWidth)  st->tbDefaultButtonWidth  = out[i]->Width;
-        if (out[i]->Height > st->tbDefaultButtonHeight) st->tbDefaultButtonHeight = out[i]->Height;
-    }
-#endif
 }
 
 void FS3ETBDefaultBtn_Dispose(FS3EStyle *st)
@@ -235,16 +315,11 @@ void FS3ETBDefaultBtn_Dispose(FS3EStyle *st)
             st->tbDefaultImages[i] = NULL;
         }
     }
-    if (st->tbDefaultDri) {
-        FreeScreenDrawInfo(st->tbDefaultScreen, st->tbDefaultDri);
-        st->tbDefaultDri    = NULL;
-        st->tbDefaultScreen = NULL;
-    }
     st->tbDefaultButtonWidth  = 0;
     st->tbDefaultButtonHeight = 0;
 }
 
-/* Deck glyphs are 10x10, 4 pixels bigger than the 6x6 title-row ones.
+/* Deck glyphs are 10x10.
  * Square pixels assumed (no hires 2:1 compensation). Selected renders are
  * the same shape with a pen-1 outline (generated from the normal masks). */
 #define DECKGLYPH_HDR 0,10, 0,10
@@ -438,6 +513,7 @@ void FS3ETBDefaultBtn_CreateDeck(FS3EStyle *st, struct Screen *scr)
     struct RastPort rp;
     ULONG           depth, rowBytes, i;
     int             state;
+    UBYTE           chunky[DECK_SHEET_W * DECK_SHEET_H]; /* screen pens */
 
     if (!st || !scr || !BitMapBase) return;
     if (st->btDeckDefaultBitMap) return; /* already built -- persistent, keep it */
@@ -467,9 +543,7 @@ void FS3ETBDefaultBtn_CreateDeck(FS3EStyle *st, struct Screen *scr)
                                        TAG_END);
     }
 
-    InitRastPort(&rp);
-    rp.BitMap = st->btDeckDefaultBitMap;
-
+    memset(chunky, 0, sizeof(chunky));
     for (i = 0; i < FS3ESTYLE_BTDECK_COUNT; i++) {
         for (state = 0; state < 2; state++) {
             const UBYTE *data = state ? tbDeckGlyphs[i].selected : tbDeckGlyphs[i].normal;
@@ -486,13 +560,17 @@ void FS3ETBDefaultBtn_CreateDeck(FS3EStyle *st, struct Screen *scr)
                     WORD  sx  = (WORD)(ox + x), sy = (WORD)(oy + y);
 
                     if (pen == 0 || pen >= 5 || st->btDeckDefaultPens[pen] < 0) continue;
-                    SetAPen(&rp, (ULONG)st->btDeckDefaultPens[pen]);
-                    WritePixel(&rp, sx, sy);
+                    chunky[sy * DECK_SHEET_W + sx] = (UBYTE)st->btDeckDefaultPens[pen];
                     st->btDeckDefaultMask[sy * rowBytes + (sx >> 3)] |= (UBYTE)(0x80 >> (sx & 7));
                 }
             }
         }
     }
+
+    InitRastPort(&rp);
+    rp.BitMap = st->btDeckDefaultBitMap;
+    WriteChunkyPixels(&rp, 0, 0, DECK_SHEET_W - 1, DECK_SHEET_H - 1,
+                      chunky, DECK_SHEET_W);
 
     /* Same tags as the theme's btDeckImages[] (fs3estyle.c), one shared
      * mask plane addressed through the per-state offsets. */

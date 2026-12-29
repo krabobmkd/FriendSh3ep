@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language türkçe
+## codeset 12
+; Turkish translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Mastodon istemcisi (geliştiriliyor)
+MSG_LOGIN_BUTTON
+Giriş yap...
+MSG_NEWTOOT_BUTTON
+Yeni toot...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Mastodon'a giriş
+MSG_LOGIN_SERVER
+Sunucu
+MSG_LOGIN_USER
+Kullanıcı
+MSG_LOGIN_USERORMAIL
+Kullanıcı veya e-posta
+MSG_LOGIN_CODE
+Kod
+MSG_LOGIN_LOGIN
+Giriş yap
+MSG_LOGIN_DELETE_SERVER
+Sunucuyu sil
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Yeni toot oluşturuluyor
+MSG_TOOT_CONTEXT_MODIFY
+Toot'unuzu düzenleyin
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Biyografinizi düzenleyin
+MSG_TOOT_CONTEXT_POLL
+Yeni anket oluşturuluyor
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Yanıtlanan toot: %s\n\
+\n\
+Kibar ve sakin olmayı unutmayın,\n\
+ alaycılıktan kaçının.\n\
+ -- yazıda ses tonu her zaman anlaşılmaz.\n\
+Daha iyi bir insan olabilirsiniz.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+Alıntılanan toot: %s
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Mesaj alıcısı: %s
+MSG_TOOT_ATTACH_MEDIA
+Medya ekle
+MSG_TOOT_POLL_OPTION_FORMAT
+Seçenek %d
+MSG_TOOT_POLL_EXPIRATION
+Süre
+MSG_TOOT_POLL_TYPE
+Tür
+MSG_TOOT_POLL_TYPE_SINGLE
+Tek seçim
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Çoklu seçim
+MSG_TOOT_SENSITIVE
+Hassas içerik
+MSG_TOOT_LANGUAGE
+Dil
+MSG_TOOT_VISIBILITY_PUBLIC
+Herkese açık
+MSG_TOOT_VISIBILITY_UNLISTED
+Herkese açık (sessiz)
+MSG_TOOT_VISIBILITY_PRIVATE
+Takipçiler
+MSG_TOOT_VISIBILITY_DIRECT
+Özel bahsetme
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Herkes görür, herkese açık akışlarda gösterilir
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Herkes görür, ama herkese açık akışlarda gösterilmez
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Yalnızca takipçileriniz görür
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Yalnızca @bahsedilen hesaplar görür - özel mesaj gibi
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Herkes
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Takipçiler
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Yalnızca ben
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Herkes alıntılayabilir
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Takipçiler alıntılayabilir
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Alıntılanamaz
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Değiştir
+MSG_TOOT_SEND_REPLY
+Yanıtla
+MSG_TOOT_SEND_QUOTE
+Alıntıla
+MSG_TOOT_CHARS_FORMAT
+%lu / En çok: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Temizle
+MSG_TOOTMENU_UNDO
+Geri Al
+MSG_TOOTMENU_REDO
+Yinele
+MSG_TOOTMENU_CUT
+Kes
+MSG_TOOTMENU_COPY
+UTF-8 Olarak Kopyala
+MSG_TOOTMENU_PASTE
+UTF-8 Olarak Yapıştır
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Unicode Hileleri
+MSG_TOOTMENU_UNICODE_BOLD
+Seçimi kalın yap
+MSG_TOOTMENU_UNICODE_BOLD2
+Seçimi kalın yap 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Seçimi Courier yap
+MSG_TOOTMENU_UNICODE_ITALIC
+Seçimi italik yap
+MSG_TOOTMENU_UNICODE_REVERSE
+Seçimi ters çevir
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Hesaplar...
+MSG_MENU_NEW_TOOT
+Yeni toot...
+MSG_MENU_NEW_POLL
+Yeni anket...
+MSG_MENU_BLOCKED_USERS
+Engellenen kullanıcılar...
+MSG_MENU_BLOCKED_SERVERS
+Engellenen sunucular...
+MSG_MENU_ABOUT
+Hakkında...
+MSG_MENU_QUIT
+Çık
+; ---- Menu View ----
+MSG_MENU_VIEW
+Görünüm
+MSG_VIEW_USER
+Profil (gönderileriniz)
+MSG_VIEW_HOME
+Ana sayfa (arkadaşlar ve yükseltmeleri)
+MSG_VIEW_LOCAL
+Yerel (sunucunuz ve yükseltmeler)
+MSG_VIEW_FEDERATED
+Federe (tüm dünya)
+MSG_VIEW_SEARCH
+Ara
+MSG_VIEW_NOTIFICATIONS
+Bildirimler
+MSG_VIEW_BOOKMARK
+Yer imleri
+MSG_VIEW_NEWS
+Haberler
+MSG_VIEW_REFRESH
+Yenile
+MSG_MENU_ABOUT_SERVER
+Bu sunucu hakkında
+MSG_NEWS_HEADER
+📰 Federasyonda paylaşılan gündem haberleri
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Akış
+MSG_TIMELINE_NEXT_TOOT
+Sonraki toot
+MSG_TIMELINE_TOP
+En üste git
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Otomatik kaydırmayı başlat
+MSG_TIMELINE_AUTOSCROLL_STOP
+Otomatik kaydırmayı durdur
+MSG_TIMELINE_BACK
+Geçmişte geri
+MSG_TIMELINE_COPY_TEXT
+Toot metnini kopyala (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Bu toot'u kimler beğendi
+MSG_TIMELINE_WHO_BOOSTED
+Bu toot'u kimler yükseltti
+; ---- Menu User ----
+MSG_MENU_USER
+Kullanıcı
+MSG_USER_COPY_URL
+Profil URL'sini kopyala
+MSG_USER_FOLLOW
+Takip et
+MSG_USER_UNFOLLOW
+Takibi bırak
+MSG_USER_BLOCK
+Kullanıcıyı engelle
+MSG_USER_UNBLOCK
+Kullanıcının engelini kaldır
+MSG_USER_BLOCK_SERVER
+Sunucuyu engelle
+MSG_USER_UNBLOCK_SERVER
+Sunucunun engelini kaldır
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Ayarlar
+MSG_SETTINGS_THEME
+Tema Ayarları
+MSG_SETTINGS_GENERAL
+Genel Ayarlar
+MSG_SETTINGS_FONTSIZEM
+Yazı boyutu -
+MSG_SETTINGS_FONTSIZEP
+Yazı boyutu +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Yazı Tipi ve Tema Ayarları
+MSG_THEMEV_OPTIONS_GROUP
+Seçenekler
+MSG_THEMEV_ANTIALIAS
+Mümkünse kenar yumuşatma
+MSG_THEMEV_EMOJIQUALITY
+Emoji kalitesi
+MSG_THEMEV_EMOJIQ_LOW
+Düşük
+MSG_THEMEV_EMOJIQ_SCALING
+Daha iyi ölçekleme
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Daha iyi + tam karıştırma
+MSG_THEMEV_FONTS_GROUP
+Yazı Tipleri
+MSG_THEMEV_PRIMARY
+Ana yazı tipi
+MSG_THEMEV_FALLBACK1
+Yedek yazı tipi 1
+MSG_THEMEV_FALLBACK2
+Yedek yazı tipi 2
+MSG_THEMEV_FALLBACK3
+Yedek yazı tipi 3
+MSG_THEMEV_EMOJIFONT
+Emoji yazı tipi, düğmeler
+MSG_THEMEV_COLOREMOJIFONT
+Emoji yazı tipi, renkli
+MSG_THEMEV_PRESETS_GROUP
+Hazır Ayarlar
+MSG_THEMEV_PRESET_LOW
+Düşük kalite
+MSG_THEMEV_PRESET_HQ
+Yüksek kalite
+MSG_THEMEV_PRESET_MONO
+Sabit genişlik
+MSG_THEMEV_THEME_GROUP
+Tema
+MSG_THEMEV_THEME_NAME
+Tema
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Temaları tara
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Genel Ayarlar
+MSG_SETTINGSV_PATHS_GROUP
+Yollar
+MSG_SETTINGSV_CACHE_PATH
+Önbellek dizini
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Uygula
+MSG_SETTINGSV_USERDATA_PATH
+Kullanıcı verisi dizini
+MSG_SETTINGSV_CACHE_GROUP
+Önbellek
+MSG_SETTINGSV_MAX_CACHE_SIZE
+En büyük önbellek (MB)
+MSG_SETTINGSV_FLUSH_CACHE
+Önbelleği boşalt
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Sunucu denetimi
+MSG_SETTINGSV_CHECK_INTERVAL
+Aralık (saniye)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Büyük kullanıcı simgelerini sakla
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Büyük önizlemeleri sakla
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Önizlemeler ve simgeler
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Daha büyük önizlemeler
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Önizleme kaynağını küçült
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Önizlemeler yalnızca tıklayınca
+MSG_SETTINGSV_SCALING_QUALITY
+Ölçekleme kalitesi
+MSG_SETTINGSV_SCALEQ_FAST
+Hızlı doğrusal (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Hızlı çift doğrusal (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Tam üçlü doğrusal (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+RGB çizim işlevi
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Dahili çift doğrusal (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Bu ayarlar yeniden başlatma gerektirir)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Akışı oynatma
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Toot başına süre (saniye)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Yumuşak otomatik kaydırma
+MSG_SETTINGSV_URLLINK_GROUP
+URL bağlantıları
+MSG_SETTINGSV_URLLINK_ACTION
+URL bağlantısı eylemi
+MSG_SETTINGSV_URLLINK_ASK
+Sor
+MSG_SETTINGSV_URLLINK_OPENURL
+OpenURL kullan
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+Panoya kopyala
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+.zip,.lha doğrudan indir
+MSG_SETTINGSV_DOWNLOAD_PATH
+İndirme dizini
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Toot eylemleri çift tıklamayla
+MSG_SETTINGSV_TAB_USEREXP
+Kullanım
+MSG_SETTINGSV_TAB_PATHSCACHE
+Yollar ve önbellek
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Ağımızı fediverse'e atıyoruz...
+MSG_SEARCHV_WAIT2
+Sürünün içinde toot kovalıyoruz...
+MSG_SEARCHV_WAIT3
+Filin hafızasını arıyoruz...
+MSG_SEARCHV_WAIT4
+Akışları tarıyoruz, toot toot...
+MSG_SEARCH_TYPE_WORD
+Sözcük
+MSG_SEARCH_TYPE_PEOPLE
+Kişiler
+MSG_SEARCH_TYPE_SERVER
+Sunucu
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Ağ
+MSG_NETWORKV_COL_NAME
+Ad
+MSG_NETWORKV_COL_PROGRESS
+İlerleme
+MSG_NETWORKV_COL_STATUS
+Durum
+MSG_NETWORKV_STATUS_ON
+Etkin
+MSG_NETWORKV_STATUS_OK
+Tamam
+MSG_NETWORKV_STATUS_ERROR
+Hata
+MSG_NETWORKV_IDLE
+İndirme yok
+MSG_NETWORKV_DOWNLOADING
+%lu dosya indiriliyor
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - İlk Kullanım Uyarısı
+MSG_FIRSTUSE_TEXT
+\n\
+ İLK KULLANIM UYARISI!\n\
+\n\
+ Bu program önbelleğe sürekli olarak onlarca megabayt yazar.\n\
+ Diskleriniz tam güvenilir değilse bu tehlikelidir.\n\
+\n\
+ Amiga'nız sık sık disk doğrulaması yapıyorsa (yavaş açılış) ya da\n\
+ sürekli sabit disk sorunu yaşıyorsanız, makinenizi uzman bir\n\
+ teknisyene göstermenizi önemle öneririz.\n\
+\n\
+ Önbelleği önemli veri içermeyen bir diske de koyabilirsiniz.\n\
+ En az 80 MB gerekir. 128 MB'den fazla belleğiniz varsa\n\
+ RAM:T/cache diskinizi korur ve FriendSh3ep'i hızlandırır.\n\
+\n\
+ .cache dizininin tamamını istediğiniz an silebilirsiniz.\n\
+ PROGDIR: yalnızca kurulum dizininizdir.\n\
+\n\
+ Önbellek dizinini seçin:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Çık
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+Resmin önbellek süresi doldu.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Profil
+MSG_NAV_HOME
+Ana sayfa
+MSG_NAV_LOCAL
+Yerel
+MSG_NAV_FEDERATED
+Federe
+MSG_NAV_SEARCH
+Ara
+MSG_NAV_NOTIFICATIONS
+Bildirim
+MSG_NAV_BOOKMARKS
+Yer imi
+MSG_NAV_NEWS
+Haberler
+MSG_TITLEBAR_ACCOUNTS
+Hesaplar
+MSG_TITLEBAR_NEWTOOT
+Toot+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Yükleniyor…
+MSG_WAIT_CONNECTING
+Sunucuya bağlanılıyor...
+MSG_WAIT_OPENURL
+URL'yi tarayıcınızda açın,\n\
+sonra kodu yapıştırıp Giriş yap'a tıklayın.
+MSG_WAIT_VERIFYING
+Hesap doğrulanıyor...
+MSG_WAIT_NOCONNECTION
+Bağlantı yok.\n\
+İnternet ve AmiSSLv5 gerekli.
+MSG_WAIT_NOACCOUNT
+Hesap yok.\n\
+Bağlanmak için giriş penceresini açın.
+MSG_WAIT_TOKENEXPIRED
+Jetonunuzun süresi doldu.\n\
+URL ile yeniden giriş yapmalısınız.
+MSG_WAIT_ANONYMOUS
+Anonim bağlantı.\n\
+Hesap eklemek için giriş penceresini açın.
+MSG_WAIT_NOINTERNET
+İnternet bağlantısı yok.
+MSG_WAIT_LISTUNAVAILABLE
+Bu liste kullanılamıyor olabilir (sunucu hatası ya da gizlilik ayarlarıyla gizlenmiş).
+MSG_WAIT_SERVERERROR
+Sunucu hatası.
+MSG_WAIT_AUTHFAILED
+Kimlik doğrulama başarısız.
+MSG_WAIT_LOGINREQUIRED
+Bu sunucu görüntülemek için giriş istiyor.\n\
+Başka bir sunucu deneyin veya giriş yapın.
+MSG_WAIT_CONNECTIONERROR
+Bağlantı hatası.
+MSG_WAIT_UPDATING
+Güncelleniyor...
+MSG_WAIT_NOTHINGFOUND
+Hiçbir şey bulunamadı.
+MSG_WAIT_CONNECTED
+Hesap bağlandı.
+MSG_WAIT_BROWSINGANON
+Anonim geziniyorsunuz.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Sizi takip ediyor
+MSG_TL_LOADNEWER
+Yeni bir şey var mı bak
+MSG_TL_LOADOLDER
+Daha fazla yükle…
+MSG_TL_BLOCKSERVER
+Sunucuyu engelle
+MSG_TL_UNBLOCKSERVER
+Sunucunun engelini kaldır
+MSG_TL_FOLLOWREQUEST
+sizi takip etmek istiyor
+MSG_TL_FOLLOWEDYOU
+sizi takip etmeye başladı
+MSG_TL_HIDESENSITIVE
+Hassas içeriği gizle
+MSG_TL_SHOWSENSITIVE
+Hassas içeriği göster
+MSG_TL_VOTE
+Oy ver
+MSG_TL_NFOLLOWERS
+%lu takipçi
+MSG_TL_NFOLLOWING
+%lu takip edilen
+MSG_TL_FOLLOWING
+Takipte
+MSG_TL_FOLLOW
+Takip et
+MSG_TL_UNBLOCK
+Engeli kaldır
+MSG_TL_MESSAGE
+Mesaj
+MSG_TL_MODIFY
+Değiştir
+MSG_TL_DELETE
+Sil
+MSG_TL_BOOSTEDYOURS
+%s toot'unuzu yükseltti
+MSG_TL_FAVEDYOURS
+%s toot'unuzu beğendi
+MSG_TL_POLLENDED
+Anket sona erdi: %s
+MSG_TL_EDITED
+Etkileşimde bulunduğunuz bir toot düzenlendi: %s
+MSG_TL_REPLY
+Yanıtla
+MSG_TL_BOOST
+Yükselt
+MSG_TL_BOOKMARK
+Yer imi
+MSG_TL_POLLCLOSED
+Anket kapandı
+MSG_TL_DAYLEFT
+%ld gün kaldı
+MSG_TL_DAYSLEFT
+%ld gün kaldı
+MSG_TL_HOURLEFT
+%ld saat kaldı
+MSG_TL_HOURSLEFT
+%ld saat kaldı
+MSG_TL_MINUTELEFT
+%ld dakika kaldı
+MSG_TL_MINUTESLEFT
+%ld dakika kaldı
+MSG_TL_NVOTES
+%lu oy
+MSG_TL_ALREADYVOTED
+Oy kullandınız
+MSG_TL_BOOSTED
+%s yükseltti
+MSG_TL_SOMEONE
+Biri
+MSG_TL_IMAGEEXPIRED
+Resmin önbellek süresi doldu.
+MSG_TL_THREADUP
+Tartışmayı yukarı izle
+MSG_TL_THREADDOWN
+Tartışmayı izle
+MSG_TL_ORIGINALTEXT
+Özgün metin
+MSG_TL_TRANSLATE
+Çevir
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Engellenen kullanıcılar
+MSG_LIST_BLOCKEDSERVERS
+Engellenen sunucular
+MSG_LIST_FAVOURITEDBY
+Beğenenler
+MSG_LIST_BOOSTEDBY
+Yükseltenler
+MSG_LIST_FOLLOWERS
+Takipçileri: @%s
+MSG_LIST_FOLLOWING
+Takip ettikleri: @%s
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+En uzun gönderi: %lu karakter
+MSG_INST_ATTACHMENTS
+Ekler: gönderi başına en çok %lu
+MSG_INST_IMAGESIZE
+resimler en çok %lu MB
+MSG_INST_VIDEOSIZE
+video en çok %lu MB
+MSG_INST_POLLS
+Anketler: en çok %lu seçenek
+MSG_INST_POLLDAYS
+en çok %lu gün
+MSG_INST_TRANSLATION_YES
+Çeviri: destekleniyor
+MSG_INST_TRANSLATION_NO
+Çeviri: desteklenmiyor
+MSG_INST_REG_OPEN
+Kayıt: açık
+MSG_INST_REG_APPROVAL
+Kayıt: açık (onay gerekli)
+MSG_INST_REG_CLOSED
+Kayıt: kapalı
+MSG_INST_USERS
+Kullanıcılar:
+MSG_INST_USERS_TOTAL
+toplam %lu
+MSG_INST_USERS_ACTIVE
+bu ay etkin %lu
+MSG_INST_STATUSES
+Gönderiler: %lu
+MSG_INST_CONTACT
+İletişim:
+MSG_INST_RULES
+Kurallar:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Sunucu ve kullanıcıyı doldurun, Giriş yap'a tıklayıp\n\
+ yetkilendirme URL'sini alın.
+MSG_LOGIN_HELP_CODE
+URL panoya kopyalandı.\n\
+ Tarayıcıda açın, uygulamayı onaylayın,\n\
+sonra kodu aşağıya yapıştırıp gönderin.
+MSG_LOGIN_ANONYMOUS
+Anonim
+MSG_LOGIN_SUBMITCODE
+Kodu gönder
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+Tamam
+MSG_REQ_OKCANCEL_GADGETS
+Tamam|İptal
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Anket hatası
+MSG_REQ_POLLERROR_BODY
+Bir ankete en az 2 yanıt gerekir (Seçenek 1 ve Seçenek 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Ek hatası
+MSG_REQ_ATTACH_BADTYPE
+Desteklenmeyen ek türü.
+MSG_REQ_ATTACH_MISSING
+Eklenen dosya bulunamadı.
+MSG_REQ_ATTACH_TOOBIG
+Eklenen dosya çok büyük.
+MSG_REQ_ATTACH_UPLOAD
+Eklenen dosya yüklenemedi.\n\
+Bağlantıyı denetleyip yeniden deneyin ya da eki kaldırın.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Giriş hatası
+MSG_REQ_LOGINERROR_BODY
+Yetkilendirme kodu kabul edilmedi.\n\
+Kodu denetleyip yeniden deneyin.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Toot hatası
+MSG_REQ_TOOTERROR_POST
+Toot gönderilemedi.\n\
+Bağlantıyı denetleyip yeniden deneyin.
+MSG_REQ_TOOTERROR_EDIT
+Değişiklik kaydedilemedi.\n\
+Bağlantıyı denetleyip yeniden deneyin.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Profil hatası
+MSG_REQ_PROFILEERROR_BODY
+Biyografiniz güncellenemedi.\n\
+Bağlantıyı denetleyip yeniden deneyin.
+MSG_REQ_REALACCOUNT
+Toot göndermek için gerçek bir hesaba bağlanın.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Kullanıcının engelini kaldır
+MSG_REQ_UNBLOCKUSER_BODY
+Bu kullanıcının engeli kaldırılsın mı?
+MSG_REQ_UNBLOCK_GADGETS
+Engeli kaldır|İptal
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Sunucuyu engelle
+MSG_REQ_BLOCKSERVER_BODY
+Bu sunucu engellensin mi?\n\
+Artık gönderilerini görmeyeceksiniz.
+MSG_REQ_BLOCK_GADGETS
+Engelle|İptal
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Sunucunun engelini kaldır
+MSG_REQ_UNBLOCKSERVER_BODY
+Bu sunucunun engeli kaldırılsın mı?
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Toot'u paylaş
+MSG_REQ_SHARE_BODY
+Bu toot paylaşılsın mı?
+MSG_REQ_SHARE_GADGETS
+Yükselt|Alıntıla|İptal
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Toot'u sil
+MSG_REQ_DELETE_BODY
+Bu toot silinsin mi?\n\
+Bu işlem geri alınamaz.
+MSG_REQ_DELETE_GADGETS
+Sil|İptal
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Oy ver
+MSG_REQ_VOTE_ONE
+%s numaralı seçeneğe oy verilsin mi?
+MSG_REQ_VOTE_MANY
+%s numaralı seçeneklere oy verilsin mi?
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Bağlantıyı aç
+MSG_REQ_OPENLINK_BODY
+Nasıl açılsın?
+MSG_REQ_OPENLINK_GADGETS
+Panoya kopyala|OpenURL ile aç|İptal
+MSG_REQ_COPYLINK_GADGETS
+Panoya kopyala|İptal
+MSG_REQ_DOWNLOADTO
+Dosyayı şuraya indir
+MSG_ABOUT_TITLE
+FriendSh3ep hakkında
+MSG_ABOUT_INTRO
+AmigaOS için Mastodon istemcisi\n\
+ Yazan: krb.\n\
+ Lisans LGPL - kaynak kodu:
+MSG_ABOUT_VERSION
+Sürüm %s
+MSG_ABOUT_BUILTWITH
+Kullanılanlar:
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+İndirildi: %s
+MSG_NETWORKV_FAILED
+İndirme başarısız: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Medya
+MSG_MEDIAMENU_MEDIA
+Medya
+MSG_MEDIAMENU_CLOSE
+Kapat
+MSG_MEDIAMENU_SAVEIMAGE
+Resmi kaydet...
+MSG_MEDIAMENU_SAVEAUDIO
+Sesi kaydet...
+MSG_MEDIAMENU_GETVIDEO
+Videonun tamamını indir...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Resmi kaydet
+MSG_MEDIA_SAVEAUDIO_TITLE
+Sesi kaydet
+MSG_MEDIA_LOADING
+Medya yükleniyor...
+MSG_MEDIA_LOADINGAUDIO
+Ses yükleniyor...
+MSG_MEDIA_LOADFAILED
+Medya yüklenemedi.
+MSG_MEDIA_AUDIOFAILED
+Ses yüklenemedi.
+MSG_MEDIA_STARTING
+Oynatma başlatılıyor...
+MSG_MEDIA_STARTFAILED
+Oynatma başlatılamadı.
+MSG_MEDIA_BADAUDIOFORMAT
+Bu ses biçimi henüz desteklenmiyor.
+MSG_MEDIA_IMAGEFAILED
+Bu resim gösterilemedi.
+MSG_MEDIA_PLAYING
+Oynatılıyor...
+MSG_MEDIA_STOPPED
+Durduruldu.
+MSG_MEDIA_PAUSED
+Duraklatıldı.
+MSG_MEDIA_NEEDSAHI
+mp3 oynatmak için AHI ve mpega.library gerekir.
+MSG_MEDIA_PLAYFAILED
+Bu ses oynatılamadı.
+MSG_MEDIA_FINISHED
+Bitti.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Küme:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Popüler Emojiler
+MSG_EMOJISET_URBAN
+Şehir Emojileri
+MSG_EMOJISET_NATURE
+Doğa Emojileri
+MSG_EMOJISET_SYMBOLS
+Simgeler
+MSG_EMOJISET_SPORTS
+Spor
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Mutfak
+MSG_EMOJISET_CULTURE
+Kültür
+MSG_EMOJISET_YEAREVENTS
+Yılın Bayramları
+MSG_EMOJISET_BUSINESS
+Ofis
+MSG_EMOJISET_ANIMALS
+Hayvanlar
+MSG_EMOJISET_DIACRITICS
+Aksanlı Harfler
+MSG_EMOJIBOX_NOEMOJI
+(bu kategoride emoji yok)
+MSG_EMOJIBOX_NOLIST
+(bu sunucudan emoji listesi yok)
+MSG_EMOJIBOX_OTHER
+(diğer)
+MSG_EMOJIBOX_NONE
+(yok)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+%s emojileri:
+MSG_EMOJIBOX_SERVEREMOJIS
+Sunucu emojileri:
+MSG_EMOJIBOX_LOADIMAGES
+Resimleri yükle
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 dakika
+MSG_POLLTIME_1H
+1 saat
+MSG_POLLTIME_3H
+3 saat
+MSG_POLLTIME_5H
+5 saat
+MSG_POLLTIME_1D
+1 gün
+MSG_POLLTIME_2D
+2 gün
+MSG_POLLTIME_3D
+3 gün
+MSG_POLLTIME_5D
+5 gün
+MSG_POLLTIME_7D
+7 gün
+MSG_POLLTIME_14D
+14 gün

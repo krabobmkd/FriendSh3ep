@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language dansk
+## codeset 0
+; Danish translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Mastodon-klient (under udvikling)
+MSG_LOGIN_BUTTON
+Log ind...
+MSG_NEWTOOT_BUTTON
+Nyt toot...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Log ind på Mastodon
+MSG_LOGIN_SERVER
+Server
+MSG_LOGIN_USER
+Bruger
+MSG_LOGIN_USERORMAIL
+Bruger eller e-mail
+MSG_LOGIN_CODE
+Kode
+MSG_LOGIN_LOGIN
+Log ind
+MSG_LOGIN_DELETE_SERVER
+Slet server
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Opret et nyt toot
+MSG_TOOT_CONTEXT_MODIFY
+Rediger dit toot
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Rediger din bio
+MSG_TOOT_CONTEXT_POLL
+Opret en ny afstemning
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Svar på toot fra %s\n\
+\n\
+Husk at være høflig og rolig,\n\
+ og undgå sarkasme.\n\
+ -- tonen går ofte tabt på skrift.\n\
+Husk, at du kan være et bedre menneske.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+Citerer toot fra %s
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Besked til %s
+MSG_TOOT_ATTACH_MEDIA
+Vedhæft medie
+MSG_TOOT_POLL_OPTION_FORMAT
+Valg %d
+MSG_TOOT_POLL_EXPIRATION
+Udløber om
+MSG_TOOT_POLL_TYPE
+Type
+MSG_TOOT_POLL_TYPE_SINGLE
+Ét valg
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Flere valg
+MSG_TOOT_SENSITIVE
+Følsomt indhold
+MSG_TOOT_LANGUAGE
+Sprog
+MSG_TOOT_VISIBILITY_PUBLIC
+Offentlig
+MSG_TOOT_VISIBILITY_UNLISTED
+Offentlig (stille)
+MSG_TOOT_VISIBILITY_PRIVATE
+Følgere
+MSG_TOOT_VISIBILITY_DIRECT
+Privat omtale
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Synligt for alle, vises i offentlige tidslinjer
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Synligt for alle, men skjult i offentlige tidslinjer
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Kun synligt for dine følgere
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Kun synligt for @omtalte konti - som en privat besked
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Alle
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Kun følgere
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Kun mig
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Kan citeres af alle
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Kan citeres af følgere
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Kan ikke citeres
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Rediger
+MSG_TOOT_SEND_REPLY
+Svar
+MSG_TOOT_SEND_QUOTE
+Citer
+MSG_TOOT_CHARS_FORMAT
+%lu / Maks.: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Ryd
+MSG_TOOTMENU_UNDO
+Fortryd
+MSG_TOOTMENU_REDO
+Gentag
+MSG_TOOTMENU_CUT
+Klip
+MSG_TOOTMENU_COPY
+Kopier som UTF-8
+MSG_TOOTMENU_PASTE
+Sæt ind som UTF-8
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Unicode-tricks
+MSG_TOOTMENU_UNICODE_BOLD
+Markering som fed
+MSG_TOOTMENU_UNICODE_BOLD2
+Markering som fed 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Markering som Courier
+MSG_TOOTMENU_UNICODE_ITALIC
+Markering som kursiv
+MSG_TOOTMENU_UNICODE_REVERSE
+Vend markering om
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Konti...
+MSG_MENU_NEW_TOOT
+Nyt toot...
+MSG_MENU_NEW_POLL
+Ny afstemning...
+MSG_MENU_BLOCKED_USERS
+Blokerede brugere...
+MSG_MENU_BLOCKED_SERVERS
+Blokerede servere...
+MSG_MENU_ABOUT
+Om...
+MSG_MENU_QUIT
+Afslut
+; ---- Menu View ----
+MSG_MENU_VIEW
+Vis
+MSG_VIEW_USER
+Profil (dine indlæg)
+MSG_VIEW_HOME
+Hjem (venner og deres boosts)
+MSG_VIEW_LOCAL
+Lokal (din server og boosts)
+MSG_VIEW_FEDERATED
+Fødereret (hele verden)
+MSG_VIEW_SEARCH
+Søg
+MSG_VIEW_NOTIFICATIONS
+Notifikationer
+MSG_VIEW_BOOKMARK
+Bogmærker
+MSG_VIEW_NEWS
+Nyheder
+MSG_VIEW_REFRESH
+Opdater
+MSG_MENU_ABOUT_SERVER
+Om denne server
+MSG_NEWS_HEADER
+📰 Populære nyheder delt i føderationen
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Tidslinje
+MSG_TIMELINE_NEXT_TOOT
+Næste toot
+MSG_TIMELINE_TOP
+Gå til toppen
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Start autorulning
+MSG_TIMELINE_AUTOSCROLL_STOP
+Stop autorulning
+MSG_TIMELINE_BACK
+Tilbage i historikken
+MSG_TIMELINE_COPY_TEXT
+Kopier tootets tekst (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Hvem har favoritmarkeret tootet
+MSG_TIMELINE_WHO_BOOSTED
+Hvem har boostet tootet
+; ---- Menu User ----
+MSG_MENU_USER
+Bruger
+MSG_USER_COPY_URL
+Kopier profilens URL
+MSG_USER_FOLLOW
+Følg
+MSG_USER_UNFOLLOW
+Følg ikke længere
+MSG_USER_BLOCK
+Bloker bruger
+MSG_USER_UNBLOCK
+Fjern blokering af bruger
+MSG_USER_BLOCK_SERVER
+Bloker server
+MSG_USER_UNBLOCK_SERVER
+Fjern blokering af server
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Indstillinger
+MSG_SETTINGS_THEME
+Temaindstillinger
+MSG_SETTINGS_GENERAL
+Generelle indstillinger
+MSG_SETTINGS_FONTSIZEM
+Skriftstørrelse -
+MSG_SETTINGS_FONTSIZEP
+Skriftstørrelse +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Skrifttype- og temaindstillinger
+MSG_THEMEV_OPTIONS_GROUP
+Valgmuligheder
+MSG_THEMEV_ANTIALIAS
+Kantudjævning når muligt
+MSG_THEMEV_EMOJIQUALITY
+Emojikvalitet
+MSG_THEMEV_EMOJIQ_LOW
+Lav
+MSG_THEMEV_EMOJIQ_SCALING
+Bedre skalering
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Bedre + fuld blanding
+MSG_THEMEV_FONTS_GROUP
+Skrifttyper
+MSG_THEMEV_PRIMARY
+Primær skrifttype
+MSG_THEMEV_FALLBACK1
+Reserveskrifttype 1
+MSG_THEMEV_FALLBACK2
+Reserveskrifttype 2
+MSG_THEMEV_FALLBACK3
+Reserveskrifttype 3
+MSG_THEMEV_EMOJIFONT
+Emojiskrift, knapper
+MSG_THEMEV_COLOREMOJIFONT
+Emojiskrift, farver
+MSG_THEMEV_PRESETS_GROUP
+Forvalg
+MSG_THEMEV_PRESET_LOW
+Lav kvalitet
+MSG_THEMEV_PRESET_HQ
+Høj kvalitet
+MSG_THEMEV_PRESET_MONO
+Fast bredde
+MSG_THEMEV_THEME_GROUP
+Tema
+MSG_THEMEV_THEME_NAME
+Tema
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Søg efter temaer
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Generelle indstillinger
+MSG_SETTINGSV_PATHS_GROUP
+Stier
+MSG_SETTINGSV_CACHE_PATH
+Cachemappe
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Anvend
+MSG_SETTINGSV_USERDATA_PATH
+Brugerdatamappe
+MSG_SETTINGSV_CACHE_GROUP
+Cache
+MSG_SETTINGSV_MAX_CACHE_SIZE
+Maks. cachestørrelse (MB)
+MSG_SETTINGSV_FLUSH_CACHE
+Tøm cache
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Serverkontrol
+MSG_SETTINGSV_CHECK_INTERVAL
+Interval (sekunder)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Behold store brugerikoner
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Behold store miniaturer
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Miniaturer og ikoner
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Større miniaturer
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Formindsk miniaturernes kilde
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Miniaturer kun ved klik
+MSG_SETTINGSV_SCALING_QUALITY
+Skaleringskvalitet
+MSG_SETTINGSV_SCALEQ_FAST
+Hurtig lineær (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Kvik bilineær (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Fuld trilineær (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+RGB-tegnefunktion
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Intern bilineær (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Disse indstillinger kræver genstart)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Afspilning af tidslinjen
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Tid pr. toot (sekunder)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Blød autorulning
+MSG_SETTINGSV_URLLINK_GROUP
+URL-links
+MSG_SETTINGSV_URLLINK_ACTION
+Handling for URL-links
+MSG_SETTINGSV_URLLINK_ASK
+Spørg
+MSG_SETTINGSV_URLLINK_OPENURL
+Brug OpenURL
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+Kopier til udklipsholder
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+Hent .zip,.lha direkte
+MSG_SETTINGSV_DOWNLOAD_PATH
+Mappe til downloads
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Toothandlinger kræver dobbeltklik
+MSG_SETTINGSV_TAB_USEREXP
+Brugeroplevelse
+MSG_SETTINGSV_TAB_PATHSCACHE
+Stier og cache
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Kaster nettet ud over fediverset...
+MSG_SEARCHV_WAIT2
+Jagter toots gennem flokken...
+MSG_SEARCHV_WAIT3
+Søger i elefantens hukommelse...
+MSG_SEARCHV_WAIT4
+Finkæmmer tidslinjer, ét toot ad gangen...
+MSG_SEARCH_TYPE_WORD
+Ord
+MSG_SEARCH_TYPE_PEOPLE
+Personer
+MSG_SEARCH_TYPE_SERVER
+Server
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Netværk
+MSG_NETWORKV_COL_NAME
+Navn
+MSG_NETWORKV_COL_PROGRESS
+Forløb
+MSG_NETWORKV_COL_STATUS
+Status
+MSG_NETWORKV_STATUS_ON
+Aktiv
+MSG_NETWORKV_STATUS_OK
+OK
+MSG_NETWORKV_STATUS_ERROR
+Fejl
+MSG_NETWORKV_IDLE
+Ingen downloads
+MSG_NETWORKV_DOWNLOADING
+Henter %lu fil(er)
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - Advarsel ved første brug
+MSG_FIRSTUSE_TEXT
+\n\
+ ADVARSEL VED FØRSTE BRUG!\n\
+\n\
+ Programmet skriver løbende flere snese megabyte til en cache.\n\
+ Det er farligt, hvis dine diske ikke er fuldt pålidelige.\n\
+\n\
+ Hvis din Amiga ofte validerer diske (langsom opstart) eller\n\
+ har tilbagevendende harddiskproblemer, bør du kontakte\n\
+ en kvalificeret reparatør for at få maskinen efterset.\n\
+\n\
+ Du kan også lægge cachemappen på et drev uden vigtige data.\n\
+ 80 MB er minimum. Har du mere end 128 MB RAM, skåner\n\
+ RAM:T/cache din disk og gør FriendSh3ep hurtigere.\n\
+\n\
+ Du kan altid slette hele mappen .cache.\n\
+ PROGDIR: er blot din installationsmappe.\n\
+\n\
+ Vælg cachemappen:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Afslut
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+Billedets cache er udløbet.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Profil
+MSG_NAV_HOME
+Hjem
+MSG_NAV_LOCAL
+Lokal
+MSG_NAV_FEDERATED
+Fødereret
+MSG_NAV_SEARCH
+Søg
+MSG_NAV_NOTIFICATIONS
+Notif.
+MSG_NAV_BOOKMARKS
+Bogmærker
+MSG_NAV_NEWS
+Nyheder
+MSG_TITLEBAR_ACCOUNTS
+Konti
+MSG_TITLEBAR_NEWTOOT
+Toot+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Indlæser…
+MSG_WAIT_CONNECTING
+Opretter forbindelse til serveren...
+MSG_WAIT_OPENURL
+Åbn URL'en i din browser,\n\
+indsæt derefter koden og klik på Log ind.
+MSG_WAIT_VERIFYING
+Kontrollerer kontoen...
+MSG_WAIT_NOCONNECTION
+Ingen forbindelse.\n\
+Kræver internet og AmiSSLv5.
+MSG_WAIT_NOACCOUNT
+Ingen konto.\n\
+Åbn login-vinduet for at oprette forbindelse.
+MSG_WAIT_TOKENEXPIRED
+Dit adgangstoken er udløbet.\n\
+Du skal logge ind via URL igen.
+MSG_WAIT_ANONYMOUS
+Anonym forbindelse.\n\
+Åbn login-vinduet for at tilføje en konto.
+MSG_WAIT_NOINTERNET
+Ingen internetforbindelse.
+MSG_WAIT_LISTUNAVAILABLE
+Listen er måske ikke tilgængelig (serverfejl, eller skjult af privatlivsindstillinger).
+MSG_WAIT_SERVERERROR
+Serverfejl.
+MSG_WAIT_AUTHFAILED
+Godkendelse mislykkedes.
+MSG_WAIT_LOGINREQUIRED
+Serveren kræver login for at vise dette.\n\
+Prøv en anden server, eller log ind.
+MSG_WAIT_CONNECTIONERROR
+Forbindelsesfejl.
+MSG_WAIT_UPDATING
+Opdaterer...
+MSG_WAIT_NOTHINGFOUND
+Intet fundet.
+MSG_WAIT_CONNECTED
+Kontoen er forbundet.
+MSG_WAIT_BROWSINGANON
+Du browser anonymt.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Følger dig
+MSG_TL_LOADNEWER
+Søg efter nyt
+MSG_TL_LOADOLDER
+Indlæs flere…
+MSG_TL_BLOCKSERVER
+Bloker server
+MSG_TL_UNBLOCKSERVER
+Fjern blokering af server
+MSG_TL_FOLLOWREQUEST
+har anmodet om at følge dig
+MSG_TL_FOLLOWEDYOU
+følger dig nu
+MSG_TL_HIDESENSITIVE
+Skjul følsomt indhold
+MSG_TL_SHOWSENSITIVE
+Vis følsomt indhold
+MSG_TL_VOTE
+Stem
+MSG_TL_NFOLLOWERS
+%lu følgere
+MSG_TL_NFOLLOWING
+Følger %lu
+MSG_TL_FOLLOWING
+Følger
+MSG_TL_FOLLOW
+Følg
+MSG_TL_UNBLOCK
+Fjern blokering
+MSG_TL_MESSAGE
+Besked
+MSG_TL_MODIFY
+Rediger
+MSG_TL_DELETE
+Slet
+MSG_TL_BOOSTEDYOURS
+%s boostede dit toot
+MSG_TL_FAVEDYOURS
+%s føjede dit toot til favoritter
+MSG_TL_POLLENDED
+Afstemningen fra %s er slut
+MSG_TL_EDITED
+Et toot fra %s, som du har reageret på, er redigeret
+MSG_TL_REPLY
+Svar
+MSG_TL_BOOST
+Boost
+MSG_TL_BOOKMARK
+Bogmærke
+MSG_TL_POLLCLOSED
+Afstemning slut
+MSG_TL_DAYLEFT
+%ld dag tilbage
+MSG_TL_DAYSLEFT
+%ld dage tilbage
+MSG_TL_HOURLEFT
+%ld time tilbage
+MSG_TL_HOURSLEFT
+%ld timer tilbage
+MSG_TL_MINUTELEFT
+%ld minut tilbage
+MSG_TL_MINUTESLEFT
+%ld minutter tilbage
+MSG_TL_NVOTES
+%lu stemmer
+MSG_TL_ALREADYVOTED
+Du har stemt
+MSG_TL_BOOSTED
+%s boostede
+MSG_TL_SOMEONE
+Nogen
+MSG_TL_IMAGEEXPIRED
+Billedets cache er udløbet.
+MSG_TL_THREADUP
+Følg samtalen opad
+MSG_TL_THREADDOWN
+Følg samtalen
+MSG_TL_ORIGINALTEXT
+Original tekst
+MSG_TL_TRANSLATE
+Oversæt
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Blokerede brugere
+MSG_LIST_BLOCKEDSERVERS
+Blokerede servere
+MSG_LIST_FAVOURITEDBY
+Favorit hos
+MSG_LIST_BOOSTEDBY
+Boostet af
+MSG_LIST_FOLLOWERS
+Følgere af @%s
+MSG_LIST_FOLLOWING
+@%s følger
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+Maks. længde: %lu tegn
+MSG_INST_ATTACHMENTS
+Vedhæftninger: op til %lu pr. indlæg
+MSG_INST_IMAGESIZE
+billeder op til %lu MB
+MSG_INST_VIDEOSIZE
+video op til %lu MB
+MSG_INST_POLLS
+Afstemninger: op til %lu valg
+MSG_INST_POLLDAYS
+op til %lu dage
+MSG_INST_TRANSLATION_YES
+Oversættelse: understøttet
+MSG_INST_TRANSLATION_NO
+Oversættelse: ikke understøttet
+MSG_INST_REG_OPEN
+Tilmelding: åben
+MSG_INST_REG_APPROVAL
+Tilmelding: åben (kræver godkendelse)
+MSG_INST_REG_CLOSED
+Tilmelding: lukket
+MSG_INST_USERS
+Brugere:
+MSG_INST_USERS_TOTAL
+%lu i alt
+MSG_INST_USERS_ACTIVE
+%lu aktive denne måned
+MSG_INST_STATUSES
+Indlæg: %lu
+MSG_INST_CONTACT
+Kontakt:
+MSG_INST_RULES
+Regler:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Udfyld server og bruger, og klik på Log ind\n\
+ for at få godkendelses-URL'en.
+MSG_LOGIN_HELP_CODE
+URL'en er kopieret til udklipsholderen.\n\
+ Åbn den i en browser, godkend programmet,\n\
+indsæt derefter koden herunder og send den.
+MSG_LOGIN_ANONYMOUS
+Anonym
+MSG_LOGIN_SUBMITCODE
+Send kode
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+OK
+MSG_REQ_OKCANCEL_GADGETS
+OK|Annuller
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Fejl i afstemning
+MSG_REQ_POLLERROR_BODY
+En afstemning kræver mindst 2 svar (Valg 1 og Valg 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Fejl i vedhæftning
+MSG_REQ_ATTACH_BADTYPE
+Filtypen understøttes ikke.
+MSG_REQ_ATTACH_MISSING
+Den vedhæftede fil blev ikke fundet.
+MSG_REQ_ATTACH_TOOBIG
+Den vedhæftede fil er for stor.
+MSG_REQ_ATTACH_UPLOAD
+Den vedhæftede fil kunne ikke uploades.\n\
+Kontrollér forbindelsen og prøv igen, eller fjern vedhæftningen.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Loginfejl
+MSG_REQ_LOGINERROR_BODY
+Godkendelseskoden blev ikke accepteret.\n\
+Kontrollér koden og prøv igen.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Tootfejl
+MSG_REQ_TOOTERROR_POST
+Tootet kunne ikke sendes.\n\
+Kontrollér forbindelsen og prøv igen.
+MSG_REQ_TOOTERROR_EDIT
+Ændringen kunne ikke gemmes.\n\
+Kontrollér forbindelsen og prøv igen.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Profilfejl
+MSG_REQ_PROFILEERROR_BODY
+Din bio kunne ikke opdateres.\n\
+Kontrollér forbindelsen og prøv igen.
+MSG_REQ_REALACCOUNT
+Log ind på en rigtig konto for at toote.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Fjern blokering af bruger
+MSG_REQ_UNBLOCKUSER_BODY
+Fjern blokeringen af denne bruger?
+MSG_REQ_UNBLOCK_GADGETS
+Fjern blokering|Annuller
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Bloker server
+MSG_REQ_BLOCKSERVER_BODY
+Bloker denne server?\n\
+Du vil ikke længere se dens indlæg.
+MSG_REQ_BLOCK_GADGETS
+Bloker|Annuller
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Fjern blokering af server
+MSG_REQ_UNBLOCKSERVER_BODY
+Fjern blokeringen af denne server?
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Del toot
+MSG_REQ_SHARE_BODY
+Del dette toot?
+MSG_REQ_SHARE_GADGETS
+Boost|Citer|Annuller
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Slet toot
+MSG_REQ_DELETE_BODY
+Slet dette toot?\n\
+Det kan ikke fortrydes.
+MSG_REQ_DELETE_GADGETS
+Slet|Annuller
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Stem
+MSG_REQ_VOTE_ONE
+Stem på valg %s?
+MSG_REQ_VOTE_MANY
+Stem på valgene %s?
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Åbn link
+MSG_REQ_OPENLINK_BODY
+Åbn med?
+MSG_REQ_OPENLINK_GADGETS
+Kopier til udklipsholder|Åbn med OpenURL|Annuller
+MSG_REQ_COPYLINK_GADGETS
+Kopier til udklipsholder|Annuller
+MSG_REQ_DOWNLOADTO
+Hent fil til
+MSG_ABOUT_TITLE
+Om FriendSh3ep
+MSG_ABOUT_INTRO
+En Mastodon-klient til AmigaOS\n\
+ af krb.\n\
+ Licens LGPL - kildekode på:
+MSG_ABOUT_VERSION
+Version %s
+MSG_ABOUT_BUILTWITH
+Bygget med
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+Hentet: %s
+MSG_NETWORKV_FAILED
+Download mislykkedes: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Medie
+MSG_MEDIAMENU_MEDIA
+Medie
+MSG_MEDIAMENU_CLOSE
+Luk
+MSG_MEDIAMENU_SAVEIMAGE
+Gem billede...
+MSG_MEDIAMENU_SAVEAUDIO
+Gem lyd...
+MSG_MEDIAMENU_GETVIDEO
+Hent hele videoen...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Gem billede
+MSG_MEDIA_SAVEAUDIO_TITLE
+Gem lyd
+MSG_MEDIA_LOADING
+Indlæser medie...
+MSG_MEDIA_LOADINGAUDIO
+Indlæser lyd...
+MSG_MEDIA_LOADFAILED
+Mediet kunne ikke indlæses.
+MSG_MEDIA_AUDIOFAILED
+Lyden kunne ikke indlæses.
+MSG_MEDIA_STARTING
+Starter afspilning...
+MSG_MEDIA_STARTFAILED
+Afspilningen kunne ikke startes.
+MSG_MEDIA_BADAUDIOFORMAT
+Dette lydformat understøttes ikke endnu.
+MSG_MEDIA_IMAGEFAILED
+Billedet kunne ikke vises.
+MSG_MEDIA_PLAYING
+Afspiller...
+MSG_MEDIA_STOPPED
+Stoppet.
+MSG_MEDIA_PAUSED
+På pause.
+MSG_MEDIA_NEEDSAHI
+Kræver AHI og mpega.library for at afspille mp3.
+MSG_MEDIA_PLAYFAILED
+Lyden kunne ikke afspilles.
+MSG_MEDIA_FINISHED
+Færdig.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Sæt:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Populære emojier
+MSG_EMOJISET_URBAN
+Byemojier
+MSG_EMOJISET_NATURE
+Naturemojier
+MSG_EMOJISET_SYMBOLS
+Symboler
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Madlavning
+MSG_EMOJISET_CULTURE
+Kultur
+MSG_EMOJISET_YEAREVENTS
+Årets højtider
+MSG_EMOJISET_BUSINESS
+Kontor
+MSG_EMOJISET_ANIMALS
+Dyr
+MSG_EMOJISET_DIACRITICS
+Diakritiske tegn
+MSG_EMOJIBOX_NOEMOJI
+(ingen emoji i denne kategori)
+MSG_EMOJIBOX_NOLIST
+(ingen emojiliste fra denne server)
+MSG_EMOJIBOX_OTHER
+(andet)
+MSG_EMOJIBOX_NONE
+(ingen)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+Emojier fra %s:
+MSG_EMOJIBOX_SERVEREMOJIS
+Serverens emojier:
+MSG_EMOJIBOX_LOADIMAGES
+Hent billeder
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 minutter
+MSG_POLLTIME_1H
+1 time
+MSG_POLLTIME_3H
+3 timer
+MSG_POLLTIME_5H
+5 timer
+MSG_POLLTIME_1D
+1 dag
+MSG_POLLTIME_2D
+2 dage
+MSG_POLLTIME_3D
+3 dage
+MSG_POLLTIME_5D
+5 dage
+MSG_POLLTIME_7D
+7 dage
+MSG_POLLTIME_14D
+14 dage

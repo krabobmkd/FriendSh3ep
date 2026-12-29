@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language deutsch
+## codeset 0
+; German translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Mastodon-Client (in Entwicklung)
+MSG_LOGIN_BUTTON
+Anmelden...
+MSG_NEWTOOT_BUTTON
+Neuer Toot...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Bei Mastodon anmelden
+MSG_LOGIN_SERVER
+Server
+MSG_LOGIN_USER
+Benutzer
+MSG_LOGIN_USERORMAIL
+Benutzer oder E-Mail
+MSG_LOGIN_CODE
+Code
+MSG_LOGIN_LOGIN
+Anmelden
+MSG_LOGIN_DELETE_SERVER
+Server löschen
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Neuen Toot verfassen
+MSG_TOOT_CONTEXT_MODIFY
+Deinen Toot bearbeiten
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Deine Bio bearbeiten
+MSG_TOOT_CONTEXT_POLL
+Neue Umfrage erstellen
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Antwort auf den Toot von %s\n\
+\n\
+Bleib höflich und ruhig,\n\
+ und vermeide Sarkasmus.\n\
+ -- der Ton kommt im Text nicht immer an.\n\
+Du kannst ein besserer Mensch sein.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+Zitat des Toots von %s
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Nachricht an %s
+MSG_TOOT_ATTACH_MEDIA
+Medien anhängen
+MSG_TOOT_POLL_OPTION_FORMAT
+Option %d
+MSG_TOOT_POLL_EXPIRATION
+Laufzeit
+MSG_TOOT_POLL_TYPE
+Typ
+MSG_TOOT_POLL_TYPE_SINGLE
+Einfachauswahl
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Mehrfachauswahl
+MSG_TOOT_SENSITIVE
+Heikler Inhalt
+MSG_TOOT_LANGUAGE
+Sprache
+MSG_TOOT_VISIBILITY_PUBLIC
+Öffentlich
+MSG_TOOT_VISIBILITY_UNLISTED
+Öffentlich (still)
+MSG_TOOT_VISIBILITY_PRIVATE
+Follower
+MSG_TOOT_VISIBILITY_DIRECT
+Private Erwähnung
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Für alle sichtbar, erscheint in öffentlichen Timelines
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Für alle sichtbar, aber nicht in öffentlichen Timelines
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Nur für deine Follower sichtbar
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Nur für @erwähnte Konten sichtbar - wie eine PN
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Alle
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Nur Follower
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Nur ich
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Darf von allen zitiert werden
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Darf von Followern zitiert werden
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Darf nicht zitiert werden
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Ändern
+MSG_TOOT_SEND_REPLY
+Antworten
+MSG_TOOT_SEND_QUOTE
+Zitieren
+MSG_TOOT_CHARS_FORMAT
+%lu / Max.: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Leeren
+MSG_TOOTMENU_UNDO
+Rückgängig
+MSG_TOOTMENU_REDO
+Wiederholen
+MSG_TOOTMENU_CUT
+Ausschneiden
+MSG_TOOTMENU_COPY
+Als UTF-8 kopieren
+MSG_TOOTMENU_PASTE
+Als UTF-8 einfügen
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Unicode-Tricks
+MSG_TOOTMENU_UNICODE_BOLD
+Auswahl fett
+MSG_TOOTMENU_UNICODE_BOLD2
+Auswahl fett 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Auswahl in Courier
+MSG_TOOTMENU_UNICODE_ITALIC
+Auswahl kursiv
+MSG_TOOTMENU_UNICODE_REVERSE
+Auswahl umdrehen
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Konten...
+MSG_MENU_NEW_TOOT
+Neuer Toot...
+MSG_MENU_NEW_POLL
+Neue Umfrage...
+MSG_MENU_BLOCKED_USERS
+Blockierte Benutzer...
+MSG_MENU_BLOCKED_SERVERS
+Blockierte Server...
+MSG_MENU_ABOUT
+Über...
+MSG_MENU_QUIT
+Beenden
+; ---- Menu View ----
+MSG_MENU_VIEW
+Ansicht
+MSG_VIEW_USER
+Profil (deine Beiträge)
+MSG_VIEW_HOME
+Start (Freunde und ihre Boosts)
+MSG_VIEW_LOCAL
+Lokal (dein Server und Boosts)
+MSG_VIEW_FEDERATED
+Föderiert (aus aller Welt)
+MSG_VIEW_SEARCH
+Suche
+MSG_VIEW_NOTIFICATIONS
+Mitteilungen
+MSG_VIEW_BOOKMARK
+Lesezeichen
+MSG_VIEW_NEWS
+Neuigkeiten
+MSG_VIEW_REFRESH
+Aktualisieren
+MSG_MENU_ABOUT_SERVER
+Über diesen Server
+MSG_NEWS_HEADER
+📰 Angesagte Nachrichten aus der Föderation
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Timeline
+MSG_TIMELINE_NEXT_TOOT
+Nächster Toot
+MSG_TIMELINE_TOP
+Zum Anfang
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Autoscroll starten
+MSG_TIMELINE_AUTOSCROLL_STOP
+Autoscroll anhalten
+MSG_TIMELINE_BACK
+Zurück im Verlauf
+MSG_TIMELINE_COPY_TEXT
+Text des Toots kopieren (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Wer hat den Toot favorisiert
+MSG_TIMELINE_WHO_BOOSTED
+Wer hat den Toot geteilt
+; ---- Menu User ----
+MSG_MENU_USER
+Benutzer
+MSG_USER_COPY_URL
+Profil-URL kopieren
+MSG_USER_FOLLOW
+Folgen
+MSG_USER_UNFOLLOW
+Entfolgen
+MSG_USER_BLOCK
+Benutzer blockieren
+MSG_USER_UNBLOCK
+Benutzer freigeben
+MSG_USER_BLOCK_SERVER
+Server blockieren
+MSG_USER_UNBLOCK_SERVER
+Server freigeben
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Einstellungen
+MSG_SETTINGS_THEME
+Design-Einstellungen
+MSG_SETTINGS_GENERAL
+Allgemeine Einstellungen
+MSG_SETTINGS_FONTSIZEM
+Schriftgröße -
+MSG_SETTINGS_FONTSIZEP
+Schriftgröße +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Schrift- und Design-Einstellungen
+MSG_THEMEV_OPTIONS_GROUP
+Optionen
+MSG_THEMEV_ANTIALIAS
+Kantenglättung, wenn möglich
+MSG_THEMEV_EMOJIQUALITY
+Emoji-Qualität
+MSG_THEMEV_EMOJIQ_LOW
+Niedrig
+MSG_THEMEV_EMOJIQ_SCALING
+Bessere Skalierung
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Besser + volle Überblendung
+MSG_THEMEV_FONTS_GROUP
+Schriften
+MSG_THEMEV_PRIMARY
+Hauptschrift
+MSG_THEMEV_FALLBACK1
+Ersatzschrift 1
+MSG_THEMEV_FALLBACK2
+Ersatzschrift 2
+MSG_THEMEV_FALLBACK3
+Ersatzschrift 3
+MSG_THEMEV_EMOJIFONT
+Emoji-Schrift, Knöpfe
+MSG_THEMEV_COLOREMOJIFONT
+Emoji-Schrift, farbig
+MSG_THEMEV_PRESETS_GROUP
+Voreinstellungen
+MSG_THEMEV_PRESET_LOW
+Niedrige Qualität
+MSG_THEMEV_PRESET_HQ
+Hohe Qualität
+MSG_THEMEV_PRESET_MONO
+Feste Breite
+MSG_THEMEV_THEME_GROUP
+Design
+MSG_THEMEV_THEME_NAME
+Design
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Designs suchen
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Allgemeine Einstellungen
+MSG_SETTINGSV_PATHS_GROUP
+Pfade
+MSG_SETTINGSV_CACHE_PATH
+Cache-Verzeichnis
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Anwenden
+MSG_SETTINGSV_USERDATA_PATH
+Benutzerdaten-Verzeichnis
+MSG_SETTINGSV_CACHE_GROUP
+Cache
+MSG_SETTINGSV_MAX_CACHE_SIZE
+Max. Cache-Größe (MB)
+MSG_SETTINGSV_FLUSH_CACHE
+Cache leeren
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Server-Abfrage
+MSG_SETTINGSV_CHECK_INTERVAL
+Intervall (Sekunden)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Große Avatare behalten
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Große Vorschaubilder behalten
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Vorschaubilder & Icons
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Größere Vorschaubilder
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Quelle der Vorschaubilder verkleinern
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Vorschaubilder nur bei Klick
+MSG_SETTINGSV_SCALING_QUALITY
+Skalierungsqualität
+MSG_SETTINGSV_SCALEQ_FAST
+Schnell linear (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Schnell bilinear (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Voll trilinear (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+RGB-Zeichenfunktion
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Intern bilinear (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Diese Einstellungen erfordern einen Neustart)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Wiedergabe der Timeline
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Zeit pro Toot (Sekunden)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Sanftes Autoscrollen
+MSG_SETTINGSV_URLLINK_GROUP
+URL-Links
+MSG_SETTINGSV_URLLINK_ACTION
+Aktion für URL-Links
+MSG_SETTINGSV_URLLINK_ASK
+Fragen
+MSG_SETTINGSV_URLLINK_OPENURL
+OpenURL verwenden
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+In die Zwischenablage kopieren
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+.zip,.lha direkt herunterladen
+MSG_SETTINGSV_DOWNLOAD_PATH
+Download-Verzeichnis
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Toot-Aktionen nur mit Doppelklick
+MSG_SETTINGSV_TAB_USEREXP
+Bedienung
+MSG_SETTINGSV_TAB_PATHSCACHE
+Pfade & Cache
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Das Netz wird im Fediverse ausgeworfen...
+MSG_SEARCHV_WAIT2
+Toots werden durch die Herde gejagt...
+MSG_SEARCHV_WAIT3
+Das Gedächtnis des Elefanten wird durchsucht...
+MSG_SEARCHV_WAIT4
+Timelines werden durchkämmt, Toot für Toot...
+MSG_SEARCH_TYPE_WORD
+Wort
+MSG_SEARCH_TYPE_PEOPLE
+Personen
+MSG_SEARCH_TYPE_SERVER
+Server
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Netzwerk
+MSG_NETWORKV_COL_NAME
+Name
+MSG_NETWORKV_COL_PROGRESS
+Fortschritt
+MSG_NETWORKV_COL_STATUS
+Status
+MSG_NETWORKV_STATUS_ON
+Aktiv
+MSG_NETWORKV_STATUS_OK
+OK
+MSG_NETWORKV_STATUS_ERROR
+Fehler
+MSG_NETWORKV_IDLE
+Keine Downloads
+MSG_NETWORKV_DOWNLOADING
+%lu Datei(en) werden geladen
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - Warnung beim ersten Start
+MSG_FIRSTUSE_TEXT
+\n\
+ WARNUNG BEIM ERSTEN START!\n\
+\n\
+ Dieses Programm schreibt laufend viele Megabyte in einen Cache.\n\
+ Das ist gefährlich, wenn deine Laufwerke nicht ganz zuverlässig sind.\n\
+\n\
+ Wenn dein Amiga oft Laufwerke validiert (langsamer Start) oder\n\
+ immer wieder Festplattenprobleme hat, solltest du ihn unbedingt\n\
+ von einer Fachwerkstatt prüfen lassen.\n\
+\n\
+ Du kannst den Cache auch auf ein Laufwerk ohne wichtige Daten\n\
+ legen. 80 MB sind das Minimum. Mit mehr als 128 MB schont\n\
+ RAM:T/cache dein Laufwerk und beschleunigt FriendSh3ep.\n\
+\n\
+ Das ganze Verzeichnis .cache darf jederzeit gelöscht werden.\n\
+ PROGDIR: ist einfach dein Installationsverzeichnis.\n\
+\n\
+ Wähle das Cache-Verzeichnis:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Beenden
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+Der Cache des Bildes ist abgelaufen.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Profil
+MSG_NAV_HOME
+Start
+MSG_NAV_LOCAL
+Lokal
+MSG_NAV_FEDERATED
+Föderiert
+MSG_NAV_SEARCH
+Suche
+MSG_NAV_NOTIFICATIONS
+Mitteil.
+MSG_NAV_BOOKMARKS
+Lesez.
+MSG_NAV_NEWS
+News
+MSG_TITLEBAR_ACCOUNTS
+Konten
+MSG_TITLEBAR_NEWTOOT
+Toot+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Wird geladen…
+MSG_WAIT_CONNECTING
+Verbindung zum Server wird hergestellt...
+MSG_WAIT_OPENURL
+Öffne die URL im Browser,\n\
+füge dann den Code ein und klicke auf Anmelden.
+MSG_WAIT_VERIFYING
+Konto wird überprüft...
+MSG_WAIT_NOCONNECTION
+Keine Verbindung.\n\
+Internet und AmiSSLv5 werden benötigt.
+MSG_WAIT_NOACCOUNT
+Kein Konto.\n\
+Öffne das Anmeldefenster, um dich zu verbinden.
+MSG_WAIT_TOKENEXPIRED
+Dein Token ist abgelaufen.\n\
+Du musst dich erneut über die URL anmelden.
+MSG_WAIT_ANONYMOUS
+Anonyme Verbindung.\n\
+Öffne das Anmeldefenster, um ein Konto hinzuzufügen.
+MSG_WAIT_NOINTERNET
+Keine Internetverbindung.
+MSG_WAIT_LISTUNAVAILABLE
+Diese Liste ist eventuell nicht verfügbar (Serverfehler oder durch Privatsphäre-Einstellungen verborgen).
+MSG_WAIT_SERVERERROR
+Serverfehler.
+MSG_WAIT_AUTHFAILED
+Authentifizierung fehlgeschlagen.
+MSG_WAIT_LOGINREQUIRED
+Dieser Server verlangt dafür eine Anmeldung.\n\
+Versuche einen anderen Server oder melde dich an.
+MSG_WAIT_CONNECTIONERROR
+Verbindungsfehler.
+MSG_WAIT_UPDATING
+Wird aktualisiert...
+MSG_WAIT_NOTHINGFOUND
+Nichts gefunden.
+MSG_WAIT_CONNECTED
+Konto verbunden.
+MSG_WAIT_BROWSINGANON
+Anonymes Lesen.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Folgt dir
+MSG_TL_LOADNEWER
+Nach Neuem suchen
+MSG_TL_LOADOLDER
+Mehr laden…
+MSG_TL_BLOCKSERVER
+Server blockieren
+MSG_TL_UNBLOCKSERVER
+Server freigeben
+MSG_TL_FOLLOWREQUEST
+möchte dir folgen
+MSG_TL_FOLLOWEDYOU
+folgt dir jetzt
+MSG_TL_HIDESENSITIVE
+Heiklen Inhalt verbergen
+MSG_TL_SHOWSENSITIVE
+Heiklen Inhalt anzeigen
+MSG_TL_VOTE
+Abstimmen
+MSG_TL_NFOLLOWERS
+%lu Follower
+MSG_TL_NFOLLOWING
+%lu gefolgt
+MSG_TL_FOLLOWING
+Gefolgt
+MSG_TL_FOLLOW
+Folgen
+MSG_TL_UNBLOCK
+Freigeben
+MSG_TL_MESSAGE
+Nachricht
+MSG_TL_MODIFY
+Ändern
+MSG_TL_DELETE
+Löschen
+MSG_TL_BOOSTEDYOURS
+%s hat deinen Toot geteilt
+MSG_TL_FAVEDYOURS
+%s hat deinen Toot favorisiert
+MSG_TL_POLLENDED
+Die Umfrage von %s ist beendet
+MSG_TL_EDITED
+Ein Toot von %s, mit dem du interagiert hast, wurde bearbeitet
+MSG_TL_REPLY
+Antworten
+MSG_TL_BOOST
+Teilen
+MSG_TL_BOOKMARK
+Merken
+MSG_TL_POLLCLOSED
+Umfrage beendet
+MSG_TL_DAYLEFT
+noch %ld Tag
+MSG_TL_DAYSLEFT
+noch %ld Tage
+MSG_TL_HOURLEFT
+noch %ld Stunde
+MSG_TL_HOURSLEFT
+noch %ld Stunden
+MSG_TL_MINUTELEFT
+noch %ld Minute
+MSG_TL_MINUTESLEFT
+noch %ld Minuten
+MSG_TL_NVOTES
+%lu Stimmen
+MSG_TL_ALREADYVOTED
+Bereits abgestimmt
+MSG_TL_BOOSTED
+Geteilt von %s
+MSG_TL_SOMEONE
+Jemand
+MSG_TL_IMAGEEXPIRED
+Der Cache des Bildes ist abgelaufen.
+MSG_TL_THREADUP
+Diskussion nach oben folgen
+MSG_TL_THREADDOWN
+Diskussion folgen
+MSG_TL_ORIGINALTEXT
+Originaltext
+MSG_TL_TRANSLATE
+Übersetzen
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Blockierte Benutzer
+MSG_LIST_BLOCKEDSERVERS
+Blockierte Server
+MSG_LIST_FAVOURITEDBY
+Favorisiert von
+MSG_LIST_BOOSTEDBY
+Geteilt von
+MSG_LIST_FOLLOWERS
+Follower von @%s
+MSG_LIST_FOLLOWING
+Gefolgt von @%s
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+Max. Beitragslänge: %lu Zeichen
+MSG_INST_ATTACHMENTS
+Anhänge: bis zu %lu pro Beitrag
+MSG_INST_IMAGESIZE
+Bilder bis %lu MB
+MSG_INST_VIDEOSIZE
+Video bis %lu MB
+MSG_INST_POLLS
+Umfragen: bis zu %lu Optionen
+MSG_INST_POLLDAYS
+bis zu %lu Tage
+MSG_INST_TRANSLATION_YES
+Übersetzung: unterstützt
+MSG_INST_TRANSLATION_NO
+Übersetzung: nicht unterstützt
+MSG_INST_REG_OPEN
+Registrierung: offen
+MSG_INST_REG_APPROVAL
+Registrierung: offen (Genehmigung nötig)
+MSG_INST_REG_CLOSED
+Registrierung: geschlossen
+MSG_INST_USERS
+Benutzer:
+MSG_INST_USERS_TOTAL
+%lu insgesamt
+MSG_INST_USERS_ACTIVE
+%lu aktiv in diesem Monat
+MSG_INST_STATUSES
+Beiträge: %lu
+MSG_INST_CONTACT
+Kontakt:
+MSG_INST_RULES
+Regeln:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Gib Server und Benutzer ein und klicke auf Anmelden,\n\
+ um die Autorisierungs-URL zu erhalten.
+MSG_LOGIN_HELP_CODE
+URL in die Zwischenablage kopiert.\n\
+ Öffne sie im Browser, autorisiere die App,\n\
+füge dann den Code unten ein und sende ihn ab.
+MSG_LOGIN_ANONYMOUS
+Anonym
+MSG_LOGIN_SUBMITCODE
+Code absenden
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+OK
+MSG_REQ_OKCANCEL_GADGETS
+OK|Abbrechen
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Umfragefehler
+MSG_REQ_POLLERROR_BODY
+Eine Umfrage braucht mindestens 2 Antworten (Option 1 und Option 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Fehler beim Anhang
+MSG_REQ_ATTACH_BADTYPE
+Dieser Dateityp wird nicht unterstützt.
+MSG_REQ_ATTACH_MISSING
+Die angehängte Datei wurde nicht gefunden.
+MSG_REQ_ATTACH_TOOBIG
+Die angehängte Datei ist zu groß.
+MSG_REQ_ATTACH_UPLOAD
+Die angehängte Datei konnte nicht hochgeladen werden.\n\
+Prüfe die Verbindung und versuche es erneut, oder entferne den Anhang.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Anmeldefehler
+MSG_REQ_LOGINERROR_BODY
+Der Autorisierungscode wurde nicht akzeptiert.\n\
+Prüfe den Code und versuche es erneut.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Toot-Fehler
+MSG_REQ_TOOTERROR_POST
+Der Toot konnte nicht gesendet werden.\n\
+Prüfe die Verbindung und versuche es erneut.
+MSG_REQ_TOOTERROR_EDIT
+Die Änderung konnte nicht gespeichert werden.\n\
+Prüfe die Verbindung und versuche es erneut.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Profilfehler
+MSG_REQ_PROFILEERROR_BODY
+Deine Bio konnte nicht aktualisiert werden.\n\
+Prüfe die Verbindung und versuche es erneut.
+MSG_REQ_REALACCOUNT
+Melde dich mit einem echten Konto an, um zu tooten.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Benutzer freigeben
+MSG_REQ_UNBLOCKUSER_BODY
+Diesen Benutzer freigeben?
+MSG_REQ_UNBLOCK_GADGETS
+Freigeben|Abbrechen
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Server blockieren
+MSG_REQ_BLOCKSERVER_BODY
+Diesen Server blockieren?\n\
+Du siehst dann keine Beiträge mehr von ihm.
+MSG_REQ_BLOCK_GADGETS
+Blockieren|Abbrechen
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Server freigeben
+MSG_REQ_UNBLOCKSERVER_BODY
+Diesen Server freigeben?
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Toot teilen
+MSG_REQ_SHARE_BODY
+Diesen Toot teilen?
+MSG_REQ_SHARE_GADGETS
+Teilen|Zitieren|Abbrechen
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Toot löschen
+MSG_REQ_DELETE_BODY
+Diesen Toot löschen?\n\
+Das kann nicht rückgängig gemacht werden.
+MSG_REQ_DELETE_GADGETS
+Löschen|Abbrechen
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Abstimmen
+MSG_REQ_VOTE_ONE
+Für Option %s stimmen?
+MSG_REQ_VOTE_MANY
+Für die Optionen %s stimmen?
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Link öffnen
+MSG_REQ_OPENLINK_BODY
+Öffnen mit?
+MSG_REQ_OPENLINK_GADGETS
+In die Zwischenablage|Mit OpenURL öffnen|Abbrechen
+MSG_REQ_COPYLINK_GADGETS
+In die Zwischenablage|Abbrechen
+MSG_REQ_DOWNLOADTO
+Datei herunterladen nach
+MSG_ABOUT_TITLE
+Über FriendSh3ep
+MSG_ABOUT_INTRO
+Ein Mastodon-Client für AmigaOS\n\
+ von krb.\n\
+ Lizenz LGPL - Quellen unter:
+MSG_ABOUT_VERSION
+Version %s
+MSG_ABOUT_BUILTWITH
+Erstellt mit
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+Heruntergeladen: %s
+MSG_NETWORKV_FAILED
+Download fehlgeschlagen: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Medien
+MSG_MEDIAMENU_MEDIA
+Medien
+MSG_MEDIAMENU_CLOSE
+Schließen
+MSG_MEDIAMENU_SAVEIMAGE
+Bild speichern...
+MSG_MEDIAMENU_SAVEAUDIO
+Audio speichern...
+MSG_MEDIAMENU_GETVIDEO
+Ganzes Video herunterladen...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Bild speichern
+MSG_MEDIA_SAVEAUDIO_TITLE
+Audio speichern
+MSG_MEDIA_LOADING
+Medien werden geladen...
+MSG_MEDIA_LOADINGAUDIO
+Audio wird geladen...
+MSG_MEDIA_LOADFAILED
+Medien konnten nicht geladen werden.
+MSG_MEDIA_AUDIOFAILED
+Audio konnte nicht geladen werden.
+MSG_MEDIA_STARTING
+Wiedergabe wird gestartet...
+MSG_MEDIA_STARTFAILED
+Wiedergabe konnte nicht gestartet werden.
+MSG_MEDIA_BADAUDIOFORMAT
+Dieses Audioformat wird noch nicht unterstützt.
+MSG_MEDIA_IMAGEFAILED
+Dieses Bild konnte nicht angezeigt werden.
+MSG_MEDIA_PLAYING
+Wiedergabe...
+MSG_MEDIA_STOPPED
+Gestoppt.
+MSG_MEDIA_PAUSED
+Pausiert.
+MSG_MEDIA_NEEDSAHI
+Für mp3 werden AHI und mpega.library benötigt.
+MSG_MEDIA_PLAYFAILED
+Dieses Audio konnte nicht abgespielt werden.
+MSG_MEDIA_FINISHED
+Beendet.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Satz:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode (hex):
+MSG_EMOJISET_POPULAR
+Beliebte Emojis
+MSG_EMOJISET_URBAN
+Stadt-Emojis
+MSG_EMOJISET_NATURE
+Natur-Emojis
+MSG_EMOJISET_SYMBOLS
+Symbole
+MSG_EMOJISET_SPORTS
+Sport
+MSG_EMOJISET_KATAKANA
+Katakana
+MSG_EMOJISET_COOKING
+Küche
+MSG_EMOJISET_CULTURE
+Kultur
+MSG_EMOJISET_YEAREVENTS
+Feste im Jahr
+MSG_EMOJISET_BUSINESS
+Büro
+MSG_EMOJISET_ANIMALS
+Tiere
+MSG_EMOJISET_DIACRITICS
+Diakritische Zeichen
+MSG_EMOJIBOX_NOEMOJI
+(keine Emojis in dieser Kategorie)
+MSG_EMOJIBOX_NOLIST
+(keine Emoji-Liste von diesem Server)
+MSG_EMOJIBOX_OTHER
+(andere)
+MSG_EMOJIBOX_NONE
+(keine)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+Emojis von %s:
+MSG_EMOJIBOX_SERVEREMOJIS
+Server-Emojis:
+MSG_EMOJIBOX_LOADIMAGES
+Bilder laden
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 Minuten
+MSG_POLLTIME_1H
+1 Stunde
+MSG_POLLTIME_3H
+3 Stunden
+MSG_POLLTIME_5H
+5 Stunden
+MSG_POLLTIME_1D
+1 Tag
+MSG_POLLTIME_2D
+2 Tage
+MSG_POLLTIME_3D
+3 Tage
+MSG_POLLTIME_5D
+5 Tage
+MSG_POLLTIME_7D
+7 Tage
+MSG_POLLTIME_14D
+14 Tage

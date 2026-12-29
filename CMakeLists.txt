@@ -28,12 +28,6 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../amigacommonlibs/extrasdk/ Ope
 # to see them. Configure with -DFS3E_DEBUG_LOG=ON.
 option(FS3E_DEBUG_LOG "Enable bdbprintf debug output (GUI + network)" OFF)
 
-# "No theme" title bar close/iconify/altpos/depth buttons: ON = the OS's own
-# window-border images (sysiclass, see fs3etbdefaultbtn.c), OFF = the small
-# built-in penmap glyphs in a dpiHeight square cell. Configure with
-# -DFS3E_TB_SYSIMAGES=ON to re-enable.
-option(FS3E_TB_SYSIMAGES "Use OS sysiclass images for no-theme title bar buttons" ON)
-
 # ---- Network process static library --------------------------------------
 # Standalone, no GUI includes; runs in its own CreateNewProc() task.
 add_subdirectory(network_fs3e)
@@ -166,10 +160,6 @@ add_executable(FriendSh3ep ${FRIENDSH3EP_SOURCES} ${FRIENDSH3EP_HEADERS})
 
 if(FS3E_DEBUG_LOG)
     target_compile_definitions(FriendSh3ep PRIVATE USE_DEBUG_BDBPRINT=1)
-endif()
-
-if(FS3E_TB_SYSIMAGES)
-    target_compile_definitions(FriendSh3ep PRIVATE FS3E_TB_SYSIMAGES=1)
 endif()
 
 target_link_libraries(FriendSh3ep PRIVATE fs3enet)

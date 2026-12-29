@@ -100,7 +100,7 @@ extern WORD windowDragLastScreenY;
 
 /* Title bar button cell size: from the theme image when loaded
  * (FS3EStyle_LoadThemeImages sets tbButtonWidth/Height > 0), else from
- * the built-in default images (OS sysiclass glyphs, see
+ * the built-in default images (see
  * fs3etbdefaultbtn.h), else a dpiH x dpiH square. */
 static void tbl_button_size(UWORD dpiH, FS3EStyle *style, WORD *btnW, WORD *btnH)
 {

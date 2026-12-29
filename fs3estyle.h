@@ -225,23 +225,17 @@ typedef struct {
 
     /* The 4 built-in glyphs used for whichever tbImages[] slot(s) aren't
      * loaded from a theme -- i.e. the "no theme" state, and any slot a
-     * theme's tbbuttons.png doesn't cover. The OS's own window-border
-     * sysiclass images (close/iconify/zoom/depth) when available, else a
-     * penmap.image fallback glyph -- see fs3etbdefaultbtn.h. Unlike tbImages[],
+     * theme's tbbuttons.png doesn't cover. penmap.image
+     * objects over a built-in copy of the themes' elquatroicons18.iff
+     * -- see fs3etbdefaultbtn.h. Unlike tbImages[],
      * these are created once (FS3EStyle_CreateDefaultButtonImages, called
      * from GenericOpenWindow) and persist for the whole app run, disposed
      * only by FS3EStyle_FreeThemeImages() at final teardown -- see
      * fs3etbdefaultbtn.h for why button.gadget needs a real image here
      * instead of a literal NULL GA_Image. */
     struct Image *tbDefaultImages[FS3ESTYLE_TBBUTTON_COUNT];
-    /* DrawInfo (and the screen it came from) the sysiclass glyphs above
-     * were built with -- kept for their whole lifetime, released together
-     * with them. */
-    struct DrawInfo *tbDefaultDri;
-    struct Screen   *tbDefaultScreen;
-    /* Largest Width/Height among tbDefaultImages[] -- TitleBarLayout's
-     * button cell size when no theme sets tbButtonWidth/Height (system
-     * images don't fit a dpiHeight square). 0 if none built. */
+    /* tbDefaultImages[] cell size -- TitleBarLayout's button cell size when
+     * no theme sets tbButtonWidth/Height. 0 if none built. */
     WORD tbDefaultButtonWidth;
     WORD tbDefaultButtonHeight;
 

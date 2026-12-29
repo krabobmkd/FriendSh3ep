@@ -1,0 +1,821 @@
+## version $VER: FriendSh3ep.catalog 1.0 (29.12.2026)
+## language greek
+## codeset 10
+; Greek translation of FriendSh3ep. This file is in UTF-8: compile it with
+; ../mkcatalogs.py, not with FlexCat.
+;
+; ---- Main window ----
+MSG_WINDOW_TITLE
+FriendSh3ep - Πρόγραμμα Mastodon (υπό ανάπτυξη)
+MSG_LOGIN_BUTTON
+Σύνδεση...
+MSG_NEWTOOT_BUTTON
+Νέο toot...
+; ---- Login window ----
+MSG_LOGIN_TITLE
+Σύνδεση στο Mastodon
+MSG_LOGIN_SERVER
+Διακομιστής
+MSG_LOGIN_USER
+Χρήστης
+MSG_LOGIN_USERORMAIL
+Χρήστης ή e-mail
+MSG_LOGIN_CODE
+Κωδικός
+MSG_LOGIN_LOGIN
+Σύνδεση
+MSG_LOGIN_DELETE_SERVER
+Διαγραφή διακομιστή
+; ---- Toot window ----
+MSG_TOOT_TITLE
+Toot
+MSG_TOOT_CONTEXT_NEW
+Δημιουργία νέου toot
+MSG_TOOT_CONTEXT_MODIFY
+Επεξεργασία του toot σας
+MSG_TOOT_CONTEXT_MODIFY_BIO
+Επεξεργασία του βιογραφικού σας
+MSG_TOOT_CONTEXT_POLL
+Δημιουργία νέας δημοσκόπησης
+MSG_TOOT_CONTEXT_REPLY_FORMAT
+Απάντηση στο toot: %s\n\
+\n\
+Μείνετε ευγενικοί και ήρεμοι,\n\
+ και αποφύγετε τον σαρκασμό.\n\
+ -- το ύφος δεν φαίνεται πάντα στο κείμενο.\n\
+Μπορείτε να γίνετε καλύτερος άνθρωπος.❤
+MSG_TOOT_CONTEXT_QUOTE_FORMAT
+Παράθεση του toot: %s
+MSG_TOOT_CONTEXT_MESSAGE_FORMAT
+Μήνυμα προς %s
+MSG_TOOT_ATTACH_MEDIA
+Επισύναψη
+MSG_TOOT_POLL_OPTION_FORMAT
+Επιλογή %d
+MSG_TOOT_POLL_EXPIRATION
+Διάρκεια
+MSG_TOOT_POLL_TYPE
+Τύπος
+MSG_TOOT_POLL_TYPE_SINGLE
+Μία επιλογή
+MSG_TOOT_POLL_TYPE_MULTIPLE
+Πολλές επιλογές
+MSG_TOOT_SENSITIVE
+Ευαίσθητο περιεχόμενο
+MSG_TOOT_LANGUAGE
+Γλώσσα
+MSG_TOOT_VISIBILITY_PUBLIC
+Δημόσιο
+MSG_TOOT_VISIBILITY_UNLISTED
+Δημόσιο (ήσυχο)
+MSG_TOOT_VISIBILITY_PRIVATE
+Ακόλουθοι
+MSG_TOOT_VISIBILITY_DIRECT
+Ιδιωτική αναφορά
+MSG_TOOT_VISIBILITY_MEANING_PUBLIC
+Ορατό σε όλους, εμφανίζεται στις δημόσιες ροές
+MSG_TOOT_VISIBILITY_MEANING_UNLISTED
+Ορατό σε όλους, αλλά όχι στις δημόσιες ροές
+MSG_TOOT_VISIBILITY_MEANING_PRIVATE
+Ορατό μόνο στους ακολούθους σας
+MSG_TOOT_VISIBILITY_MEANING_DIRECT
+Ορατό μόνο σε όσους αναφέρονται με @ - σαν ΠΜ
+MSG_TOOT_QUOTEPOLICY_PUBLIC
+Όλοι
+MSG_TOOT_QUOTEPOLICY_FOLLOWERS
+Μόνο ακόλουθοι
+MSG_TOOT_QUOTEPOLICY_NOBODY
+Μόνο εγώ
+MSG_TOOT_QUOTEPOLICY_MEANING_PUBLIC
+Μπορούν να το παραθέσουν όλοι
+MSG_TOOT_QUOTEPOLICY_MEANING_FOLLOWERS
+Μπορούν να το παραθέσουν οι ακόλουθοι
+MSG_TOOT_QUOTEPOLICY_MEANING_NOBODY
+Δεν επιτρέπεται η παράθεση
+MSG_TOOT_SEND
+Toot
+MSG_TOOT_SEND_MODIFY
+Αλλαγή
+MSG_TOOT_SEND_REPLY
+Απάντηση
+MSG_TOOT_SEND_QUOTE
+Παράθεση
+MSG_TOOT_CHARS_FORMAT
+%lu / Μέγ.: %s
+; ---- Menus of the toot window ----
+MSG_TOOTMENU_TOOT
+Toot
+MSG_TOOTMENU_CLEAR
+Καθαρισμός
+MSG_TOOTMENU_UNDO
+Αναίρεση
+MSG_TOOTMENU_REDO
+Επανάληψη
+MSG_TOOTMENU_CUT
+Αποκοπή
+MSG_TOOTMENU_COPY
+Αντιγραφή ως UTF-8
+MSG_TOOTMENU_PASTE
+Επικόλληση ως UTF-8
+MSG_TOOTMENU_EMOJIBOX
+Emoji Box
+MSG_TOOTMENU_UNICODE
+Κόλπα Unicode
+MSG_TOOTMENU_UNICODE_BOLD
+Επιλογή σε έντονα
+MSG_TOOTMENU_UNICODE_BOLD2
+Επιλογή σε έντονα 2
+MSG_TOOTMENU_UNICODE_COURRIER
+Επιλογή σε Courier
+MSG_TOOTMENU_UNICODE_ITALIC
+Επιλογή σε πλάγια
+MSG_TOOTMENU_UNICODE_REVERSE
+Αναποδογύρισμα επιλογής
+; ---- Menu FriendSh3ep ----
+MSG_MENU_FRIENDSH3EP
+FriendSh3ep
+MSG_MENU_ACCOUNTS
+Λογαριασμοί...
+MSG_MENU_NEW_TOOT
+Νέο toot...
+MSG_MENU_NEW_POLL
+Νέα δημοσκόπηση...
+MSG_MENU_BLOCKED_USERS
+Αποκλεισμένοι χρήστες...
+MSG_MENU_BLOCKED_SERVERS
+Αποκλεισμένοι διακομιστές...
+MSG_MENU_ABOUT
+Πληροφορίες...
+MSG_MENU_QUIT
+Έξοδος
+; ---- Menu View ----
+MSG_MENU_VIEW
+Προβολή
+MSG_VIEW_USER
+Προφίλ (οι αναρτήσεις σας)
+MSG_VIEW_HOME
+Αρχική (φίλοι και οι προωθήσεις τους)
+MSG_VIEW_LOCAL
+Τοπική (ο διακομιστής σας)
+MSG_VIEW_FEDERATED
+Ομοσπονδιακή (όλος ο κόσμος)
+MSG_VIEW_SEARCH
+Αναζήτηση
+MSG_VIEW_NOTIFICATIONS
+Ειδοποιήσεις
+MSG_VIEW_BOOKMARK
+Σελιδοδείκτες
+MSG_VIEW_NEWS
+Νέα
+MSG_VIEW_REFRESH
+Ανανέωση
+MSG_MENU_ABOUT_SERVER
+Σχετικά με τον διακομιστή
+MSG_NEWS_HEADER
+📰 Δημοφιλή νέα από την ομοσπονδία
+; ---- Menu Timeline ----
+MSG_MENU_TIMELINE
+Ροή
+MSG_TIMELINE_NEXT_TOOT
+Επόμενο toot
+MSG_TIMELINE_TOP
+Μετάβαση στην αρχή
+MSG_TIMELINE_AUTOSCROLL_PLAY
+Έναρξη αυτόματης κύλισης
+MSG_TIMELINE_AUTOSCROLL_STOP
+Διακοπή αυτόματης κύλισης
+MSG_TIMELINE_BACK
+Πίσω στο ιστορικό
+MSG_TIMELINE_COPY_TEXT
+Αντιγραφή κειμένου toot (UTF-8)
+MSG_TIMELINE_WHO_FAVED
+Ποιοι το έκαναν αγαπημένο
+MSG_TIMELINE_WHO_BOOSTED
+Ποιοι προώθησαν το toot
+; ---- Menu User ----
+MSG_MENU_USER
+Χρήστης
+MSG_USER_COPY_URL
+Αντιγραφή URL προφίλ
+MSG_USER_FOLLOW
+Ακολουθήστε
+MSG_USER_UNFOLLOW
+Διακοπή ακολούθησης
+MSG_USER_BLOCK
+Αποκλεισμός χρήστη
+MSG_USER_UNBLOCK
+Άρση αποκλεισμού χρήστη
+MSG_USER_BLOCK_SERVER
+Αποκλεισμός διακομιστή
+MSG_USER_UNBLOCK_SERVER
+Άρση αποκλεισμού διακομιστή
+; ---- Menu Settings ----
+MSG_MENU_SETTINGS
+Ρυθμίσεις
+MSG_SETTINGS_THEME
+Ρυθμίσεις θέματος
+MSG_SETTINGS_GENERAL
+Γενικές ρυθμίσεις
+MSG_SETTINGS_FONTSIZEM
+Μέγεθος γραμμάτων -
+MSG_SETTINGS_FONTSIZEP
+Μέγεθος γραμμάτων +
+; ---- Font & Theme window ----
+MSG_THEMEV_TITLE
+Ρυθμίσεις γραμματοσειρών και θέματος
+MSG_THEMEV_OPTIONS_GROUP
+Επιλογές
+MSG_THEMEV_ANTIALIAS
+Εξομάλυνση όταν είναι δυνατό
+MSG_THEMEV_EMOJIQUALITY
+Ποιότητα emoji
+MSG_THEMEV_EMOJIQ_LOW
+Χαμηλή
+MSG_THEMEV_EMOJIQ_SCALING
+Καλύτερη κλιμάκωση
+MSG_THEMEV_EMOJIQ_FULLBLEND
+Καλύτερη + πλήρης μίξη
+MSG_THEMEV_FONTS_GROUP
+Γραμματοσειρές
+MSG_THEMEV_PRIMARY
+Κύρια γραμματοσειρά
+MSG_THEMEV_FALLBACK1
+Εφεδρική 1
+MSG_THEMEV_FALLBACK2
+Εφεδρική 2
+MSG_THEMEV_FALLBACK3
+Εφεδρική 3
+MSG_THEMEV_EMOJIFONT
+Emoji για κουμπιά
+MSG_THEMEV_COLOREMOJIFONT
+Έγχρωμα emoji
+MSG_THEMEV_PRESETS_GROUP
+Προεπιλογές
+MSG_THEMEV_PRESET_LOW
+Χαμηλή ποιότητα
+MSG_THEMEV_PRESET_HQ
+Υψηλή ποιότητα
+MSG_THEMEV_PRESET_MONO
+Σταθερό πλάτος
+MSG_THEMEV_THEME_GROUP
+Θέμα
+MSG_THEMEV_THEME_NAME
+Θέμα
+MSG_THEMEV_THEME_NONE
+-
+MSG_THEMEV_SCAN_THEMES
+Αναζήτηση θεμάτων
+; ---- General settings window ----
+MSG_SETTINGSV_TITLE
+Γενικές ρυθμίσεις
+MSG_SETTINGSV_PATHS_GROUP
+Διαδρομές
+MSG_SETTINGSV_CACHE_PATH
+Κατάλογος cache
+MSG_SETTINGSV_CACHE_PATH_APPLY
+Εφαρμογή
+MSG_SETTINGSV_USERDATA_PATH
+Κατάλογος δεδομένων χρήστη
+MSG_SETTINGSV_CACHE_GROUP
+Cache
+MSG_SETTINGSV_MAX_CACHE_SIZE
+Μέγ. μέγεθος cache (MB)
+MSG_SETTINGSV_FLUSH_CACHE
+Άδειασμα cache
+MSG_SETTINGSV_SERVERCHECK_GROUP
+Έλεγχος διακομιστή
+MSG_SETTINGSV_CHECK_INTERVAL
+Διάστημα (δευτερόλεπτα)
+MSG_SETTINGSV_KEEP_BIG_USERICONS
+Διατήρηση μεγάλων εικονιδίων χρηστών
+MSG_SETTINGSV_KEEP_BIG_THUMBNAILS
+Διατήρηση μεγάλων μικρογραφιών
+MSG_SETTINGSV_THUMBNAILS_GROUP
+Μικρογραφίες και εικονίδια
+MSG_SETTINGSV_BIGGER_THUMBNAILS
+Μεγαλύτερες μικρογραφίες
+MSG_SETTINGSV_MINIFY_THUMBNAILS
+Σμίκρυνση πηγής μικρογραφιών
+MSG_SETTINGSV_THUMBS_ONLY_ON_CLICK
+Μικρογραφίες μόνο με κλικ
+MSG_SETTINGSV_SCALING_QUALITY
+Ποιότητα κλιμάκωσης
+MSG_SETTINGSV_SCALEQ_FAST
+Γρήγορη γραμμική (68020)
+MSG_SETTINGSV_SCALEQ_BILINEAR
+Γρήγορη διγραμμική (68030)
+MSG_SETTINGSV_SCALEQ_TRILINEAR
+Πλήρης τριγραμμική (>=68060)
+MSG_SETTINGSV_RGB_DRAW_FUNCTION
+Συνάρτηση σχεδίασης RGB
+MSG_SETTINGSV_RGBDRAW_SCALEPIXELARRAY
+ScalePixelArray()
+MSG_SETTINGSV_RGBDRAW_INTERNAL_BILINEAR
+Εσωτερική διγραμμική (>=68060)
+MSG_SETTINGSV_THUMBNAILS_RESTART_NOTE
+(Οι ρυθμίσεις απαιτούν επανεκκίνηση)
+MSG_SETTINGSV_TOOTPLAYBACK_GROUP
+Αναπαραγωγή ροής
+MSG_SETTINGSV_PLAY_TOOT_TIME
+Χρόνος ανά toot (δευτερόλεπτα)
+MSG_SETTINGSV_SMOOTH_AUTO_SCROLL
+Ομαλή αυτόματη κύλιση
+MSG_SETTINGSV_URLLINK_GROUP
+Σύνδεσμοι URL
+MSG_SETTINGSV_URLLINK_ACTION
+Ενέργεια συνδέσμων URL
+MSG_SETTINGSV_URLLINK_ASK
+Ερώτηση
+MSG_SETTINGSV_URLLINK_OPENURL
+Χρήση OpenURL
+MSG_SETTINGSV_URLLINK_CLIPBOARD
+Αντιγραφή στο πρόχειρο
+MSG_SETTINGSV_DIRECT_DL_ARCHIVES
+Άμεση λήψη .zip,.lha
+MSG_SETTINGSV_DOWNLOAD_PATH
+Κατάλογος λήψεων
+MSG_SETTINGSV_TOOT_ACTIONS_DBLCLICK
+Ενέργειες toot με διπλό κλικ
+MSG_SETTINGSV_TAB_USEREXP
+Χρήση
+MSG_SETTINGSV_TAB_PATHSCACHE
+Διαδρομές και cache
+; ---- Search ----
+MSG_SEARCHV_WAIT1
+🐘 Ρίχνουμε τα δίχτυα στο fediverse...
+MSG_SEARCHV_WAIT2
+Κυνηγάμε toots μέσα στο κοπάδι...
+MSG_SEARCHV_WAIT3
+Ψάχνουμε στη μνήμη του ελέφαντα...
+MSG_SEARCHV_WAIT4
+Χτενίζουμε τις ροές, ένα toot τη φορά...
+MSG_SEARCH_TYPE_WORD
+Λέξη
+MSG_SEARCH_TYPE_PEOPLE
+Άτομα
+MSG_SEARCH_TYPE_SERVER
+Διακομιστής
+; ---- Network window ----
+MSG_NETWORKV_TITLE
+Δίκτυο
+MSG_NETWORKV_COL_NAME
+Όνομα
+MSG_NETWORKV_COL_PROGRESS
+Πρόοδος
+MSG_NETWORKV_COL_STATUS
+Κατάσταση
+MSG_NETWORKV_STATUS_ON
+Ενεργό
+MSG_NETWORKV_STATUS_OK
+OK
+MSG_NETWORKV_STATUS_ERROR
+Σφάλμα
+MSG_NETWORKV_IDLE
+Καμία λήψη
+MSG_NETWORKV_DOWNLOADING
+Λήψη %lu αρχείων
+; ---- First use requester ----
+MSG_FIRSTUSE_TITLE
+FriendSh3ep - Προειδοποίηση πρώτης χρήσης
+MSG_FIRSTUSE_TEXT
+\n\
+ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΠΡΩΤΗΣ ΧΡΗΣΗΣ!\n\
+\n\
+ Το πρόγραμμα γράφει συνεχώς δεκάδες megabyte σε μια cache.\n\
+ Είναι επικίνδυνο αν οι δίσκοι σας δεν είναι απόλυτα αξιόπιστοι.\n\
+\n\
+ Αν η Amiga σας κάνει συχνά επικύρωση δίσκων (αργή εκκίνηση) ή\n\
+ έχει συχνά προβλήματα δίσκου, συνιστάται να απευθυνθείτε σε\n\
+ ειδικευμένο τεχνικό για έλεγχο του μηχανήματος.\n\
+\n\
+ Μπορείτε επίσης να βάλετε την cache σε δίσκο χωρίς σημαντικά\n\
+ δεδομένα. Ελάχιστο: 80 MB. Αν έχετε πάνω από 128 MB,\n\
+ η RAM:T/cache προστατεύει τον δίσκο και επιταχύνει το FriendSh3ep.\n\
+\n\
+ Μπορείτε να σβήσετε όλο τον κατάλογο .cache οποτεδήποτε.\n\
+ Το PROGDIR: είναι ο κατάλογος εγκατάστασης.\n\
+\n\
+ Επιλέξτε τον κατάλογο της cache:\n\
+\n
+MSG_FIRSTUSE_GADGETS
+PROGDIR:.cache|Ram:T/FriendSh3ep|Έξοδος
+; ---- Media window ----
+MSG_MEDIA_CACHE_EXPIRED
+Η cache της εικόνας έληξε.
+; ---- Buttons of the navigation bar and title bar: 9 characters at most ----
+MSG_NAV_USER
+Προφίλ
+MSG_NAV_HOME
+Αρχική
+MSG_NAV_LOCAL
+Τοπική
+MSG_NAV_FEDERATED
+Ομοσπ.
+MSG_NAV_SEARCH
+Αναζήτηση
+MSG_NAV_NOTIFICATIONS
+Ειδοπ.
+MSG_NAV_BOOKMARKS
+Σελιδοδ.
+MSG_NAV_NEWS
+Νέα
+MSG_TITLEBAR_ACCOUNTS
+Λογαρ.
+MSG_TITLEBAR_NEWTOOT
+Toot+
+; ---- Timeline (TootTimeline): placeholder of an empty channel ----
+MSG_WAIT_LOADING
+Φόρτωση…
+MSG_WAIT_CONNECTING
+Σύνδεση με τον διακομιστή...
+MSG_WAIT_OPENURL
+Ανοίξτε το URL στον περιηγητή σας,\n\
+επικολλήστε τον κωδικό και πατήστε Σύνδεση.
+MSG_WAIT_VERIFYING
+Επαλήθευση λογαριασμού...
+MSG_WAIT_NOCONNECTION
+Δεν υπάρχει σύνδεση.\n\
+Απαιτούνται internet και AmiSSLv5.
+MSG_WAIT_NOACCOUNT
+Δεν υπάρχει λογαριασμός.\n\
+Ανοίξτε το παράθυρο σύνδεσης.
+MSG_WAIT_TOKENEXPIRED
+Το διακριτικό σας έληξε.\n\
+Πρέπει να συνδεθείτε ξανά μέσω URL.
+MSG_WAIT_ANONYMOUS
+Ανώνυμη σύνδεση.\n\
+Ανοίξτε το παράθυρο σύνδεσης για νέο λογαριασμό.
+MSG_WAIT_NOINTERNET
+Δεν υπάρχει σύνδεση στο internet.
+MSG_WAIT_LISTUNAVAILABLE
+Η λίστα ίσως δεν είναι διαθέσιμη (σφάλμα διακομιστή ή απόκρυψη λόγω απορρήτου).
+MSG_WAIT_SERVERERROR
+Σφάλμα διακομιστή.
+MSG_WAIT_AUTHFAILED
+Η ταυτοποίηση απέτυχε.
+MSG_WAIT_LOGINREQUIRED
+Ο διακομιστής απαιτεί σύνδεση για την προβολή.\n\
+Δοκιμάστε άλλον διακομιστή ή συνδεθείτε.
+MSG_WAIT_CONNECTIONERROR
+Σφάλμα σύνδεσης.
+MSG_WAIT_UPDATING
+Ενημέρωση...
+MSG_WAIT_NOTHINGFOUND
+Δεν βρέθηκε τίποτα.
+MSG_WAIT_CONNECTED
+Ο λογαριασμός συνδέθηκε.
+MSG_WAIT_BROWSINGANON
+Ανώνυμη περιήγηση.
+; ---- Timeline: rows and toots ----
+MSG_TL_FOLLOWSYOU
+Σας ακολουθεί
+MSG_TL_LOADNEWER
+Αναζήτηση για κάτι νέο
+MSG_TL_LOADOLDER
+Περισσότερα…
+MSG_TL_BLOCKSERVER
+Αποκλεισμός διακομιστή
+MSG_TL_UNBLOCKSERVER
+Άρση αποκλεισμού διακομιστή
+MSG_TL_FOLLOWREQUEST
+ζήτησε να σας ακολουθήσει
+MSG_TL_FOLLOWEDYOU
+σας ακολούθησε
+MSG_TL_HIDESENSITIVE
+Απόκρυψη ευαίσθητου περιεχομένου
+MSG_TL_SHOWSENSITIVE
+Εμφάνιση ευαίσθητου περιεχομένου
+MSG_TL_VOTE
+Ψήφος
+MSG_TL_NFOLLOWERS
+%lu ακόλουθοι
+MSG_TL_NFOLLOWING
+Ακολουθεί %lu
+MSG_TL_FOLLOWING
+Ακολουθείτε
+MSG_TL_FOLLOW
+Ακολουθήστε
+MSG_TL_UNBLOCK
+Άρση αποκλ.
+MSG_TL_MESSAGE
+Μήνυμα
+MSG_TL_MODIFY
+Αλλαγή
+MSG_TL_DELETE
+Διαγραφή
+MSG_TL_BOOSTEDYOURS
+%s: προώθησε το toot σας
+MSG_TL_FAVEDYOURS
+%s: πρόσθεσε το toot σας στα αγαπημένα
+MSG_TL_POLLENDED
+Έληξε η δημοσκόπηση: %s
+MSG_TL_EDITED
+Τροποποιήθηκε toot με το οποίο αλληλεπιδράσατε: %s
+MSG_TL_REPLY
+Απάντηση
+MSG_TL_BOOST
+Προώθηση
+MSG_TL_BOOKMARK
+Σελιδοδ.
+MSG_TL_POLLCLOSED
+Η δημοσκόπηση έληξε
+MSG_TL_DAYLEFT
+απομένει %ld ημέρα
+MSG_TL_DAYSLEFT
+απομένουν %ld ημέρες
+MSG_TL_HOURLEFT
+απομένει %ld ώρα
+MSG_TL_HOURSLEFT
+απομένουν %ld ώρες
+MSG_TL_MINUTELEFT
+απομένει %ld λεπτό
+MSG_TL_MINUTESLEFT
+απομένουν %ld λεπτά
+MSG_TL_NVOTES
+%lu ψήφοι
+MSG_TL_ALREADYVOTED
+Έχετε ψηφίσει
+MSG_TL_BOOSTED
+Προώθηση: %s
+MSG_TL_SOMEONE
+Κάποιος
+MSG_TL_IMAGEEXPIRED
+Η cache της εικόνας έληξε.
+MSG_TL_THREADUP
+Συζήτηση προς τα πάνω
+MSG_TL_THREADDOWN
+Δείτε τη συζήτηση
+MSG_TL_ORIGINALTEXT
+Αρχικό κείμενο
+MSG_TL_TRANSLATE
+Μετάφραση
+; ---- Timeline: titles of lists ----
+MSG_LIST_BLOCKEDUSERS
+Αποκλεισμένοι χρήστες
+MSG_LIST_BLOCKEDSERVERS
+Αποκλεισμένοι διακομιστές
+MSG_LIST_FAVOURITEDBY
+Αγαπημένο από
+MSG_LIST_BOOSTEDBY
+Προωθήθηκε από
+MSG_LIST_FOLLOWERS
+Ακόλουθοι: @%s
+MSG_LIST_FOLLOWING
+Ακολουθεί: @%s
+; ---- Timeline: about a server ----
+MSG_INST_MAXLENGTH
+Μέγ. μήκος ανάρτησης: %lu χαρακτήρες
+MSG_INST_ATTACHMENTS
+Συνημμένα: έως %lu ανά ανάρτηση
+MSG_INST_IMAGESIZE
+εικόνες έως %lu MB
+MSG_INST_VIDEOSIZE
+βίντεο έως %lu MB
+MSG_INST_POLLS
+Δημοσκοπήσεις: έως %lu επιλογές
+MSG_INST_POLLDAYS
+έως %lu ημέρες
+MSG_INST_TRANSLATION_YES
+Μετάφραση: υποστηρίζεται
+MSG_INST_TRANSLATION_NO
+Μετάφραση: δεν υποστηρίζεται
+MSG_INST_REG_OPEN
+Εγγραφές: ανοιχτές
+MSG_INST_REG_APPROVAL
+Εγγραφές: ανοιχτές (απαιτείται έγκριση)
+MSG_INST_REG_CLOSED
+Εγγραφές: κλειστές
+MSG_INST_USERS
+Χρήστες:
+MSG_INST_USERS_TOTAL
+%lu συνολικά
+MSG_INST_USERS_ACTIVE
+%lu ενεργοί αυτόν τον μήνα
+MSG_INST_STATUSES
+Αναρτήσεις: %lu
+MSG_INST_CONTACT
+Επικοινωνία:
+MSG_INST_RULES
+Κανόνες:
+; ---- Login window ----
+MSG_LOGIN_HELP_START
+Συμπληρώστε διακομιστή και χρήστη και πατήστε Σύνδεση\n\
+ για να λάβετε το URL εξουσιοδότησης.
+MSG_LOGIN_HELP_CODE
+Το URL αντιγράφηκε στο πρόχειρο.\n\
+ Ανοίξτε το σε περιηγητή, εγκρίνετε την εφαρμογή,\n\
+επικολλήστε τον κωδικό παρακάτω και υποβάλετέ τον.
+MSG_LOGIN_ANONYMOUS
+Ανώνυμα
+MSG_LOGIN_SUBMITCODE
+Υποβολή κωδικού
+; ---- Requesters ----
+MSG_REQ_OK_GADGETS
+OK
+MSG_REQ_OKCANCEL_GADGETS
+OK|Ακύρωση
+MSG_REQ_POLLERROR_TITLE
+FriendSh3ep - Σφάλμα δημοσκόπησης
+MSG_REQ_POLLERROR_BODY
+Η δημοσκόπηση χρειάζεται τουλάχιστον 2 απαντήσεις (Επιλογή 1 και 2).
+MSG_REQ_ATTACHERROR_TITLE
+FriendSh3ep - Σφάλμα συνημμένου
+MSG_REQ_ATTACH_BADTYPE
+Ο τύπος συνημμένου δεν υποστηρίζεται.
+MSG_REQ_ATTACH_MISSING
+Το συνημμένο αρχείο δεν βρέθηκε.
+MSG_REQ_ATTACH_TOOBIG
+Το συνημμένο αρχείο είναι πολύ μεγάλο.
+MSG_REQ_ATTACH_UPLOAD
+Αδύνατη η αποστολή του συνημμένου αρχείου.\n\
+Ελέγξτε τη σύνδεση και δοκιμάστε ξανά, ή αφαιρέστε το συνημμένο.
+MSG_REQ_LOGINERROR_TITLE
+FriendSh3ep - Σφάλμα σύνδεσης
+MSG_REQ_LOGINERROR_BODY
+Ο κωδικός εξουσιοδότησης δεν έγινε δεκτός.\n\
+Ελέγξτε τον κωδικό και δοκιμάστε ξανά.
+MSG_REQ_TOOTERROR_TITLE
+FriendSh3ep - Σφάλμα toot
+MSG_REQ_TOOTERROR_POST
+Αδύνατη η δημοσίευση του toot.\n\
+Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.
+MSG_REQ_TOOTERROR_EDIT
+Αδύνατη η αποθήκευση της αλλαγής.\n\
+Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.
+MSG_REQ_PROFILEERROR_TITLE
+FriendSh3ep - Σφάλμα προφίλ
+MSG_REQ_PROFILEERROR_BODY
+Αδύνατη η ενημέρωση του βιογραφικού σας.\n\
+Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.
+MSG_REQ_REALACCOUNT
+Συνδεθείτε με πραγματικό λογαριασμό για να στείλετε toot.
+MSG_REQ_UNBLOCKUSER_TITLE
+FriendSh3ep - Άρση αποκλεισμού χρήστη
+MSG_REQ_UNBLOCKUSER_BODY
+Άρση αποκλεισμού αυτού του χρήστη;
+MSG_REQ_UNBLOCK_GADGETS
+Άρση αποκλεισμού|Ακύρωση
+MSG_REQ_BLOCKSERVER_TITLE
+FriendSh3ep - Αποκλεισμός διακομιστή
+MSG_REQ_BLOCKSERVER_BODY
+Αποκλεισμός αυτού του διακομιστή;\n\
+Δεν θα βλέπετε πλέον αναρτήσεις του.
+MSG_REQ_BLOCK_GADGETS
+Αποκλεισμός|Ακύρωση
+MSG_REQ_UNBLOCKSERVER_TITLE
+FriendSh3ep - Άρση αποκλεισμού διακομιστή
+MSG_REQ_UNBLOCKSERVER_BODY
+Άρση αποκλεισμού αυτού του διακομιστή;
+MSG_REQ_SHARE_TITLE
+FriendSh3ep - Κοινοποίηση toot
+MSG_REQ_SHARE_BODY
+Κοινοποίηση αυτού του toot;
+MSG_REQ_SHARE_GADGETS
+Προώθηση|Παράθεση|Ακύρωση
+MSG_REQ_DELETE_TITLE
+FriendSh3ep - Διαγραφή toot
+MSG_REQ_DELETE_BODY
+Διαγραφή αυτού του toot;\n\
+Δεν υπάρχει δυνατότητα αναίρεσης.
+MSG_REQ_DELETE_GADGETS
+Διαγραφή|Ακύρωση
+MSG_REQ_VOTE_TITLE
+FriendSh3ep - Ψηφοφορία
+MSG_REQ_VOTE_ONE
+Ψήφος στην επιλογή %s;
+MSG_REQ_VOTE_MANY
+Ψήφος στις επιλογές %s;
+MSG_REQ_OPENLINK_TITLE
+FriendSh3ep - Άνοιγμα συνδέσμου
+MSG_REQ_OPENLINK_BODY
+Άνοιγμα με;
+MSG_REQ_OPENLINK_GADGETS
+Αντιγραφή στο πρόχειρο|Άνοιγμα με OpenURL|Ακύρωση
+MSG_REQ_COPYLINK_GADGETS
+Αντιγραφή στο πρόχειρο|Ακύρωση
+MSG_REQ_DOWNLOADTO
+Λήψη αρχείου σε
+MSG_ABOUT_TITLE
+Πληροφορίες για το FriendSh3ep
+MSG_ABOUT_INTRO
+Ένα πρόγραμμα Mastodon για AmigaOS\n\
+ από τον krb.\n\
+ Άδεια LGPL - πηγαίος κώδικας:
+MSG_ABOUT_VERSION
+Έκδοση %s
+MSG_ABOUT_BUILTWITH
+Δημιουργήθηκε με
+; ---- Network window: result of a download ----
+MSG_NETWORKV_DOWNLOADED
+Λήφθηκε: %s
+MSG_NETWORKV_FAILED
+Η λήψη απέτυχε: %s
+; ---- Media window ----
+MSG_MEDIA_TITLE
+FriendSh3ep - Πολυμέσα
+MSG_MEDIAMENU_MEDIA
+Πολυμέσα
+MSG_MEDIAMENU_CLOSE
+Κλείσιμο
+MSG_MEDIAMENU_SAVEIMAGE
+Αποθήκευση εικόνας...
+MSG_MEDIAMENU_SAVEAUDIO
+Αποθήκευση ήχου...
+MSG_MEDIAMENU_GETVIDEO
+Λήψη ολόκληρου βίντεο...
+MSG_MEDIA_SAVEIMAGE_TITLE
+Αποθήκευση εικόνας
+MSG_MEDIA_SAVEAUDIO_TITLE
+Αποθήκευση ήχου
+MSG_MEDIA_LOADING
+Φόρτωση πολυμέσων...
+MSG_MEDIA_LOADINGAUDIO
+Φόρτωση ήχου...
+MSG_MEDIA_LOADFAILED
+Αδύνατη η φόρτωση των πολυμέσων.
+MSG_MEDIA_AUDIOFAILED
+Αδύνατη η φόρτωση του ήχου.
+MSG_MEDIA_STARTING
+Έναρξη αναπαραγωγής...
+MSG_MEDIA_STARTFAILED
+Αδύνατη η έναρξη αναπαραγωγής.
+MSG_MEDIA_BADAUDIOFORMAT
+Αυτή η μορφή ήχου δεν υποστηρίζεται ακόμη.
+MSG_MEDIA_IMAGEFAILED
+Αδύνατη η εμφάνιση της εικόνας.
+MSG_MEDIA_PLAYING
+Αναπαραγωγή...
+MSG_MEDIA_STOPPED
+Διακόπηκε.
+MSG_MEDIA_PAUSED
+Σε παύση.
+MSG_MEDIA_NEEDSAHI
+Για mp3 απαιτούνται AHI και mpega.library.
+MSG_MEDIA_PLAYFAILED
+Αδύνατη η αναπαραγωγή του ήχου.
+MSG_MEDIA_FINISHED
+Ολοκληρώθηκε.
+; ---- Emoji Box ----
+MSG_EMOJIBOX_SET
+Σύνολο:
+MSG_EMOJIBOX_UNICODEHEX
+Unicode hex:
+MSG_EMOJISET_POPULAR
+Δημοφιλή emoji
+MSG_EMOJISET_URBAN
+Emoji της πόλης
+MSG_EMOJISET_NATURE
+Emoji της φύσης
+MSG_EMOJISET_SYMBOLS
+Σύμβολα
+MSG_EMOJISET_SPORTS
+Αθλήματα
+MSG_EMOJISET_KATAKANA
+Κατακάνα
+MSG_EMOJISET_COOKING
+Μαγειρική
+MSG_EMOJISET_CULTURE
+Πολιτισμός
+MSG_EMOJISET_YEAREVENTS
+Γιορτές του χρόνου
+MSG_EMOJISET_BUSINESS
+Γραφείο
+MSG_EMOJISET_ANIMALS
+Ζώα
+MSG_EMOJISET_DIACRITICS
+Διακριτικά σημεία
+MSG_EMOJIBOX_NOEMOJI
+(κανένα emoji σε αυτή την κατηγορία)
+MSG_EMOJIBOX_NOLIST
+(καμία λίστα emoji από τον διακομιστή)
+MSG_EMOJIBOX_OTHER
+(άλλα)
+MSG_EMOJIBOX_NONE
+(κανένα)
+MSG_EMOJIBOX_SERVEREMOJIS_FORMAT
+Emoji από %s:
+MSG_EMOJIBOX_SERVEREMOJIS
+Emoji διακομιστή:
+MSG_EMOJIBOX_LOADIMAGES
+Φόρτωση εικόνων
+; ---- Toot window: poll expiration choices, in the order of fs3eTootPollExpirations ----
+MSG_POLLTIME_30MIN
+30 λεπτά
+MSG_POLLTIME_1H
+1 ώρα
+MSG_POLLTIME_3H
+3 ώρες
+MSG_POLLTIME_5H
+5 ώρες
+MSG_POLLTIME_1D
+1 ημέρα
+MSG_POLLTIME_2D
+2 ημέρες
+MSG_POLLTIME_3D
+3 ημέρες
+MSG_POLLTIME_5D
+5 ημέρες
+MSG_POLLTIME_7D
+7 ημέρες
+MSG_POLLTIME_14D
+14 ημέρες
