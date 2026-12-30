@@ -549,6 +549,12 @@ enum {
     MSG_POLLTIME_7D,
     MSG_POLLTIME_14D,
 
+    /* From here, in order of addition. The numbers are those of the
+     * catalogs already installed: a new text always goes at the very end of
+     * the list, even if it belongs to a group above. Never insert,
+     * move or remove one. */
+    MSG_TOOTMENU_EMOJISEARCH,
+
     /* Must be last */
     MSG_COUNT
 };

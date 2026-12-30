@@ -28,7 +28,7 @@ Requires:     68060, OS 3.9 or 3.2, Internet, AmiSSL5, EmojiGear7
   installed by EmojiGear v7. It also return results from your mastodon 
   server specific emojis, so that with the texts shading in the menu it
   makes it the best toot editor on the planet.
-  Ctrl-E in the toot editor jumps to the search field.
+  Right Amiga-F in the toot window jumps to the search field.
 
  - now the "history back" button is on the main deck and its behaviour
    is way more clear. An explicit refresh button was also added.

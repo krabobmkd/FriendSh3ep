@@ -1,4 +1,5 @@
 #include <proto/exec.h>
+#include <proto/dos.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
 #include <proto/alib.h>
@@ -745,6 +746,18 @@ static void ASM SAVEDS FS3EStyle_TitleBarBackFillFunc(
             }
         }
     }
+}
+
+BOOL FS3EStyle_ThemeExists(const char *themeName)
+{
+    char path[300];
+    BPTR fh;
+
+    snprintf(path, sizeof(path), "%s/%s/style.txt", FS3ESTYLE_THEMES_ROOT, themeName);
+    fh = Open((STRPTR)path, MODE_OLDFILE);
+    if (!fh) return FALSE;
+    Close(fh);
+    return TRUE;
 }
 
 void FS3EStyle_SetThemePath(FS3EStyle *st, const char *path)

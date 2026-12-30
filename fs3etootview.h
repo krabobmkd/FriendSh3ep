@@ -287,9 +287,6 @@ typedef struct FS3ETootView {
     int reactivateEditor;
     Object *editorToReactivate;
      Object *lastEditorActivated;
-    /* Ctrl+E is down: its release gives the keyboard to the emoji search
-     * field, see FS3ETootView_HandleShortcutKey() */
-    BOOL    emojiSearchKeyDown;
 } FS3ETootView;
 
 /* Build the BOOPSI window+layout. pointSize is forwarded to the
@@ -416,13 +413,6 @@ FS3ETootAttachStatus FS3ETootView_CheckAttachment2(FS3ETootView *tv,
     char *outPath, ULONG outPathSize, const char **outMimeType);
 
 Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv);
-
-/* Ctrl+E: gives the keyboard to the emoji search field. To be called from the
- * main task with every raw key of the toot window, up and down, whether it
- * comes from the window or from one of its editors (UTED_InternalRawKey_Code).
- * key is without the up bit. */
-void FS3ETootView_HandleShortcutKey(FS3ETootView *tv, UWORD key, BOOL isUp,
-                                    UWORD qualifiers);
 
 /* Delayed messages of GID_TOOT_EMOJISEARCH and GID_TOOT_EMOJIRESULTS */
 void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg);

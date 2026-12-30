@@ -85,6 +85,7 @@ typedef enum {
     FS3ETMENU_COPY,
     FS3ETMENU_PASTE,
     FS3ETMENU_EMOJIBOX,
+    FS3ETMENU_EMOJISEARCH,
 
     /* "Unicode Tricks" menu, sibling title alongside "Toot" -- each item
      * replaces bodyEditor's current selection with a fake bold/monospace/
@@ -102,7 +103,7 @@ typedef enum {
 } FS3ETootMenuID;
 
 /* Builds and attaches the "Toot" menu (Clear/Undo/Redo/separator/Cut/
- * Copy UTF8/Paste UTF8/separator/Emoji Box) to window. Amiga-Z/Y/X/C/V/E
+ * Copy UTF8/Paste UTF8/separator/Emoji Box/Emoji Search) to window. Amiga-Z/Y/X/C/V/E/F
  * work automatically once attached -- GadTools/Intuition itself watches
  * for the Amiga qualifier plus a menu's nm_CommKey letter and delivers it
  * as an ordinary IDCMP_MENUPICK, exactly like a mouse pick of that item;
@@ -111,7 +112,7 @@ typedef enum {
 static BOOL FS3ETootView_MenuCreate(FS3ETootView *tv, struct Screen *screen,
                                      struct Window *window)
 {
-    struct NewMenu nm[17];
+    struct NewMenu nm[18];
     int n = 0;
 
     if (!tv || !screen || !window || !GadToolsBase) return FALSE;
@@ -142,6 +143,7 @@ static BOOL FS3ETootView_MenuCreate(FS3ETootView *tv, struct Screen *screen,
     ADD(NM_ITEM,  LOC(MSG_TOOTMENU_PASTE),   "V", FS3ETMENU_PASTE);
     ADD(NM_ITEM,  NM_BARLABEL,               0,   0);
     ADD(NM_ITEM,  LOC(MSG_TOOTMENU_EMOJIBOX),"E", FS3ETMENU_EMOJIBOX);
+    ADD(NM_ITEM,  LOC(MSG_TOOTMENU_EMOJISEARCH),"F", FS3ETMENU_EMOJISEARCH);
     ADD(NM_TITLE, LOC(MSG_TOOTMENU_UNICODE),         0, 0);
     ADD(NM_ITEM,  LOC(MSG_TOOTMENU_UNICODE_BOLD),     0, FS3ETMENU_UNICODE_BOLD);
     ADD(NM_ITEM,  LOC(MSG_TOOTMENU_UNICODE_BOLD2),    0, FS3ETMENU_UNICODE_BOLD2);
@@ -1075,7 +1077,6 @@ void FS3ETootView_Open(FS3ETootView *tv)
     }
     /* No leftover search from a previous toot; the font size may have
      * changed since (style settings), so does the width of the field. */
-    tv->emojiSearchKeyDown = FALSE;
     FS3EEmojiSearch_Clear(&tv->emojiSearch, NULL);
     FS3EEmojiSearch_UpdateWidth(&tv->emojiSearch, tv->emojiSearchLayout);
 
@@ -1157,31 +1158,6 @@ Object *FS3ETootView_GetLastActivatedUTEditor(FS3ETootView *tv)
 }
 
 
-#define RAWKEY_E 0x12
-
-void FS3ETootView_HandleShortcutKey(FS3ETootView *tv, UWORD key, BOOL isUp,
-                                    UWORD qualifiers)
-{
-    if (!tv || !tv->window || key != RAWKEY_E) return;
-
-    if (!isUp) {
-        tv->emojiSearchKeyDown = (BOOL)((qualifiers & IEQUALIFIER_CONTROL) != 0);
-        return;
-    }
-    if (!tv->emojiSearchKeyDown) return;
-    tv->emojiSearchKeyDown = FALSE;
-
-    /* Done when E goes up and not down: unitexteditor.gadget gives up the
-     * keyboard at any event with the Ctrl qualifier, so the repeats and the
-     * release of E would deactivate the field again. The release of Ctrl
-     * itself doesn't have the qualifier anymore. */
-    if (tv->emojiSearch.editor) {
-        /* cancel a pending return to another editor */
-        tv->reactivateEditor = 0;
-        ActivateGadget((struct Gadget *)tv->emojiSearch.editor, tv->window, NULL);
-    }
-}
-
 /* Emojis found by the search field go to the last editor that had the
  * keyboard (body or a poll answer), which gets it back after Return. */
 void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *msg)
@@ -1197,8 +1173,6 @@ void FS3ETootView_HandleEmojiSearchMessages(FS3ETootView *tv, struct TagItem *ms
         BOOL  isUp       = (BOOL)((qulkey & 0x0080) != 0);
         UWORD key        = (UWORD)(qulkey & 0x007f);
         UWORD qualifiers = (UWORD)(qulkey >> 16);
-
-        FS3ETootView_HandleShortcutKey(tv, key, isUp, qualifiers);
 
         /* same keys as in the other editors of the window */
         if (!isUp && key >= 0x50 && key <= 0x59 && target)
@@ -1406,6 +1380,13 @@ BOOL FS3ETootView_HandleInput(FS3ETootView *tv)
                             FS3EEmojiBoxWindow_Open(&app->emojiBoxWindow);
                             break;
 
+                        case FS3ETMENU_EMOJISEARCH:
+                            /* lastEditorActivated stays the text editor:
+                             * the emojis found are inserted there */
+                            tv->reactivateEditor = reactvalue;
+                            tv->editorToReactivate = tv->emojiSearch.editor;
+                            break;
+
                         case FS3ETMENU_UNICODE_BOLD:
                             FS3EAction_Execute(FS3EACTION_TOOT_UNICODE_BOLD, app);
                             tv->reactivateEditor = reactvalue;
@@ -1449,12 +1430,10 @@ BOOL FS3ETootView_HandleInput(FS3ETootView *tv)
             {
                 ULONG key = (result & 0x07f);
                 ULONG isUp = (result & 0x080);
-                ULONG qualifiers = 0;
+               // ULONG qualifiers=0;
                // int keyUsed=0;
 
-                GetAttr(WINDOW_Qualifier, tv->windowObj, &qualifiers);
-                FS3ETootView_HandleShortcutKey(tv, (UWORD)key, (BOOL)(isUp != 0),
-                                               (UWORD)qualifiers);
+                //GetAttr(WINDOW_Qualifier,app->window_obj,&qualifiers);
                 if(isUp && key == 0x45)
                 {
                     FS3ETootView_Close(tv);

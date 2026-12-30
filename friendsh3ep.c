@@ -396,14 +396,13 @@ void FS3EApp_CheckConnectionState(void)
     /* Login phase takes priority over everything else. */
     switch ((FS3ELoginPhase)app->loginPhase) {
         case FS3ELOGIN_WAITING_START:
-            text = "Connecting to server...";
+            text = LOC(MSG_WAIT_CONNECTING);
             break;
         case FS3ELOGIN_WAITING_CODE:
-            text = "Open the URL in your browser,\n"
-                   "then paste the code and click Login.";
+            text = LOC(MSG_WAIT_OPENURL);
             break;
         case FS3ELOGIN_WAITING_FINISH:
-            text = "Verifying account...";
+            text = LOC(MSG_WAIT_VERIFYING);
             break;
         default:
             break;
@@ -411,8 +410,7 @@ void FS3EApp_CheckConnectionState(void)
 
     if (!text) {
         if (!app->netRequestPort) {
-            text = "No connection.\n"
-                   "Need internet and AmiSSLv5.";
+            text = LOC(MSG_WAIT_NOCONNECTION);
         } else if (!app->accountApiBaseUrl) {
             /* True "never connected to anything" -- distinct from an
              * anonymous account (accountApiBaseUrl set, accountAccessToken
@@ -422,8 +420,7 @@ void FS3EApp_CheckConnectionState(void)
              * one at first launch, this should now only ever show if that
              * seeding itself failed (e.g. account.dat couldn't be written)
              * or the user has actively removed every account. */
-            text = "No account.\n"
-                   "Open the Login window to connect.";
+            text = LOC(MSG_WAIT_NOACCOUNT);
         } else if (app->accountTokenRejected) {
             /* See accountTokenRejected's doc comment in friendsh3ep.h --
              * the server has positively rejected this token (not just "no
@@ -436,8 +433,7 @@ void FS3EApp_CheckConnectionState(void)
              * own statuses still work (Mastodon falls back to anonymous
              * access for a rejected token), but Home/Notifications/Search/
              * Bookmarks will keep failing until the user logs back in. */
-            text = "Your token has expired.\n"
-                   "You must restart the URL login.";
+            text = LOC(MSG_WAIT_TOKENEXPIRED);
         } else if (!app->accountAccessToken &&
                    (app->viewMode == VIEWMODE_Home  || app->viewMode == VIEWMODE_Notifs ||
                     app->viewMode == VIEWMODE_Search || app->viewMode == VIEWMODE_User ||
@@ -451,14 +447,13 @@ void FS3EApp_CheckConnectionState(void)
              * don't, and are never even fetched for an anonymous account,
              * so there is no timelineErrorMask/timelineFetchedMask bit to
              * key off here -- just say why nothing is happening. */
-            text = "Anonymous connexion.\n"
-                   "Open the Login window to add an account.";
+            text = LOC(MSG_WAIT_ANONYMOUS);
         } else {
             bit = (1UL << app->viewMode);
             if (app->timelineErrorMask & bit) {
                 switch (app->lastTimelineResult) {
                     case FS3ENETR_NETWORK_ERROR:
-                        text = "No internet connection.";  break;
+                        text = LOC(MSG_WAIT_NOINTERNET);  break;
                     case FS3ENETR_HTTP_ERROR:
                         /* This codebase's HTTP layer never exposes a real
                          * status code for GET/POST (see FS3EHttpResponse.
@@ -474,12 +469,12 @@ void FS3EApp_CheckConnectionState(void)
                         if (app->viewMode == VIEWMODE_Search &&
                             (app->searchMode == FS3ESEARCH_FOLLOWERS ||
                              app->searchMode == FS3ESEARCH_FOLLOWING))
-                            text = "This list may not be available (server error, or hidden by privacy settings).";
+                            text = LOC(MSG_WAIT_LISTUNAVAILABLE);
                         else
-                            text = "Server error.";
+                            text = LOC(MSG_WAIT_SERVERERROR);
                         break;
                     case FS3ENETR_AUTH_ERROR:
-                        text = "Authentication failed.";   break;
+                        text = LOC(MSG_WAIT_AUTHFAILED);   break;
                     case FS3ENETR_AUTH_REQUIRED:
                         /* Confirmed server policy, not a transient error --
                          * see FS3ENETR_AUTH_REQUIRED's doc comment in
@@ -487,11 +482,10 @@ void FS3EApp_CheckConnectionState(void)
                          * anonymous account (see FS3EACCOUNT_ANON_ACCT) on
                          * Local/Fed, since that's the one combination that
                          * otherwise looks like it should just work. */
-                        text = "This server requires login to view this.\n"
-                               "Try a different server, or log in.";
+                        text = LOC(MSG_WAIT_LOGINREQUIRED);
                         break;
                     default:
-                        text = "Connection error.";        break;
+                        text = LOC(MSG_WAIT_CONNECTIONERROR);        break;
                 }
             } else if (app->timelineFetchedMask & bit) {
                 /* Word/hashtag search in flight (see FS3EApp_SearchWord)
@@ -506,7 +500,7 @@ void FS3EApp_CheckConnectionState(void)
                     };
                     text = LOC(searchWaitMsgs[s_searchWaitMsgIdx % 4]);
                 } else {
-                    text = "Updating...";
+                    text = LOC(MSG_WAIT_UPDATING);
                 }
             } else if (app->channelEmptyMask & bit) {
                 /* See channelEmptyMask's doc comment -- a completed fetch
@@ -514,14 +508,14 @@ void FS3EApp_CheckConnectionState(void)
                  * account search with no matches) previously fell through
                  * to the generic "Account connected." text below, which
                  * read as if the search hadn't actually run. */
-                text = "Nothing found.";
+                text = LOC(MSG_WAIT_NOTHINGFOUND);
             } else {
                 /* Reached for Local/Fed under an anonymous account too
                  * (see the !accountAccessToken branch above, which only
                  * intercepts Home/Notifs/Search/User) -- say so instead of
                  * claiming a nonexistent "account". */
-                text = app->accountAccessToken ? "Account connected."
-                                                : "Browsing anonymously.";
+                text = app->accountAccessToken ? LOC(MSG_WAIT_CONNECTED)
+                                                : LOC(MSG_WAIT_BROWSINGANON);
             }
         }
     }
@@ -910,6 +904,10 @@ void FS3EApp_LoadTheme_Immediate(struct Screen *screen)
     if (!app) return;
 
     themeName =  app->settings.themeName;
+    /* Not on disk: same as no theme. The setting is kept, the theme is back
+     * at the next start if its directory is. */
+    if (themeName && themeName[0] && !FS3EStyle_ThemeExists(themeName))
+        themeName = NULL;
 
     /* Dispose whatever the previously active theme (or nothing, if none
      * was active) loaded, before deciding what replaces it.
@@ -932,7 +930,7 @@ void FS3EApp_LoadTheme_Immediate(struct Screen *screen)
         FS3EStyle_SetThemePath(&app->style, path);
         FS3EStyle_LoadThemeImages(&app->style, screen);
     } else {
-        /* "-" in the theme chooser, or nothing ever activated -- no
+        /* "-" in the theme chooser, or theme not found on disk -- no
          * theme: no images (already closed above, and deliberately not
          * reloaded), every managed colour (FS3EColorRole roles and both
          * Patch9 skins' bgcolors/textcolors) back to hardcoded defaults.
@@ -968,13 +966,27 @@ INLINE void FS3EApp_LoadTheme_Delayed(void) {
     delayLoadTheme = FALSE;
 }
 
+/* Text of a nav bar or title bar button: an emoji, a space, the localized
+ * UTF-8 text msgId, and if endEmoji is not NULL a space and this other emoji.
+ * The result is valid until the next call: the gadgets copy their GA_Text. */
+static const char *FS3EApp_EmojiLabel(const char *emoji, ULONG msgId,
+                                      const char *endEmoji)
+{
+    /* 9 characters of text at most, see MSG_NAV_USER */
+    static char label[64];
+
+    snprintf(label, sizeof(label), "%s %s%s%s", emoji, LOC(msgId),
+             endEmoji ? " " : "", endEmoji ? endEmoji : "");
+    return label;
+}
+
 /* Notifications nav button label, normal vs. "unseen notifications
  * waiting" (a warning glyph appended at the right, per the button's own
  * design). See FS3EApp_UpdateNotifBadge below -- swapping GA_Text is all
  * that's needed, UniButtonBGBM already frees/rebuilds its cached text
  * bitmap and redraws itself from inside its own OM_SET handler. */
-#define FS3E_NOTIF_BTN_LABEL        "\xF0\x9F\x9A\x80 Notif."
-#define FS3E_NOTIF_BTN_LABEL_UNSEEN "\xF0\x9F\x9A\x80 Notif. \xE2\x9A\xA0"
+#define FS3E_NOTIF_BTN_EMOJI        "\xF0\x9F\x9A\x80"
+#define FS3E_NOTIF_BTN_UNSEEN_EMOJI "\xE2\x9A\xA0"
 
 /* UniButtonBGBM's own OM_NEW class default for UBGBM_TextPen (see its
  * inst->txtPen init in unibuttonbgbm_attribs.c) -- nav_btns[] never
@@ -987,7 +999,8 @@ void FS3EApp_UpdateNotifBadge(void)
 {
     if (!app->nav_btns[VIEWMODE_Notifs]) return;
     SetGdAttrs(app->nav_btns[VIEWMODE_Notifs],
-        GA_Text,        (ULONG)(app->notifHasUnseen ? FS3E_NOTIF_BTN_LABEL_UNSEEN : FS3E_NOTIF_BTN_LABEL),
+        GA_Text,        (ULONG)FS3EApp_EmojiLabel(FS3E_NOTIF_BTN_EMOJI, MSG_NAV_NOTIFICATIONS,
+                                   app->notifHasUnseen ? FS3E_NOTIF_BTN_UNSEEN_EMOJI : NULL),
         UBGBM_TextPen,  (ULONG)(app->notifHasUnseen ? FS3E_PEN(&app->style, FS3E_COLOR_NOTIF_UNSEEN)
                                                      : FS3E_NOTIF_BTN_TEXTPEN_NORMAL),
         TAG_END);
@@ -1443,7 +1456,7 @@ int main(int argc, char **argv)
     OpenURLBase = OpenLibrary("openurl.library", 1);
 
     LocaleBase = (struct LocaleBase *)OpenLibrary("locale.library", 38);
-    FS3ELocale_Init("FriendSh3ep.catalog", 0);
+    FS3ELocale_Init("FriendSh3ep.catalog", FS3E_CATALOG_VERSION);
     FS3EOSLocale_Init();
     FS3EAction_Init();
 
@@ -1636,7 +1649,7 @@ int main(int argc, char **argv)
     app->titlebar_accountBtn = (Object *)NewObject(UniButtonP9Class, NULL,
         ICA_TARGET, (ULONG)TargetInstance,
         GA_ID,                  GID_TITLEBAR_ACCOUNTS,
-        GA_Text,                (ULONG)"\xF0\x9F\x91\xA4 Accounts",
+        GA_Text,                (ULONG)FS3EApp_EmojiLabel("\xF0\x9F\x91\xA4", MSG_TITLEBAR_ACCOUNTS, NULL),
         UBTP9_URPDrawContext,   (ULONG)app->buttonDC,
         UBTP9_BevelStyle,       BVS_NONE, //BVS_NONE,
         TAG_END);
@@ -1644,7 +1657,7 @@ int main(int argc, char **argv)
     app->titlebar_newtootBtn = (Object *)NewObject(UniButtonP9Class, NULL,
         ICA_TARGET, (ULONG)TargetInstance,
         GA_ID,                  GID_TITLEBAR_NEWTOOT,
-        GA_Text,                (ULONG)"\xE2\x9C\x8D Toot+",
+        GA_Text,                (ULONG)FS3EApp_EmojiLabel("\xE2\x9C\x8D", MSG_TITLEBAR_NEWTOOT, NULL),
         UBTP9_URPDrawContext,   (ULONG)app->buttonDC,
         UBTP9_BevelStyle,       BVS_NONE, //BVS_NONE,
         TAG_END);
@@ -1749,16 +1762,16 @@ int main(int argc, char **argv)
 // \xf0\x9f\x8f\xa0
 {
 // single silhouette 	%F0%9F%91%A4
-    app->nav_btns[0] = makeBtn(GID_NAV_USER,          "\xF0\x9F\x97\xA3 User",      dpiH,TRUE);
-    app->nav_btns[1] = makeBtn(GID_NAV_HOME,          "\xE2\x8C\x82 Home",      dpiH,TRUE);
-    app->nav_btns[2] = makeBtn(GID_NAV_LOCAL,         "\xF0\x9F\x91\xA5 Local",     dpiH,TRUE);
-    app->nav_btns[3] = makeBtn(GID_NAV_FEDERATED,     "\xF0\x9F\x8C\x8E Fed.",      dpiH,TRUE);
+    app->nav_btns[0] = makeBtn(GID_NAV_USER,          FS3EApp_EmojiLabel("\xF0\x9F\x97\xA3", MSG_NAV_USER, NULL), dpiH,TRUE);
+    app->nav_btns[1] = makeBtn(GID_NAV_HOME,          FS3EApp_EmojiLabel("\xE2\x8C\x82", MSG_NAV_HOME, NULL), dpiH,TRUE);
+    app->nav_btns[2] = makeBtn(GID_NAV_LOCAL,         FS3EApp_EmojiLabel("\xF0\x9F\x91\xA5", MSG_NAV_LOCAL, NULL), dpiH,TRUE);
+    app->nav_btns[3] = makeBtn(GID_NAV_FEDERATED,     FS3EApp_EmojiLabel("\xF0\x9F\x8C\x8E", MSG_NAV_FEDERATED, NULL), dpiH,TRUE);
 
-    app->nav_btns[4] = makeBtn(GID_NAV_SEARCH,        "\xF0\x9F\x94\x8D Search",    dpiH,TRUE);
-    app->nav_btns[5] = makeBtn(GID_NAV_NOTIFICATIONS, FS3E_NOTIF_BTN_LABEL,    dpiH,TRUE);
+    app->nav_btns[4] = makeBtn(GID_NAV_SEARCH,        FS3EApp_EmojiLabel("\xF0\x9F\x94\x8D", MSG_NAV_SEARCH, NULL), dpiH,TRUE);
+    app->nav_btns[5] = makeBtn(GID_NAV_NOTIFICATIONS, FS3EApp_EmojiLabel(FS3E_NOTIF_BTN_EMOJI, MSG_NAV_NOTIFICATIONS, NULL), dpiH,TRUE);
 
-    app->nav_btns[6] = makeBtn(GID_NAV_BOOKMARKS, "\xF0\x9F\x94\x96 Bookmark",    dpiH,TRUE);
-    app->nav_btns[7] = makeBtn(GID_NAV_NEWS, "\xF0\x9F\x93\xB0 News",    dpiH,TRUE);
+    app->nav_btns[6] = makeBtn(GID_NAV_BOOKMARKS, FS3EApp_EmojiLabel("\xF0\x9F\x94\x96", MSG_NAV_BOOKMARKS, NULL), dpiH,TRUE);
+    app->nav_btns[7] = makeBtn(GID_NAV_NEWS, FS3EApp_EmojiLabel("\xF0\x9F\x93\xB0", MSG_NAV_NEWS, NULL), dpiH,TRUE);
 
 
 
@@ -2783,9 +2796,9 @@ int main(int argc, char **argv)
                                             if (opt4) FreeVec((APTR)opt4);
                                             FreeVec((APTR)body);
                                             FS3ERequester_Show(app->tootView.window,
-                                                "FriendSh3ep - Poll Error",
-                                                "A poll needs at least 2 answers (Option 1 and Option 2).",
-                                                "OK", FS3EREQ_ERROR);
+                                                LOC(MSG_REQ_POLLERROR_TITLE),
+                                                LOC(MSG_REQ_POLLERROR_BODY),
+                                                LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
                                             ExpungeMessages();
                                         }
 
@@ -2814,11 +2827,11 @@ int main(int argc, char **argv)
                                     const char *errText = NULL;
 
                                     if (st1 == FS3ETOOT_ATTACH_BADEXT || st2 == FS3ETOOT_ATTACH_BADEXT)
-                                        errText = "Unsupported attachment type.";
+                                        errText = LOC(MSG_REQ_ATTACH_BADTYPE);
                                     else if (st1 == FS3ETOOT_ATTACH_MISSING || st2 == FS3ETOOT_ATTACH_MISSING)
-                                        errText = "Could not find the attached file.";
+                                        errText = LOC(MSG_REQ_ATTACH_MISSING);
                                     else if (st1 == FS3ETOOT_ATTACH_TOOBIG || st2 == FS3ETOOT_ATTACH_TOOBIG)
-                                        errText = "The attached file is too large.";
+                                        errText = LOC(MSG_REQ_ATTACH_TOOBIG);
 
                                     if (errText) {
                                         /* Bad extension / file missing / too big on either row --
@@ -2826,8 +2839,8 @@ int main(int argc, char **argv)
                                          * the user can fix or clear the offending attachment (the
                                          * "X" button) and try again. */
                                         FS3ERequester_Show(app->tootView.window,
-                                            "FriendSh3ep - Attachment Error", errText,
-                                            "OK", FS3EREQ_ERROR);
+                                            LOC(MSG_REQ_ATTACHERROR_TITLE), errText,
+                                            LOC(MSG_REQ_OK_GADGETS), FS3EREQ_ERROR);
                                         ExpungeMessages();
                                         FreeVec((APTR)body);
                                     } else if (st1 != FS3ETOOT_ATTACH_OK && st2 != FS3ETOOT_ATTACH_OK) {
@@ -3280,9 +3293,9 @@ int main(int argc, char **argv)
                                                 app->accountAccessToken)
                                             {
                                                 LONG choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    "FriendSh3ep - Unblock User",
-                                                    "Unblock this user?",
-                                                    "Unblock|Cancel", FS3EREQ_QUESTION);
+                                                    LOC(MSG_REQ_UNBLOCKUSER_TITLE),
+                                                    LOC(MSG_REQ_UNBLOCKUSER_BODY),
+                                                    LOC(MSG_REQ_UNBLOCK_GADGETS), FS3EREQ_QUESTION);
                                                 ExpungeMessages();
                                                 if (choice)
                                                     Action_ToggleBlock(app, app->searchProfileAccountId, TRUE);
@@ -3311,11 +3324,11 @@ int main(int argc, char **argv)
                                             {
                                                 BOOL wantBlock = !app->searchInstanceBlocked;
                                                 LONG choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    wantBlock ? "FriendSh3ep - Block Server"
-                                                              : "FriendSh3ep - Unblock Server",
-                                                    wantBlock ? "Block this server?\nYou will no longer see posts from it."
-                                                              : "Unblock this server?",
-                                                    wantBlock ? "Block|Cancel" : "Unblock|Cancel",
+                                                    wantBlock ? LOC(MSG_REQ_BLOCKSERVER_TITLE)
+                                                              : LOC(MSG_REQ_UNBLOCKSERVER_TITLE),
+                                                    wantBlock ? LOC(MSG_REQ_BLOCKSERVER_BODY)
+                                                              : LOC(MSG_REQ_UNBLOCKSERVER_BODY),
+                                                    wantBlock ? LOC(MSG_REQ_BLOCK_GADGETS) : LOC(MSG_REQ_UNBLOCK_GADGETS),
                                                     wantBlock ? FS3EREQ_WARNING : FS3EREQ_QUESTION);
                                                 ExpungeMessages();
                                                 if (choice) {
@@ -3644,8 +3657,8 @@ int main(int argc, char **argv)
                                                 Action_ToggleReblog(app, hotSpotId, hotSpotReblogged);
                                             } else if (hotSpotId && hotSpotId[0]) {
                                                 LONG choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    "FriendSh3ep - Share Toot", "Share this toot?",
-                                                    "Boost|Quote|Cancel", FS3EREQ_QUESTION);
+                                                    LOC(MSG_REQ_SHARE_TITLE), LOC(MSG_REQ_SHARE_BODY),
+                                                    LOC(MSG_REQ_SHARE_GADGETS), FS3EREQ_QUESTION);
                                                 ExpungeMessages();
 
                                                 if (choice == 1) {
@@ -3719,9 +3732,9 @@ int main(int argc, char **argv)
                                              * convention. */
                                             if (hotSpotId && hotSpotId[0]) {
                                                 LONG choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    "FriendSh3ep - Delete Toot",
-                                                    "Delete this toot?\nThis cannot be undone.",
-                                                    "Delete|Cancel", FS3EREQ_WARNING);
+                                                    LOC(MSG_REQ_DELETE_TITLE),
+                                                    LOC(MSG_REQ_DELETE_BODY),
+                                                    LOC(MSG_REQ_DELETE_GADGETS), FS3EREQ_WARNING);
                                                 ExpungeMessages();
                                                 if (choice) {
                                                     FS3ENetDeleteStatusReq *req =
@@ -3757,14 +3770,14 @@ int main(int argc, char **argv)
                                                 hotSpotString && hotSpotString[0] &&
                                                 app->accountAccessToken)
                                             {
-                                                char body[64];
+                                                char body[128];
                                                 LONG choice;
 
                                                 snprintf(body, sizeof(body),
-                                                    "Vote entry %s?", hotSpotString);
+                                                    LOC(MSG_REQ_VOTE_ONE), hotSpotString);
                                                 choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    "FriendSh3ep - Vote", body,
-                                                    "OK|Cancel", FS3EREQ_QUESTION);
+                                                    LOC(MSG_REQ_VOTE_TITLE), body,
+                                                    LOC(MSG_REQ_OKCANCEL_GADGETS), FS3EREQ_QUESTION);
                                                 ExpungeMessages();
                                                 if (choice) {
                                                     /* hotSpotString is 1-based
@@ -3792,24 +3805,24 @@ int main(int argc, char **argv)
                                                 hotSpotPollChoices &&
                                                 app->accountAccessToken)
                                             {
-                                                char body[160];
-                                                int  len, oi;
+                                                char list[128], body[256];
+                                                int  len = 0, oi;
                                                 const char *sep = "";
                                                 LONG choice;
 
-                                                len = snprintf(body, sizeof(body),
-                                                    (hotSpotPollChoices & (hotSpotPollChoices - 1))
-                                                        ? "Vote entries " : "Vote entry ");
+                                                list[0] = '\0';
                                                 for (oi = 0; oi < 32; oi++) {
                                                     if (!(hotSpotPollChoices & (1UL << oi))) continue;
-                                                    len += snprintf(body + len, sizeof(body) - len,
+                                                    len += snprintf(list + len, sizeof(list) - len,
                                                                     "%s%d", sep, oi + 1);
                                                     sep = ", ";
                                                 }
-                                                snprintf(body + len, sizeof(body) - len, "?");
+                                                snprintf(body, sizeof(body),
+                                                    LOC((hotSpotPollChoices & (hotSpotPollChoices - 1))
+                                                        ? MSG_REQ_VOTE_MANY : MSG_REQ_VOTE_ONE), list);
                                                 choice = FS3ERequester_Show(CurrentMainWindow,
-                                                    "FriendSh3ep - Vote", body,
-                                                    "OK|Cancel", FS3EREQ_QUESTION);
+                                                    LOC(MSG_REQ_VOTE_TITLE), body,
+                                                    LOC(MSG_REQ_OKCANCEL_GADGETS), FS3EREQ_QUESTION);
                                                 ExpungeMessages();
                                                 if (choice) {
                                                     FS3ENetVotePollReq *req =

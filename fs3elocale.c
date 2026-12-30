@@ -819,6 +819,8 @@ static const char *defaultStrings[MSG_COUNT] = {
     "7 days",
     /* MSG_POLLTIME_14D */
     "14 days",
+    /* MSG_TOOTMENU_EMOJISEARCH */
+    "Emoji Search",
 };
 
 /* LocaleBase declared in friendsh3ep.c */

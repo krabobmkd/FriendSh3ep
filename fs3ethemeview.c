@@ -152,24 +152,9 @@ static void addScannedThemeNode(FS3EThemeView *tv, const char *dirName)
     AddTail(&tv->themeList, node);
 }
 
-/* TRUE if PROGDIR:themes/<dirName>/style.txt exists -- a plain Open()
- * probe, same idiom FS3ECache_Lookup uses in
- * network_fs3e/fs3enet_cache.c. */
-static BOOL hasStyleFile(const char *dirName)
-{
-    char path[300];
-    BPTR fh;
-
-    snprintf(path, sizeof(path), "%s/%s/style.txt", FS3ESTYLE_THEMES_ROOT, dirName);
-    fh = Open((STRPTR)path, MODE_OLDFILE);
-    if (!fh) return FALSE;
-    Close(fh);
-    return TRUE;
-}
-
 /* Rebuilds the theme chooser's list from scratch: entry 0 is always "-"
  * (no theme), followed by every immediate subdirectory of
- * PROGDIR:themes/ that contains a style.txt (see hasStyleFile), in
+ * PROGDIR:themes/ that contains a style.txt (see FS3EStyle_ThemeExists), in
  * whatever order Examine()/ExNext() enumerate them. Capped at
  * FS3ETHEMEVIEW_MAX_THEMES total entries (including the "-" one).
  * Selection resets to "-" afterward (does NOT call FS3EApp_LoadTheme --
@@ -194,7 +179,7 @@ static void FS3EThemeView_ScanThemes(FS3EThemeView *tv)
             if (Examine(lock, fib)) {
                 while (ExNext(lock, fib) && tv->themeCount < FS3ETHEMEVIEW_MAX_THEMES) {
                     if (fib->fib_DirEntryType >= 0 &&   /* directory, not a file */
-                        hasStyleFile((const char *)fib->fib_FileName))
+                        FS3EStyle_ThemeExists((const char *)fib->fib_FileName))
                     {
                         addScannedThemeNode(tv, (const char *)fib->fib_FileName);
                     }
@@ -553,7 +538,7 @@ BOOL FS3EThemeView_Create(FS3EThemeView *tv, const char *title)
     {
         ULONG initialActive = 0;
         if (app->settings.themeName && app->settings.themeName[0] &&
-            hasStyleFile(app->settings.themeName))
+            FS3EStyle_ThemeExists(app->settings.themeName))
         {
             addScannedThemeNode(tv, app->settings.themeName);
             initialActive = (ULONG)(tv->themeCount - 1);

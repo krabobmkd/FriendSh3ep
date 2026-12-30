@@ -437,6 +437,9 @@ ULONG FS3EStyle_EmojiPrefFlags(int emojiQuality);
 /* Image theme API                                                     */
 /* ------------------------------------------------------------------ */
 
+/* TRUE if FS3ESTYLE_THEMES_ROOT/<themeName>/style.txt exists */
+BOOL FS3EStyle_ThemeExists(const char *themeName);
+
 /* Set the theme directory. path == NULL/"" clears themePath to NULL, i.e.
  * "no theme" -- there is no automatic built-in default (see
  * FS3EApp_LoadTheme in friendsh3ep.c: a NULL/empty themeName is a real,

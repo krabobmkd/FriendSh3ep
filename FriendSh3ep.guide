@@ -198,7 +198,7 @@ Click the smiley button in the Toot window to open the @{b}Emoji Box@{ub} -- the
 
 @{b}Searching emoji by name@{ub}
 
-Type a word in the emoji search field of the Toot window, or press @{b}Ctrl-E@{ub} to go to that field from the text. Emoji are found while you type, in your language and in English, along with those of your Mastodon server. @{b}Return@{ub} inserts the first one and goes back to your text; click any other result to insert it instead. This uses the emoji name indexes installed by EmojiGear v7.
+Type a word in the emoji search field of the Toot window, or press @{b}right Amiga-F@{ub} to go to that field from the text. Emoji are found while you type, in your language and in English, along with those of your Mastodon server. @{b}Return@{ub} inserts the first one and goes back to your text; click any other result to insert it instead. This uses the emoji name indexes installed by EmojiGear v7.
 
 Server emoji are inserted as a :name: in the text, and become images once the toot is displayed.
 
@@ -277,7 +277,7 @@ Open it from @{b}Settings > Theme Settings@{ub}.
 @{b}Low quality@{ub}, @{b}High quality@{ub}, @{b}Monospace@{ub} -- one-click combinations of the options above for common setups (plain AGA screen, fast RTG machine, code-style monospaced reading).@{lindent 2}
 
 @{u}Theme@{uu}@{lindent 4}
-A theme is a subdirectory of @{b}themes/@{ub} bundled with FriendSh3ep (or added by you) holding a @{b}style.txt@{ub} plus its own images: skins for buttons, title bar, colours, and so on. Pick one from the @{b}Theme@{ub} chooser, or "-" for the plain built-in look. @{b}Scan Themes@{ub} rescans the themes directory if you've just added a new one.
+A theme is a subdirectory of @{b}themes/@{ub} bundled with FriendSh3ep (or added by you) holding a @{b}style.txt@{ub} plus its own images: skins for buttons, title bar, colours, and so on. Pick one from the @{b}Theme@{ub} chooser, or "-" for the plain built-in look. The default is @{b}simple dark@{ub}. @{b}Scan Themes@{ub} rescans the themes directory if you've just added a new one.
 @{lindent 0}
 @{" Back to Contents " LINK MAIN}
 @ENDNODE
